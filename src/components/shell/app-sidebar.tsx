@@ -1,0 +1,133 @@
+'use client'
+
+import * as React from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { GraduationCap } from 'lucide-react'
+
+import { cn } from '@/lib/utils'
+import { primaryNav, secondaryNav } from '@/lib/nav'
+import { student } from '@/lib/mock-data'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+
+type AppSidebarProps = {
+  className?: string
+  onNavigate?: () => void
+}
+
+export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
+  const pathname = usePathname()
+
+  return (
+    <aside
+      className={cn(
+        'bg-sidebar text-sidebar-foreground border-sidebar-border flex h-full w-64 shrink-0 flex-col border-r',
+        className,
+      )}
+    >
+      <Link
+        href="/dashboard"
+        onClick={onNavigate}
+        className="flex items-center gap-2.5 px-5 pt-5 pb-4"
+      >
+        <span className="bg-primary text-primary-foreground flex h-9 w-9 items-center justify-center rounded-xl shadow-sm shadow-blue-500/20">
+          <GraduationCap className="h-5 w-5" strokeWidth={2.4} />
+        </span>
+        <div className="leading-tight">
+          <p className="text-sm font-semibold tracking-tight">College Companion</p>
+          <p className="text-muted-foreground text-[11px]">Your campus, organised</p>
+        </div>
+      </Link>
+
+      <div className="px-3">
+        <div className="text-muted-foreground px-2 pt-3 pb-1.5 text-[10px] font-semibold tracking-widest uppercase">
+          Workspace
+        </div>
+        <nav className="flex flex-col gap-0.5">
+          {primaryNav.map((item) => {
+            const active = pathname === item.href || pathname?.startsWith(item.href + '/')
+            const Icon = item.icon
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onNavigate}
+                className={cn(
+                  'group/nav relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
+                  active
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                )}
+              >
+                {active ? (
+                  <span className="bg-primary absolute top-1/2 -left-3 h-5 w-1 -translate-y-1/2 rounded-r-full" />
+                ) : null}
+                <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-primary' : 'text-muted-foreground group-hover/nav:text-foreground')} />
+                <span className="flex-1 truncate">{item.title}</span>
+                {item.badge ? (
+                  <span
+                    className={cn(
+                      'rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-muted-foreground',
+                    )}
+                  >
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            )
+          })}
+        </nav>
+
+        <div className="text-muted-foreground px-2 pt-5 pb-1.5 text-[10px] font-semibold tracking-widest uppercase">
+          Account
+        </div>
+        <nav className="flex flex-col gap-0.5">
+          {secondaryNav.map((item) => {
+            const active = pathname === item.href
+            const Icon = item.icon
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={onNavigate}
+                className={cn(
+                  'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
+                  active
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                )}
+              >
+                <Icon className={cn('h-4 w-4', active ? 'text-primary' : 'text-muted-foreground')} />
+                <span>{item.title}</span>
+              </Link>
+            )
+          })}
+        </nav>
+      </div>
+
+      <div className="mt-auto p-3">
+        <div className="from-primary/10 via-primary/5 border-border/60 relative overflow-hidden rounded-xl border bg-gradient-to-br to-transparent p-4">
+          <div className="absolute -top-8 -right-8 h-24 w-24 rounded-full bg-blue-500/15 blur-2xl" />
+          <div className="relative flex items-center gap-3">
+            <Avatar className="h-10 w-10 ring-2 ring-white/40 dark:ring-white/10">
+              <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
+                {student.initials}
+              </AvatarFallback>
+            </Avatar>
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-sm font-semibold">{student.name}</p>
+              <p className="text-muted-foreground truncate text-xs">{student.rollNumber}</p>
+            </div>
+          </div>
+          <div className="text-muted-foreground mt-3 flex items-center justify-between text-[11px]">
+            <span>Sem {student.semester} · GPA {student.gpa}</span>
+            <span className="text-primary font-semibold">Rank #{student.rank}</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  )
+}

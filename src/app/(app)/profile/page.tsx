@@ -1,0 +1,295 @@
+'use client'
+
+import * as React from 'react'
+import { useState } from 'react'
+import { motion } from 'framer-motion'
+import { toast } from 'sonner'
+import {
+  Award,
+  BookOpenCheck,
+  Camera,
+  Clock,
+  GraduationCap,
+  Mail,
+  MapPin,
+  PenLine,
+  Phone,
+  ShieldCheck,
+  Star,
+} from 'lucide-react'
+
+import { cn } from '@/lib/utils'
+import { student, subjects } from '@/lib/mock-data'
+import { PageHeader } from '@/components/shared/page-header'
+import { GlassCard } from '@/components/shared/glass-card'
+import { Button } from '@/components/ui/button'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Progress } from '@/components/ui/progress'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+
+function pct(a: number, t: number) {
+  return Math.round((a / t) * 100)
+}
+
+const overall = (() => {
+  const a = subjects.reduce((s, x) => s + x.attended, 0)
+  const t = subjects.reduce((s, x) => s + x.total, 0)
+  return pct(a, t)
+})()
+
+const stats = [
+  { icon: Award, label: 'Current GPA', value: student.gpa.toFixed(2), tint: 'bg-blue-500/15 text-blue-600 dark:text-blue-400' },
+  { icon: BookOpenCheck, label: 'Subjects', value: subjects.length, tint: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400' },
+  { icon: Star, label: 'Class rank', value: `#${student.rank}`, tint: 'bg-amber-500/15 text-amber-600 dark:text-amber-400' },
+  { icon: Clock, label: 'Attendance', value: `${overall}%`, tint: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' },
+]
+
+type ProfileForm = {
+  name: string
+  email: string
+  phone: string
+  address: string
+}
+
+export default function ProfilePage() {
+  const initial: ProfileForm = {
+    name: student.name,
+    email: student.email,
+    phone: student.phone,
+    address: student.address,
+  }
+  const [form, setForm] = useState<ProfileForm>(initial)
+  const [saved, setSaved] = useState<ProfileForm>(initial)
+  const dirty =
+    form.name !== saved.name ||
+    form.email !== saved.email ||
+    form.phone !== saved.phone ||
+    form.address !== saved.address
+
+  const handleSave = (e?: React.FormEvent) => {
+    e?.preventDefault()
+    if (!form.name.trim() || !form.email.trim()) {
+      toast.error('Name and email are required.')
+      return
+    }
+    setSaved(form)
+    toast.success('Profile updated successfully.')
+  }
+
+  const handleDiscard = () => {
+    setForm(saved)
+    if (dirty) toast.info('Changes discarded.')
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Profile"
+        title="Your academic identity"
+        description="The single source of truth for your courses, contact details and progress."
+        actions={
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-1.5"
+            onClick={() => {
+              document.getElementById('fname')?.focus()
+              toast.info('Scroll down — your editable fields are right below.')
+            }}
+          >
+            <PenLine className="h-3.5 w-3.5" /> Edit profile
+          </Button>
+        }
+      />
+
+      {/* Profile banner */}
+      <motion.div
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+      >
+        <GlassCard className="relative overflow-hidden">
+          <div className="from-primary/30 absolute inset-x-0 top-0 h-32 bg-gradient-to-br via-cyan-500/20 to-transparent" />
+          <div className="absolute -top-16 -right-16 h-48 w-48 rounded-full bg-blue-500/20 blur-3xl" />
+          <div className="absolute -top-12 -left-12 h-40 w-40 rounded-full bg-violet-500/15 blur-3xl" />
+          <div className="relative flex flex-col gap-5 p-6 sm:flex-row sm:items-end">
+            <div className="relative">
+              <Avatar className="h-24 w-24 border-4 border-white/80 shadow-lg dark:border-white/10">
+                <AvatarFallback className="bg-primary text-primary-foreground text-xl font-semibold">
+                  {student.initials}
+                </AvatarFallback>
+              </Avatar>
+              <button
+                aria-label="Change photo"
+                onClick={() => toast.info('Photo uploader coming soon — your initials look great anyway.')}
+                className="bg-background hover:bg-muted absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border shadow-md transition-colors"
+              >
+                <Camera className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="flex-1">
+              <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">{student.name}</h2>
+              <p className="text-muted-foreground mt-1 text-sm">
+                {student.year} · {student.department} · Roll {student.rollNumber}
+              </p>
+              <div className="text-muted-foreground mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                <span className="inline-flex items-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5" /> {student.email}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Phone className="h-3.5 w-3.5" /> {student.phone}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> Verified college account
+                </span>
+              </div>
+            </div>
+          </div>
+        </GlassCard>
+      </motion.div>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {stats.map((s, i) => (
+          <motion.div
+            key={s.label}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.32, delay: i * 0.05 }}
+          >
+            <GlassCard className="flex items-center gap-3 p-4">
+              <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', s.tint)}>
+                <s.icon className="h-5 w-5" />
+              </span>
+              <div className="leading-tight">
+                <p className="text-muted-foreground text-xs">{s.label}</p>
+                <p className="text-xl font-semibold tracking-tight">{s.value}</p>
+              </div>
+            </GlassCard>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        {/* Personal details form */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+          className="lg:col-span-2"
+        >
+          <GlassCard className="p-5 sm:p-6">
+            <form onSubmit={handleSave}>
+              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Personal details</p>
+              <h2 className="mt-1 text-base font-semibold">Editable profile</h2>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="fname">Full name</Label>
+                  <Input
+                    id="fname"
+                    value={form.name}
+                    onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="roll">Roll number</Label>
+                  <Input id="roll" defaultValue={student.rollNumber} disabled />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="email2">Email</Label>
+                  <Input
+                    id="email2"
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="phone">Phone</Label>
+                  <Input
+                    id="phone"
+                    value={form.phone}
+                    onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+                  />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="dept">Department</Label>
+                  <Input id="dept" defaultValue={student.department} disabled />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="sem">Semester</Label>
+                  <Input id="sem" defaultValue={`Semester ${student.semester}`} disabled />
+                </div>
+                <div className="grid gap-1.5 sm:col-span-2">
+                  <Label htmlFor="addr">Address</Label>
+                  <Input
+                    id="addr"
+                    value={form.address}
+                    onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="mt-5 flex items-center justify-end gap-2 border-t pt-4">
+                {dirty ? (
+                  <span className="text-muted-foreground mr-auto text-xs">
+                    Unsaved changes
+                  </span>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleDiscard}
+                  disabled={!dirty}
+                >
+                  Discard
+                </Button>
+                <Button type="submit" size="sm" disabled={!dirty}>
+                  Save changes
+                </Button>
+              </div>
+            </form>
+          </GlassCard>
+        </motion.div>
+
+        {/* Performance summary */}
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.15 }}
+        >
+          <GlassCard className="p-5">
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Academic snapshot</p>
+            <h2 className="mt-1 text-base font-semibold">This semester</h2>
+            <ul className="mt-4 space-y-3">
+              {subjects.map((s) => {
+                const p = pct(s.attended, s.total)
+                const danger = p < 75
+                return (
+                  <li key={s.code}>
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="truncate font-medium">{s.name}</span>
+                      <span className={cn('text-xs font-semibold tabular-nums', danger ? 'text-rose-500' : 'text-emerald-500')}>
+                        {p}%
+                      </span>
+                    </div>
+                    <Progress value={p} className={cn('mt-1.5 h-1', danger && '[&>div]:bg-rose-500')} />
+                  </li>
+                )
+              })}
+            </ul>
+
+            <div className="text-muted-foreground mt-5 flex items-center gap-2 border-t pt-4 text-xs">
+              <GraduationCap className="h-3.5 w-3.5" />
+              Joined {new Date(student.joinedAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            </div>
+            <div className="text-muted-foreground mt-2 flex items-center gap-2 text-xs">
+              <MapPin className="h-3.5 w-3.5" />
+              {student.address.split(',')[0]}
+            </div>
+          </GlassCard>
+        </motion.div>
+      </div>
+    </div>
+  )
+}
