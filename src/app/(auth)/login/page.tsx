@@ -8,6 +8,7 @@ import { ArrowRight, Lock, Mail, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { authClient } from '@/lib/auth-client'
+import { SESSION_EXPIRED_PARAM, SESSION_EXPIRED_VALUE } from '@/lib/session-flag'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -48,6 +49,9 @@ export default function LoginPage() {
     }
     if (searchParams.get('reset') === '1') {
       toast.success('Password updated — sign in with your new password.')
+    }
+    if (searchParams.get(SESSION_EXPIRED_PARAM) === SESSION_EXPIRED_VALUE) {
+      toast.info('Your session expired — sign in again.')
     }
   }, [searchParams])
 

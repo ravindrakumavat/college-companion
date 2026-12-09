@@ -190,7 +190,17 @@ export default function SettingsPage() {
       toast.error('Could not sign out everywhere. Try again.')
       return
     }
-    // The current session is revoked too — force a fresh load at login.
+    // The revoke deletes the sessions in the database, but the browser
+    // still holds its session cookie — and the proxy redirects /login to
+    // /dashboard whenever that cookie is present, while the app layout
+    // rejects the dead session and redirects back to /login. Without
+    // clearing the cookie here, the user is stuck in that loop on a blank
+    // page. authClient.signOut() hits better-auth's /sign-out endpoint,
+    // which unconditionally deletes the session cookie even though the
+    // database session is already gone, and clears the client cache.
+    await authClient.signOut().catch(() => undefined)
+    // Full reload (not router.push): drops any stale client session state
+    // so /login renders the sign-in form.
     window.location.href = '/login'
   }
 
