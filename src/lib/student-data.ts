@@ -6,7 +6,7 @@ import type { NotificationType, Prisma, Role } from '@prisma/client'
 
 import { prisma } from './prisma'
 import type { AuthContext } from './auth-server'
-import { getCollegeSettings } from './college-settings'
+import { getCollegeSettings, lateGraceMs } from './college-settings'
 import { computeGpa, type GradeInput } from './grading'
 import { initialsOf } from './utils'
 import {
@@ -690,6 +690,19 @@ export type AssignmentListItem = {
   grade: { letter: string | null; feedback: string | null } | null
   submittedAt: string | null
   isLate: boolean
+  /** The server would accept a first submission for this item right
+   * now (not CLOSED; pending, or overdue with late allowed). */
+  canSubmit: boolean
+  /** The server would accept a resubmission for this item right now:
+   * submitted, resubmission allowed, and not past the deadline unless
+   * late submissions are allowed. The derived status 'submitted' says
+   * nothing about lateness, so this is computed here, not in the view. */
+  canResubmit: boolean
+  /** A submission made right now would be stored as late: past the
+   * deadline (grace-aware, same test as the server) and late
+   * submissions allowed. Inside the grace window this is false — the
+   * server still counts the submission as on time. */
+  willBeLate: boolean
 }
 
 export type AssignmentFilter = {
@@ -712,9 +725,8 @@ export async function getAssignmentsData(
     id: string
     title: string
     dueDate: string
-    allowLate: boolean
     resubmissionAllowed: boolean
-    status: AssignmentStatusView
+    willBeLate: boolean
   }[]
 }> {
   const pageSize = 10
@@ -783,8 +795,12 @@ export async function getAssignmentsData(
   } as const
 
   // Clamp the page BEFORE skipping: ?page=999 must render the last
-  // page, not an empty list that claims to be it.
-  const total = await prisma.assignment.count({ where })
+  // page, not an empty list that claims to be it. The settings fetch
+  // is independent of the count, so it runs in the same batch.
+  const [total, settings] = await Promise.all([
+    prisma.assignment.count({ where }),
+    getCollegeSettings(scope.collegeId),
+  ])
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const safePage = Math.min(page, totalPages)
   const [rows, submittableRows] = await prisma.$transaction([
@@ -805,9 +821,32 @@ export async function getAssignmentsData(
     }),
   ])
 
+  // The server's deadline rule (see submitAssignment) applies the
+  // college's late-grace window to every submission, resubmissions
+  // included — so the picker and the card buttons must use the same
+  // grace-aware "past due" test, or they offer an action the server
+  // refuses. The settings were fetched with the count above, once for
+  // both toItem and the filter.
+  const graceMs = lateGraceMs(settings)
+  const isPastDue = (dueDate: Date) => now > new Date(dueDate.getTime() + graceMs)
+
   const toItem = (a: (typeof rows)[number]): AssignmentListItem => {
     const sub = a.submissions[0]
     const grade = sub?.grade
+    const status = assignmentStatusOf(sub, a.dueDate, now)
+    const pastDue = isPastDue(a.dueDate)
+    // The derived status uses a plain dueDate test, but the server
+    // accepts submissions inside the grace window even when the status
+    // says 'overdue' — so an overdue item without late allowed is
+    // still submittable while the grace window is open.
+    const canSubmit =
+      a.status !== 'CLOSED' &&
+      (status === 'pending' || (status === 'overdue' && (a.allowLate || !pastDue)))
+    const canResubmit =
+      a.status !== 'CLOSED' &&
+      status === 'submitted' &&
+      a.resubmissionAllowed &&
+      !(pastDue && !a.allowLate)
     return {
       id: a.id,
       title: a.title,
@@ -818,29 +857,31 @@ export async function getAssignmentsData(
       totalMarks: a.totalMarks === null ? null : Number(a.totalMarks),
       allowLate: a.allowLate,
       resubmissionAllowed: a.resubmissionAllowed,
-      status: assignmentStatusOf(sub, a.dueDate, now),
+      status,
       isClosed: a.status === 'CLOSED',
       grade: grade?.released ? { letter: grade.gradeLetter, feedback: grade.feedback } : null,
       submittedAt: sub ? sub.submittedAt.toISOString() : null,
       isLate: sub?.isLate ?? false,
+      canSubmit,
+      canResubmit,
+      willBeLate: (canSubmit || canResubmit) && pastDue && a.allowLate,
     }
   }
 
   // What the submit dialog may offer: anything the server would
   // accept — pending work, overdue work when late submissions are
-  // allowed, and resubmittable work (submitted, resubmission allowed,
-  // not graded-released). CLOSED assignments and overdue work that
+  // allowed (or while the grace window is still open), and
+  // resubmittable work (submitted, resubmission allowed,
+  // not graded-released, and not past the deadline unless late
+  // submissions are allowed). CLOSED assignments and overdue work that
   // does not allow late submissions are never offered: the server
-  // rejects them, so listing them would open a dead dialog.
-  const submittable = submittableRows
-    .map(toItem)
-    .filter(
-      (i) =>
-        !i.isClosed &&
-        (i.status === 'pending' ||
-          (i.status === 'overdue' && i.allowLate) ||
-          (i.status === 'submitted' && i.resubmissionAllowed)),
-    )
+  // rejects them, so listing them would open a dead dialog. Note the
+  // derived status 'submitted' says nothing about lateness, so the
+  // resubmit case needs its own past-due test (with the same grace
+  // window the server applies) — a submitted, resubmission-allowed
+  // assignment past its deadline with late submissions off is NOT
+  // submittable.
+  const submittable = submittableRows.map(toItem).filter((i) => i.canSubmit || i.canResubmit)
 
   return {
     items: rows.map(toItem),
@@ -851,9 +892,8 @@ export async function getAssignmentsData(
       id: i.id,
       title: i.title,
       dueDate: i.dueDate,
-      allowLate: i.allowLate,
       resubmissionAllowed: i.resubmissionAllowed,
-      status: i.status,
+      willBeLate: i.willBeLate,
     })),
   }
 }
