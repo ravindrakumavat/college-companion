@@ -7,6 +7,7 @@ import { Topbar } from '@/components/shell/topbar'
 import { CompanionProvider } from '@/components/shell/companion-provider'
 import { TwoFactorGate } from '@/components/shell/two-factor-gate'
 import { enforceTwoFactor, requireAuth, requiresTwoFactor } from '@/lib/auth-server'
+import { getNotificationsData, getShellData } from '@/lib/student-data'
 
 // Server-side auth guard (Phase 1). The proxy redirects unauthenticated
 // users before this runs; this is the second layer — no app page renders
@@ -20,6 +21,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // header the proxy sets.
   enforceTwoFactor(ctx, (await headers()).get('x-pathname'))
 
+  // Shell data is real: the sidebar card and nav badges come from the
+  // database, and the notification bell shows the latest notifications.
+  const [shell, notifications] = await Promise.all([
+    getShellData(ctx),
+    getNotificationsData(ctx, { page: 1 }),
+  ])
+
   return (
     <CompanionProvider>
       <TwoFactorGate needsSetup={requiresTwoFactor(ctx)} />
@@ -30,10 +38,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="absolute -right-40 -bottom-40 h-[480px] w-[480px] rounded-full bg-cyan-500/10 blur-3xl" />
         </div>
 
-        <AppSidebar className="sticky top-0 hidden h-screen lg:flex" />
+        <AppSidebar shell={shell} className="sticky top-0 hidden h-screen lg:flex" />
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar />
+          <Topbar shell={shell} notifications={notifications} />
           <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             <div className="mx-auto w-full max-w-7xl">{children}</div>
           </main>

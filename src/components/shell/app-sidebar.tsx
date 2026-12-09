@@ -7,15 +7,16 @@ import { GraduationCap } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { primaryNav, secondaryNav } from '@/lib/nav'
-import { student } from '@/lib/mock-data'
+import type { ShellData } from '@/lib/student-data'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
 type AppSidebarProps = {
+  shell: ShellData
   className?: string
   onNavigate?: () => void
 }
 
-export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
+export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
   const pathname = usePathname()
 
   return (
@@ -47,6 +48,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
           {primaryNav.map((item) => {
             const active = pathname === item.href || pathname?.startsWith(item.href + '/')
             const Icon = item.icon
+            const badgeCount = item.badgeKey ? shell[item.badgeKey] : 0
             return (
               <Link
                 key={item.href}
@@ -71,7 +73,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
                   )}
                 />
                 <span className="flex-1 truncate">{item.title}</span>
-                {item.badge ? (
+                {badgeCount > 0 ? (
                   <span
                     className={cn(
                       'rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
@@ -80,7 +82,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
                         : 'bg-muted text-muted-foreground',
                     )}
                   >
-                    {item.badge}
+                    {badgeCount}
                   </span>
                 ) : null}
               </Link>
@@ -127,19 +129,19 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
           <div className="relative flex items-center gap-3">
             <Avatar className="h-10 w-10 ring-2 ring-white/40 dark:ring-white/10">
               <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
-                {student.initials}
+                {shell.initials}
               </AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1 leading-tight">
-              <p className="truncate text-sm font-semibold">{student.name}</p>
-              <p className="text-muted-foreground truncate text-xs">{student.rollNumber}</p>
+              <p className="truncate text-sm font-semibold">{shell.name}</p>
+              <p className="text-muted-foreground truncate text-xs">{shell.cardLine1}</p>
             </div>
           </div>
           <div className="text-muted-foreground mt-3 flex items-center justify-between text-[11px]">
-            <span>
-              Sem {student.semester} · GPA {student.gpa}
-            </span>
-            <span className="text-primary font-semibold">Rank #{student.rank}</span>
+            <span>{shell.cardLine2}</span>
+            {shell.rank !== null ? (
+              <span className="text-primary font-semibold">Rank #{shell.rank}</span>
+            ) : null}
           </div>
         </Link>
       </div>

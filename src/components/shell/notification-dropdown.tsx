@@ -4,33 +4,39 @@ import * as React from 'react'
 import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
+  Award,
   Bell,
   CalendarCheck,
   ClipboardCheck,
   Megaphone,
   MessageSquareWarning,
   CalendarRange,
+  Settings2,
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { notifications, type Notification } from '@/lib/mock-data'
+import type { NotificationListItem } from '@/lib/student-data'
 import { buttonVariants } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
-const iconMap: Record<Notification['type'], React.ElementType> = {
-  attendance: CalendarCheck,
-  assignment: ClipboardCheck,
-  exam: CalendarRange,
-  announcement: Megaphone,
-  complaint: MessageSquareWarning,
+const iconMap: Record<string, React.ElementType> = {
+  ATTENDANCE: CalendarCheck,
+  ASSIGNMENT: ClipboardCheck,
+  EXAM: CalendarRange,
+  ANNOUNCEMENT: Megaphone,
+  COMPLAINT: MessageSquareWarning,
+  GRADE: Award,
+  SYSTEM: Settings2,
 }
 
-const tintMap: Record<Notification['type'], string> = {
-  attendance: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-  assignment: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-  exam: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  announcement: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  complaint: 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
+const tintMap: Record<string, string> = {
+  ATTENDANCE: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  ASSIGNMENT: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+  EXAM: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+  ANNOUNCEMENT: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+  COMPLAINT: 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
+  GRADE: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+  SYSTEM: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
 }
 
 function timeAgo(iso: string) {
@@ -41,9 +47,13 @@ function timeAgo(iso: string) {
   return `${Math.floor(diff / 86400)}d`
 }
 
-export function NotificationDropdown() {
-  const unreadCount = notifications.filter((n) => n.unread).length
-
+export function NotificationDropdown({
+  items,
+  unreadCount,
+}: {
+  items: NotificationListItem[]
+  unreadCount: number
+}) {
   return (
     <Popover>
       <PopoverTrigger
@@ -74,35 +84,41 @@ export function NotificationDropdown() {
             View all
           </Link>
         </div>
-        <ul className="max-h-[420px] divide-y overflow-y-auto">
-          {notifications.slice(0, 6).map((n) => {
-            const Icon = iconMap[n.type]
-            return (
-              <li key={n.id} className="hover:bg-muted/60 flex gap-3 px-4 py-3 transition-colors">
-                <span
-                  className={cn(
-                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
-                    tintMap[n.type],
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="line-clamp-1 text-sm font-medium">{n.title}</p>
-                    <span className="text-muted-foreground shrink-0 text-[11px]">
-                      {timeAgo(n.receivedAt)}
-                    </span>
+        {items.length === 0 ? (
+          <p className="text-muted-foreground px-4 py-6 text-center text-sm">
+            No notifications yet.
+          </p>
+        ) : (
+          <ul className="max-h-[420px] divide-y overflow-y-auto">
+            {items.slice(0, 6).map((n) => {
+              const Icon = iconMap[n.type] ?? Bell
+              return (
+                <li key={n.id} className="hover:bg-muted/60 flex gap-3 px-4 py-3 transition-colors">
+                  <span
+                    className={cn(
+                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                      tintMap[n.type] ?? tintMap.SYSTEM,
+                    )}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="line-clamp-1 text-sm font-medium">{n.title}</p>
+                      <span className="text-muted-foreground shrink-0 text-[11px]">
+                        {timeAgo(n.createdAt)}
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground line-clamp-2 text-xs">{n.body}</p>
                   </div>
-                  <p className="text-muted-foreground line-clamp-2 text-xs">{n.body}</p>
-                </div>
-                {n.unread ? (
-                  <span className="bg-primary mt-1.5 h-2 w-2 shrink-0 rounded-full" />
-                ) : null}
-              </li>
-            )
-          })}
-        </ul>
+                  {!n.isRead ? (
+                    <span className="bg-primary mt-1.5 h-2 w-2 shrink-0 rounded-full" />
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </PopoverContent>
     </Popover>
   )

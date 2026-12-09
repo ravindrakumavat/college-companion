@@ -11,11 +11,14 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
+export type NavBadgeKey = 'pendingAssignments' | 'unreadNotifications'
+
 export type NavItem = {
   title: string
   href: string
   icon: LucideIcon
-  badge?: string
+  /** Resolved from live shell data by the layout — never hardcoded. */
+  badgeKey?: NavBadgeKey
   description?: string
 }
 
@@ -36,7 +39,7 @@ export const primaryNav: NavItem[] = [
     title: 'Assignments',
     href: '/assignments',
     icon: ClipboardList,
-    badge: '3',
+    badgeKey: 'pendingAssignments',
     description: 'Pending submissions',
   },
   {
@@ -61,7 +64,7 @@ export const primaryNav: NavItem[] = [
     title: 'Notifications',
     href: '/notifications',
     icon: Bell,
-    badge: '5',
+    badgeKey: 'unreadNotifications',
     description: 'Recent activity',
   },
 ]

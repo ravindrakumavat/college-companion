@@ -7,6 +7,7 @@ import { Search, Menu, X, Sparkles } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { authClient } from '@/lib/auth-client'
+import type { NotificationListItem, ShellData } from '@/lib/student-data'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -21,9 +22,14 @@ import { ModeToggle } from '@/components/mode-toggle'
 import { NotificationDropdown } from './notification-dropdown'
 import { AppSidebar } from './app-sidebar'
 import { useCompanion } from './companion-provider'
-import { student } from '@/lib/mock-data'
 
-export function Topbar() {
+export function Topbar({
+  shell,
+  notifications,
+}: {
+  shell: ShellData
+  notifications: { items: NotificationListItem[]; unreadCount: number }
+}) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const companion = useCompanion()
@@ -80,7 +86,10 @@ export function Topbar() {
               <Sparkles className="h-4 w-4" />
             </Button>
             <ModeToggle />
-            <NotificationDropdown />
+            <NotificationDropdown
+              items={notifications.items}
+              unreadCount={notifications.unreadCount}
+            />
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
@@ -91,7 +100,7 @@ export function Topbar() {
               >
                 <Avatar className="h-full w-full rounded-none">
                   <AvatarFallback className="bg-primary/10 text-primary rounded-none text-xs font-semibold">
-                    {student.initials}
+                    {shell.initials}
                   </AvatarFallback>
                 </Avatar>
               </DropdownMenuTrigger>
@@ -125,7 +134,7 @@ export function Topbar() {
             >
               <X className="h-4 w-4" />
             </button>
-            <AppSidebar className="w-full" onNavigate={() => setOpen(false)} />
+            <AppSidebar shell={shell} className="w-full" onNavigate={() => setOpen(false)} />
           </div>
         </div>
       ) : null}
