@@ -155,9 +155,28 @@ export default function ComplaintsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Open" value={counts.open} icon={CircleDashed} accent="amber" />
-        <StatCard label="In progress" value={counts.inProgress} icon={CircleDot} accent="blue" delay={0.05} />
-        <StatCard label="Resolved this month" value={counts.resolved} icon={CheckCircle2} accent="emerald" delay={0.1} />
-        <StatCard label="Avg. response time" value="9h" icon={Clock} accent="cyan" delay={0.15} hint="Across last 30 days" />
+        <StatCard
+          label="In progress"
+          value={counts.inProgress}
+          icon={CircleDot}
+          accent="blue"
+          delay={0.05}
+        />
+        <StatCard
+          label="Resolved this month"
+          value={counts.resolved}
+          icon={CheckCircle2}
+          accent="emerald"
+          delay={0.1}
+        />
+        <StatCard
+          label="Avg. response time"
+          value="9h"
+          icon={Clock}
+          accent="cyan"
+          delay={0.15}
+          hint="Across last 30 days"
+        />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-5">
@@ -189,19 +208,37 @@ export default function ComplaintsPage() {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-muted-foreground font-mono text-[11px]">{c.id}</p>
-                      <Badge variant="secondary" className={cn('rounded-full border text-[10px] capitalize', statusBadge[c.status])}>
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          'rounded-full border text-[10px] capitalize',
+                          statusBadge[c.status],
+                        )}
+                      >
                         <StatusIcon className="mr-1 h-3 w-3" /> {c.status.replace('-', ' ')}
                       </Badge>
                     </div>
                     <p className="mt-1 line-clamp-1 text-sm font-semibold">{c.subject}</p>
-                    <p className="text-muted-foreground mt-0.5 line-clamp-1 text-xs">{c.description}</p>
+                    <p className="text-muted-foreground mt-0.5 line-clamp-1 text-xs">
+                      {c.description}
+                    </p>
                     <div className="text-muted-foreground mt-2 flex items-center gap-2 text-[11px]">
-                      <span className={cn('rounded-full px-1.5 py-0.5 font-semibold capitalize', priorityTint[c.priority])}>
+                      <span
+                        className={cn(
+                          'rounded-full px-1.5 py-0.5 font-semibold capitalize',
+                          priorityTint[c.priority],
+                        )}
+                      >
                         {c.priority}
                       </span>
                       <span>· {c.responses} replies</span>
                       <span>·</span>
-                      <span>{new Date(c.lastUpdate).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}</span>
+                      <span>
+                        {new Date(c.lastUpdate).toLocaleDateString('en-US', {
+                          day: 'numeric',
+                          month: 'short',
+                        })}
+                      </span>
                     </div>
                   </div>
                   <ChevronRight className="text-muted-foreground h-4 w-4 shrink-0 self-center transition-transform group-hover:translate-x-0.5" />
@@ -223,37 +260,68 @@ export default function ComplaintsPage() {
             <div className="border-b p-5">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-muted-foreground font-mono text-xs">{active.id}</p>
-                <Badge variant="secondary" className={cn('rounded-full border text-xs capitalize', statusBadge[active.status])}>
+                <Badge
+                  variant="secondary"
+                  className={cn(
+                    'rounded-full border text-xs capitalize',
+                    statusBadge[active.status],
+                  )}
+                >
                   {active.status.replace('-', ' ')}
                 </Badge>
               </div>
               <h2 className="mt-2 text-xl font-semibold tracking-tight">{active.subject}</h2>
               <div className="text-muted-foreground mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                 <span className="capitalize">Category · {active.category}</span>
-                <span>Raised · {new Date(active.raisedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}</span>
-                <span>Priority · <span className={cn('rounded-full px-1.5 py-0.5 font-semibold capitalize', priorityTint[active.priority])}>{active.priority}</span></span>
+                <span>
+                  Raised ·{' '}
+                  {new Date(active.raisedAt).toLocaleDateString('en-US', {
+                    day: 'numeric',
+                    month: 'short',
+                  })}
+                </span>
+                <span>
+                  Priority ·{' '}
+                  <span
+                    className={cn(
+                      'rounded-full px-1.5 py-0.5 font-semibold capitalize',
+                      priorityTint[active.priority],
+                    )}
+                  >
+                    {active.priority}
+                  </span>
+                </span>
               </div>
             </div>
 
             <div className="space-y-5 p-5">
               <div>
-                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Description</p>
+                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                  Description
+                </p>
                 <p className="mt-2 text-sm leading-relaxed">{active.description}</p>
               </div>
 
               <div>
-                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Activity</p>
+                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                  Activity
+                </p>
                 <ol className="mt-3 space-y-3 border-l pl-4">
                   <li className="relative">
                     <span className="bg-primary border-background absolute top-1 -left-[7px] h-3 w-3 rounded-full border-2" />
                     <p className="text-sm font-medium">You raised this complaint</p>
                     <p className="text-muted-foreground text-xs">
-                      {new Date(active.raisedAt).toLocaleString('en-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+                      {new Date(active.raisedAt).toLocaleString('en-US', {
+                        day: 'numeric',
+                        month: 'short',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
                     </p>
                   </li>
                   {active.responses > 0 ? (
                     <li className="relative">
-                      <span className="bg-cyan-500 border-background absolute top-1 -left-[7px] h-3 w-3 rounded-full border-2" />
+                      <span className="border-background absolute top-1 -left-[7px] h-3 w-3 rounded-full border-2 bg-cyan-500" />
                       <p className="text-sm font-medium">Admin responded</p>
                       <p className="text-muted-foreground text-xs">
                         “Acknowledged. Forwarding to the {active.category} team.”
@@ -262,7 +330,7 @@ export default function ComplaintsPage() {
                   ) : null}
                   {active.status === 'in-progress' || active.status === 'resolved' ? (
                     <li className="relative">
-                      <span className="bg-amber-500 border-background absolute top-1 -left-[7px] h-3 w-3 rounded-full border-2" />
+                      <span className="border-background absolute top-1 -left-[7px] h-3 w-3 rounded-full border-2 bg-amber-500" />
                       <p className="text-sm font-medium">Assigned to {active.category} team</p>
                       <p className="text-muted-foreground text-xs">
                         ETA: 48 hours from assignment.
@@ -271,10 +339,13 @@ export default function ComplaintsPage() {
                   ) : null}
                   {active.status === 'resolved' || active.status === 'closed' ? (
                     <li className="relative">
-                      <span className="bg-emerald-500 border-background absolute top-1 -left-[7px] h-3 w-3 rounded-full border-2" />
+                      <span className="border-background absolute top-1 -left-[7px] h-3 w-3 rounded-full border-2 bg-emerald-500" />
                       <p className="text-sm font-medium">Marked resolved</p>
                       <p className="text-muted-foreground text-xs">
-                        {new Date(active.lastUpdate).toLocaleString('en-US', { day: 'numeric', month: 'short' })}
+                        {new Date(active.lastUpdate).toLocaleString('en-US', {
+                          day: 'numeric',
+                          month: 'short',
+                        })}
                       </p>
                     </li>
                   ) : null}
@@ -282,7 +353,9 @@ export default function ComplaintsPage() {
               </div>
 
               <div>
-                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Add a reply</p>
+                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                  Add a reply
+                </p>
                 <textarea
                   rows={3}
                   value={reply}
@@ -294,7 +367,7 @@ export default function ComplaintsPage() {
                     }
                   }}
                   placeholder="Add an update, screenshot link or new info…"
-                  className="bg-muted/40 focus:border-primary/40 focus:ring-primary/20 mt-2 w-full rounded-xl border border-transparent px-3 py-2.5 text-sm outline-none transition-colors focus:bg-transparent focus:ring-2"
+                  className="bg-muted/40 focus:border-primary/40 focus:ring-primary/20 mt-2 w-full rounded-xl border border-transparent px-3 py-2.5 text-sm transition-colors outline-none focus:bg-transparent focus:ring-2"
                 />
                 <div className="mt-2 flex items-center justify-end gap-2">
                   <Button
@@ -320,7 +393,8 @@ export default function ComplaintsPage() {
           <DialogHeader>
             <DialogTitle>Raise a complaint</DialogTitle>
             <DialogDescription>
-              We route tickets to the right team automatically. You will get a confirmation in your inbox.
+              We route tickets to the right team automatically. You will get a confirmation in your
+              inbox.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -338,7 +412,9 @@ export default function ComplaintsPage() {
                 <Label>Category</Label>
                 <Select
                   value={draft.category}
-                  onValueChange={(v) => setDraft((d) => ({ ...d, category: v as Complaint['category'] }))}
+                  onValueChange={(v) =>
+                    setDraft((d) => ({ ...d, category: v as Complaint['category'] }))
+                  }
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -356,7 +432,9 @@ export default function ComplaintsPage() {
                 <Label>Priority</Label>
                 <Select
                   value={draft.priority}
-                  onValueChange={(v) => setDraft((d) => ({ ...d, priority: v as Complaint['priority'] }))}
+                  onValueChange={(v) =>
+                    setDraft((d) => ({ ...d, priority: v as Complaint['priority'] }))
+                  }
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />

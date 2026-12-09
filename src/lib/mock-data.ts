@@ -30,12 +30,54 @@ export type Subject = {
 }
 
 export const subjects: Subject[] = [
-  { code: 'CSC601', name: 'System Programming', faculty: 'Dr. Anjali Rao', color: 'sky', attended: 38, total: 42 },
-  { code: 'CSC602', name: 'Cryptography & Sec.', faculty: 'Prof. Vikram Joshi', color: 'violet', attended: 30, total: 40 },
-  { code: 'CSC603', name: 'Mobile Computing', faculty: 'Dr. Neha Sharma', color: 'emerald', attended: 26, total: 38 },
-  { code: 'CSC604', name: 'AI & Soft Computing', faculty: 'Prof. Rahul Iyer', color: 'amber', attended: 35, total: 39 },
-  { code: 'CSDLO601', name: 'Cloud Computing', faculty: 'Dr. Sara Khan', color: 'rose', attended: 20, total: 36 },
-  { code: 'CSL601', name: 'Sys. Programming Lab', faculty: 'Prof. Anjali Rao', color: 'cyan', attended: 14, total: 14 },
+  {
+    code: 'CSC601',
+    name: 'System Programming',
+    faculty: 'Dr. Anjali Rao',
+    color: 'sky',
+    attended: 38,
+    total: 42,
+  },
+  {
+    code: 'CSC602',
+    name: 'Cryptography & Sec.',
+    faculty: 'Prof. Vikram Joshi',
+    color: 'violet',
+    attended: 30,
+    total: 40,
+  },
+  {
+    code: 'CSC603',
+    name: 'Mobile Computing',
+    faculty: 'Dr. Neha Sharma',
+    color: 'emerald',
+    attended: 26,
+    total: 38,
+  },
+  {
+    code: 'CSC604',
+    name: 'AI & Soft Computing',
+    faculty: 'Prof. Rahul Iyer',
+    color: 'amber',
+    attended: 35,
+    total: 39,
+  },
+  {
+    code: 'CSDLO601',
+    name: 'Cloud Computing',
+    faculty: 'Dr. Sara Khan',
+    color: 'rose',
+    attended: 20,
+    total: 36,
+  },
+  {
+    code: 'CSL601',
+    name: 'Sys. Programming Lab',
+    faculty: 'Prof. Anjali Rao',
+    color: 'cyan',
+    attended: 14,
+    total: 14,
+  },
 ]
 
 export type Assignment = {
@@ -55,7 +97,8 @@ export const assignments: Assignment[] = [
     subject: 'System Programming',
     dueDate: '2026-05-19T23:59:00',
     status: 'pending',
-    description: 'Build a calculator using lex and yacc with floating point and parenthesis support.',
+    description:
+      'Build a calculator using lex and yacc with floating point and parenthesis support.',
   },
   {
     id: 'a2',
@@ -109,11 +152,41 @@ export type Exam = {
 }
 
 export const exams: Exam[] = [
-  { subject: 'System Programming', date: '2026-05-21', time: '10:00 AM', duration: '3h', hall: 'Hall A · 312' },
-  { subject: 'Cryptography & Sec.', date: '2026-05-24', time: '10:00 AM', duration: '3h', hall: 'Hall A · 312' },
-  { subject: 'Mobile Computing', date: '2026-05-27', time: '02:00 PM', duration: '3h', hall: 'Hall B · 207' },
-  { subject: 'AI & Soft Computing', date: '2026-05-30', time: '10:00 AM', duration: '3h', hall: 'Hall A · 312' },
-  { subject: 'Cloud Computing', date: '2026-06-02', time: '02:00 PM', duration: '3h', hall: 'Hall C · 105' },
+  {
+    subject: 'System Programming',
+    date: '2026-05-21',
+    time: '10:00 AM',
+    duration: '3h',
+    hall: 'Hall A · 312',
+  },
+  {
+    subject: 'Cryptography & Sec.',
+    date: '2026-05-24',
+    time: '10:00 AM',
+    duration: '3h',
+    hall: 'Hall A · 312',
+  },
+  {
+    subject: 'Mobile Computing',
+    date: '2026-05-27',
+    time: '02:00 PM',
+    duration: '3h',
+    hall: 'Hall B · 207',
+  },
+  {
+    subject: 'AI & Soft Computing',
+    date: '2026-05-30',
+    time: '10:00 AM',
+    duration: '3h',
+    hall: 'Hall A · 312',
+  },
+  {
+    subject: 'Cloud Computing',
+    date: '2026-06-02',
+    time: '02:00 PM',
+    duration: '3h',
+    hall: 'Hall C · 105',
+  },
 ]
 
 export type Announcement = {
@@ -174,11 +247,35 @@ export type Task = {
 }
 
 export const tasks: Task[] = [
-  { id: 't1', title: 'Submit AES-128 cryptography report', due: 'Today', done: false, priority: 'high' },
-  { id: 't2', title: 'Revise CFS vs. CFS scheduling notes', due: 'Today', done: false, priority: 'medium' },
-  { id: 't3', title: 'Pay semester fee instalment', due: 'Tomorrow', done: false, priority: 'high' },
+  {
+    id: 't1',
+    title: 'Submit AES-128 cryptography report',
+    due: 'Today',
+    done: false,
+    priority: 'high',
+  },
+  {
+    id: 't2',
+    title: 'Revise CFS vs. CFS scheduling notes',
+    due: 'Today',
+    done: false,
+    priority: 'medium',
+  },
+  {
+    id: 't3',
+    title: 'Pay semester fee instalment',
+    due: 'Tomorrow',
+    done: false,
+    priority: 'high',
+  },
   { id: 't4', title: 'Borrow Tanenbaum reference book', due: 'Wed', done: true, priority: 'low' },
-  { id: 't5', title: 'Stand-up with hackathon team', due: 'Wed 6 PM', done: false, priority: 'medium' },
+  {
+    id: 't5',
+    title: 'Stand-up with hackathon team',
+    due: 'Wed 6 PM',
+    done: false,
+    priority: 'medium',
+  },
 ]
 
 export type WeeklySlot = {
@@ -192,31 +289,191 @@ export type WeeklySlot = {
 }
 
 export const weeklySchedule: WeeklySlot[] = [
-  { day: 'Mon', start: '09:00', end: '10:00', subject: 'System Programming', faculty: 'Dr. Anjali Rao', room: '301', type: 'lecture' },
-  { day: 'Mon', start: '10:00', end: '11:00', subject: 'Cryptography & Sec.', faculty: 'Prof. Vikram Joshi', room: '301', type: 'lecture' },
-  { day: 'Mon', start: '11:15', end: '13:15', subject: 'Sys. Programming Lab', faculty: 'Prof. Anjali Rao', room: 'Lab 4', type: 'lab' },
-  { day: 'Mon', start: '14:00', end: '15:00', subject: 'AI & Soft Computing', faculty: 'Prof. Rahul Iyer', room: '305', type: 'lecture' },
+  {
+    day: 'Mon',
+    start: '09:00',
+    end: '10:00',
+    subject: 'System Programming',
+    faculty: 'Dr. Anjali Rao',
+    room: '301',
+    type: 'lecture',
+  },
+  {
+    day: 'Mon',
+    start: '10:00',
+    end: '11:00',
+    subject: 'Cryptography & Sec.',
+    faculty: 'Prof. Vikram Joshi',
+    room: '301',
+    type: 'lecture',
+  },
+  {
+    day: 'Mon',
+    start: '11:15',
+    end: '13:15',
+    subject: 'Sys. Programming Lab',
+    faculty: 'Prof. Anjali Rao',
+    room: 'Lab 4',
+    type: 'lab',
+  },
+  {
+    day: 'Mon',
+    start: '14:00',
+    end: '15:00',
+    subject: 'AI & Soft Computing',
+    faculty: 'Prof. Rahul Iyer',
+    room: '305',
+    type: 'lecture',
+  },
 
-  { day: 'Tue', start: '09:00', end: '10:00', subject: 'Mobile Computing', faculty: 'Dr. Neha Sharma', room: '302', type: 'lecture' },
-  { day: 'Tue', start: '10:00', end: '11:00', subject: 'Cloud Computing', faculty: 'Dr. Sara Khan', room: '302', type: 'lecture' },
-  { day: 'Tue', start: '11:15', end: '13:15', subject: 'Cryptography Lab', faculty: 'Prof. Vikram Joshi', room: 'Lab 2', type: 'lab' },
-  { day: 'Tue', start: '14:00', end: '15:00', subject: 'AI & Soft Computing', faculty: 'Prof. Rahul Iyer', room: '305', type: 'lecture' },
+  {
+    day: 'Tue',
+    start: '09:00',
+    end: '10:00',
+    subject: 'Mobile Computing',
+    faculty: 'Dr. Neha Sharma',
+    room: '302',
+    type: 'lecture',
+  },
+  {
+    day: 'Tue',
+    start: '10:00',
+    end: '11:00',
+    subject: 'Cloud Computing',
+    faculty: 'Dr. Sara Khan',
+    room: '302',
+    type: 'lecture',
+  },
+  {
+    day: 'Tue',
+    start: '11:15',
+    end: '13:15',
+    subject: 'Cryptography Lab',
+    faculty: 'Prof. Vikram Joshi',
+    room: 'Lab 2',
+    type: 'lab',
+  },
+  {
+    day: 'Tue',
+    start: '14:00',
+    end: '15:00',
+    subject: 'AI & Soft Computing',
+    faculty: 'Prof. Rahul Iyer',
+    room: '305',
+    type: 'lecture',
+  },
 
-  { day: 'Wed', start: '09:00', end: '10:00', subject: 'System Programming', faculty: 'Dr. Anjali Rao', room: '301', type: 'lecture' },
-  { day: 'Wed', start: '10:00', end: '11:00', subject: 'Mobile Computing', faculty: 'Dr. Neha Sharma', room: '302', type: 'lecture' },
-  { day: 'Wed', start: '11:15', end: '12:15', subject: 'Mentoring Hour', faculty: 'Dr. Sara Khan', room: '102', type: 'tutorial' },
-  { day: 'Wed', start: '14:00', end: '16:00', subject: 'Mobile Computing Lab', faculty: 'Dr. Neha Sharma', room: 'Lab 3', type: 'lab' },
+  {
+    day: 'Wed',
+    start: '09:00',
+    end: '10:00',
+    subject: 'System Programming',
+    faculty: 'Dr. Anjali Rao',
+    room: '301',
+    type: 'lecture',
+  },
+  {
+    day: 'Wed',
+    start: '10:00',
+    end: '11:00',
+    subject: 'Mobile Computing',
+    faculty: 'Dr. Neha Sharma',
+    room: '302',
+    type: 'lecture',
+  },
+  {
+    day: 'Wed',
+    start: '11:15',
+    end: '12:15',
+    subject: 'Mentoring Hour',
+    faculty: 'Dr. Sara Khan',
+    room: '102',
+    type: 'tutorial',
+  },
+  {
+    day: 'Wed',
+    start: '14:00',
+    end: '16:00',
+    subject: 'Mobile Computing Lab',
+    faculty: 'Dr. Neha Sharma',
+    room: 'Lab 3',
+    type: 'lab',
+  },
 
-  { day: 'Thu', start: '09:00', end: '10:00', subject: 'Cloud Computing', faculty: 'Dr. Sara Khan', room: '302', type: 'lecture' },
-  { day: 'Thu', start: '10:00', end: '11:00', subject: 'Cryptography & Sec.', faculty: 'Prof. Vikram Joshi', room: '301', type: 'lecture' },
-  { day: 'Thu', start: '11:15', end: '13:15', subject: 'Cloud Lab', faculty: 'Dr. Sara Khan', room: 'Lab 1', type: 'lab' },
+  {
+    day: 'Thu',
+    start: '09:00',
+    end: '10:00',
+    subject: 'Cloud Computing',
+    faculty: 'Dr. Sara Khan',
+    room: '302',
+    type: 'lecture',
+  },
+  {
+    day: 'Thu',
+    start: '10:00',
+    end: '11:00',
+    subject: 'Cryptography & Sec.',
+    faculty: 'Prof. Vikram Joshi',
+    room: '301',
+    type: 'lecture',
+  },
+  {
+    day: 'Thu',
+    start: '11:15',
+    end: '13:15',
+    subject: 'Cloud Lab',
+    faculty: 'Dr. Sara Khan',
+    room: 'Lab 1',
+    type: 'lab',
+  },
 
-  { day: 'Fri', start: '09:00', end: '10:00', subject: 'AI & Soft Computing', faculty: 'Prof. Rahul Iyer', room: '305', type: 'lecture' },
-  { day: 'Fri', start: '10:00', end: '11:00', subject: 'System Programming', faculty: 'Dr. Anjali Rao', room: '301', type: 'lecture' },
-  { day: 'Fri', start: '11:15', end: '13:15', subject: 'AI Lab', faculty: 'Prof. Rahul Iyer', room: 'Lab 5', type: 'lab' },
-  { day: 'Fri', start: '14:00', end: '15:00', subject: 'Tutorial', faculty: 'Class teacher', room: '301', type: 'tutorial' },
+  {
+    day: 'Fri',
+    start: '09:00',
+    end: '10:00',
+    subject: 'AI & Soft Computing',
+    faculty: 'Prof. Rahul Iyer',
+    room: '305',
+    type: 'lecture',
+  },
+  {
+    day: 'Fri',
+    start: '10:00',
+    end: '11:00',
+    subject: 'System Programming',
+    faculty: 'Dr. Anjali Rao',
+    room: '301',
+    type: 'lecture',
+  },
+  {
+    day: 'Fri',
+    start: '11:15',
+    end: '13:15',
+    subject: 'AI Lab',
+    faculty: 'Prof. Rahul Iyer',
+    room: 'Lab 5',
+    type: 'lab',
+  },
+  {
+    day: 'Fri',
+    start: '14:00',
+    end: '15:00',
+    subject: 'Tutorial',
+    faculty: 'Class teacher',
+    room: '301',
+    type: 'tutorial',
+  },
 
-  { day: 'Sat', start: '09:00', end: '12:00', subject: 'Project Review', faculty: 'Mentor pool', room: 'Seminar Hall', type: 'tutorial' },
+  {
+    day: 'Sat',
+    start: '09:00',
+    end: '12:00',
+    subject: 'Project Review',
+    faculty: 'Mentor pool',
+    room: 'Seminar Hall',
+    type: 'tutorial',
+  },
 ]
 
 export type NoteEntry = {
@@ -231,14 +488,86 @@ export type NoteEntry = {
 }
 
 export const notes: NoteEntry[] = [
-  { id: 'note1', title: 'Lex & Yacc cheat-sheet', subject: 'System Programming', size: '1.2 MB', uploadedBy: 'Aarav Mehta', uploadedAt: '2026-05-12', pages: 6, type: 'pdf' },
-  { id: 'note2', title: 'AES round-by-round walkthrough', subject: 'Cryptography & Sec.', size: '2.8 MB', uploadedBy: 'Riya Kapoor', uploadedAt: '2026-05-10', pages: 14, type: 'pdf' },
-  { id: 'note3', title: 'Genetic algorithms — slides', subject: 'AI & Soft Computing', size: '4.5 MB', uploadedBy: 'Prof. Rahul Iyer', uploadedAt: '2026-05-08', pages: 32, type: 'slides' },
-  { id: 'note4', title: 'Android sensor APIs reference', subject: 'Mobile Computing', size: '0.8 MB', uploadedBy: 'Aarav Mehta', uploadedAt: '2026-05-07', pages: 4, type: 'doc' },
-  { id: 'note5', title: 'AWS networking primer', subject: 'Cloud Computing', size: '3.1 MB', uploadedBy: 'Karan Shah', uploadedAt: '2026-05-05', pages: 22, type: 'pdf' },
-  { id: 'note6', title: 'Number theory revision sheet', subject: 'Cryptography & Sec.', size: '0.5 MB', uploadedBy: 'Aarav Mehta', uploadedAt: '2026-05-03', pages: 3, type: 'pdf' },
-  { id: 'note7', title: 'CPU scheduling algorithms', subject: 'System Programming', size: '1.7 MB', uploadedBy: 'Sahil Joshi', uploadedAt: '2026-05-02', pages: 11, type: 'pdf' },
-  { id: 'note8', title: 'IPC and signals — slides', subject: 'System Programming', size: '5.0 MB', uploadedBy: 'Dr. Anjali Rao', uploadedAt: '2026-04-30', pages: 28, type: 'slides' },
+  {
+    id: 'note1',
+    title: 'Lex & Yacc cheat-sheet',
+    subject: 'System Programming',
+    size: '1.2 MB',
+    uploadedBy: 'Aarav Mehta',
+    uploadedAt: '2026-05-12',
+    pages: 6,
+    type: 'pdf',
+  },
+  {
+    id: 'note2',
+    title: 'AES round-by-round walkthrough',
+    subject: 'Cryptography & Sec.',
+    size: '2.8 MB',
+    uploadedBy: 'Riya Kapoor',
+    uploadedAt: '2026-05-10',
+    pages: 14,
+    type: 'pdf',
+  },
+  {
+    id: 'note3',
+    title: 'Genetic algorithms — slides',
+    subject: 'AI & Soft Computing',
+    size: '4.5 MB',
+    uploadedBy: 'Prof. Rahul Iyer',
+    uploadedAt: '2026-05-08',
+    pages: 32,
+    type: 'slides',
+  },
+  {
+    id: 'note4',
+    title: 'Android sensor APIs reference',
+    subject: 'Mobile Computing',
+    size: '0.8 MB',
+    uploadedBy: 'Aarav Mehta',
+    uploadedAt: '2026-05-07',
+    pages: 4,
+    type: 'doc',
+  },
+  {
+    id: 'note5',
+    title: 'AWS networking primer',
+    subject: 'Cloud Computing',
+    size: '3.1 MB',
+    uploadedBy: 'Karan Shah',
+    uploadedAt: '2026-05-05',
+    pages: 22,
+    type: 'pdf',
+  },
+  {
+    id: 'note6',
+    title: 'Number theory revision sheet',
+    subject: 'Cryptography & Sec.',
+    size: '0.5 MB',
+    uploadedBy: 'Aarav Mehta',
+    uploadedAt: '2026-05-03',
+    pages: 3,
+    type: 'pdf',
+  },
+  {
+    id: 'note7',
+    title: 'CPU scheduling algorithms',
+    subject: 'System Programming',
+    size: '1.7 MB',
+    uploadedBy: 'Sahil Joshi',
+    uploadedAt: '2026-05-02',
+    pages: 11,
+    type: 'pdf',
+  },
+  {
+    id: 'note8',
+    title: 'IPC and signals — slides',
+    subject: 'System Programming',
+    size: '5.0 MB',
+    uploadedBy: 'Dr. Anjali Rao',
+    uploadedAt: '2026-04-30',
+    pages: 28,
+    type: 'slides',
+  },
 ]
 
 export type Complaint = {
@@ -392,30 +721,6 @@ export const performanceSeries = [
   { week: 'W8', attendance: 89, score: 88 },
 ]
 
-export type Testimonial = {
-  name: string
-  role: string
-  body: string
-}
-
-export const testimonials: Testimonial[] = [
-  {
-    name: 'Riya Kapoor',
-    role: 'Final-year, Computer Engineering',
-    body: 'Tracking attendance used to be a spreadsheet nightmare. Now it lives next to my assignments and timetable — life-changing.',
-  },
-  {
-    name: 'Karan Shah',
-    role: 'Second-year, Information Tech',
-    body: 'The complaint tracker is the first thing on campus that actually shows me where my ticket is. The status updates feel real.',
-  },
-  {
-    name: 'Sahil Joshi',
-    role: 'Third-year, Mechanical Eng.',
-    body: 'I love the dashboard. Five minutes after waking up I know my attendance, my deadlines and what is on at the canteen.',
-  },
-]
-
 export type FaqItem = { q: string; a: string }
 
 export const faqs: FaqItem[] = [
@@ -437,6 +742,6 @@ export const faqs: FaqItem[] = [
   },
   {
     q: 'How fresh is my attendance data?',
-    a: 'Attendance syncs automatically every hour with the college ERP. You can also pull-to-refresh manually.',
+    a: 'Attendance is updated when your faculty marks it in the app, and you can refresh the page any time to see the latest records.',
   },
 ]
