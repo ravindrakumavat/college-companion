@@ -348,6 +348,7 @@ export function AssignmentsView({
               <Select
                 value={activeSubmitId ?? undefined}
                 onValueChange={(v) => setActiveSubmitId(v)}
+                items={data.submittable.map((a) => ({ value: a.id, label: a.title }))}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Pick an assignment" />

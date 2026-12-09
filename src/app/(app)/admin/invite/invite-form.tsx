@@ -64,7 +64,7 @@ export default function InviteForm() {
         </div>
         <div className="grid gap-1.5">
           <Label htmlFor="invite-role">Role</Label>
-          <Select value={role} onValueChange={(v) => setRole(v ?? 'STUDENT')}>
+          <Select value={role} onValueChange={(v) => setRole(v ?? 'STUDENT')} items={ROLES}>
             <SelectTrigger id="invite-role">
               <SelectValue />
             </SelectTrigger>

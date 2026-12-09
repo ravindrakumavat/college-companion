@@ -362,7 +362,11 @@ export function NotesView({
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
                 <Label>Subject</Label>
-                <Select value={uploadSubject} onValueChange={(v) => setUploadSubject(v ?? '')}>
+                <Select
+                  value={uploadSubject}
+                  onValueChange={(v) => setUploadSubject(v ?? '')}
+                  items={subjects.map((s) => ({ value: s.id, label: s.name }))}
+                >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Pick a subject" />
                   </SelectTrigger>
@@ -380,6 +384,11 @@ export function NotesView({
                 <Select
                   value={uploadVisibility}
                   onValueChange={(v) => setUploadVisibility(v as 'SECTION' | 'SUBJECT' | 'PRIVATE')}
+                  items={{
+                    SECTION: 'My section',
+                    SUBJECT: 'Subject students',
+                    PRIVATE: 'Only me',
+                  }}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />

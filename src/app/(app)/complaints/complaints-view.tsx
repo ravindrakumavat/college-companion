@@ -474,6 +474,13 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
                   onValueChange={(v) =>
                     setDraft((d) => ({ ...d, category: v ?? 'INFRASTRUCTURE' }))
                   }
+                  items={{
+                    HOSTEL: 'Hostel',
+                    ACADEMIC: 'Academic',
+                    INFRASTRUCTURE: 'Infrastructure',
+                    MESS: 'Mess',
+                    OTHER: 'Other',
+                  }}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -492,6 +499,7 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
                 <Select
                   value={draft.priority}
                   onValueChange={(v) => setDraft((d) => ({ ...d, priority: v ?? 'MEDIUM' }))}
+                  items={{ LOW: 'Low', MEDIUM: 'Medium', HIGH: 'High' }}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
