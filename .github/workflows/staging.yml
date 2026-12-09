@@ -1,0 +1,42 @@
+name: Staging DB
+
+# One-off staging database setup: runs the Prisma migration and the demo
+# seed against the staging Postgres. Manual only — never runs on push/PR.
+# Requires two repository secrets (set in GitHub repo Settings → Secrets):
+#   DATABASE_URL         — staging Postgres connection string (from Vercel/Neon)
+#   SEED_DEMO_PASSWORD   — password for every seeded demo user (demo logins
+#                          documented in the production plan use Demo@1234)
+# SEED_ALLOW_REMOTE=true is required because staging is not localhost.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate-and-seed:
+    name: Migrate + seed staging
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SEED_DEMO_PASSWORD: ${{ secrets.SEED_DEMO_PASSWORD }}
+      SEED_ALLOW_REMOTE: 'true'
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: Apply migrations
+        run: npx prisma migrate deploy
+
+      - name: Seed demo college
+        run: npm run db:seed
