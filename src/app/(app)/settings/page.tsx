@@ -2,10 +2,20 @@
 
 import * as React from 'react'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
+import QRCode from 'qrcode'
 import { Bell, Globe, Lock, Monitor, Palette, ShieldCheck, Sparkles } from 'lucide-react'
+
+import { authClient } from '@/lib/auth-client'
+import {
+  getNotificationPrefs,
+  getSecurityStatus,
+  requestAccountDeletion,
+  revokeAllSessions,
+  updateNotificationPrefs,
+} from '@/lib/actions/auth'
 
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
@@ -63,13 +73,84 @@ function Row({
 }
 
 export default function SettingsPage() {
-  const router = useRouter()
-  const [twoFAOpen, setTwoFAOpen] = useState(false)
+  const searchParams = useSearchParams()
+  const [twoFAOpen, setTwoFAOpen] = useState(() => searchParams.get('setup2fa') === '1')
   const [passwordOpen, setPasswordOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
+  const [signOutAllOpen, setSignOutAllOpen] = useState(false)
   const [pwd, setPwd] = useState({ current: '', next: '', confirm: '' })
+  const [prefs, setPrefs] = useState({ push: true, dailySummary: false })
+  const [twoFAEnabled, setTwoFAEnabled] = useState(false)
+  const [twoFASetupPassword, setTwoFASetupPassword] = useState('')
+  const [qrDataUrl, setQrDataUrl] = useState('')
+  const [backupCodes, setBackupCodes] = useState<string[]>([])
+  const [otp, setOtp] = useState('')
 
-  const confirmPassword = () => {
+  // Load the persisted notification preferences and 2FA status. The 2FA
+  // dialog auto-opens when the app layout sends staff/admin here
+  // (?setup2fa=1) — via the useState initialiser above.
+  React.useEffect(() => {
+    getNotificationPrefs()
+      .then(setPrefs)
+      .catch(() => undefined)
+    getSecurityStatus()
+      .then((s) => setTwoFAEnabled(s.twoFactorEnabled))
+      .catch(() => undefined)
+  }, [])
+
+  const savePrefs = async (next: { push: boolean; dailySummary: boolean }) => {
+    setPrefs(next)
+    const result = await updateNotificationPrefs(next).catch(() => ({ ok: false }))
+    if (!result.ok) toast.error('Could not save that preference. Try again.')
+  }
+
+  const startTwoFASetup = async () => {
+    const { data, error } = await authClient.twoFactor.enable({
+      password: twoFASetupPassword,
+    })
+    if (error || !data) {
+      toast.error('Wrong password. Two-factor setup needs your current password.')
+      return
+    }
+    if (data.method !== 'totp') {
+      toast.error('Two-factor setup is not available right now. Try again later.')
+      return
+    }
+    const url = await QRCode.toDataURL(data.totpURI)
+    setQrDataUrl(url)
+    setBackupCodes(data.backupCodes)
+  }
+
+  const confirmTwoFA = async () => {
+    const { error } = await authClient.twoFactor.verifyTotp({ code: otp })
+    if (error) {
+      toast.error('That code did not work. Try again.')
+      return
+    }
+    setTwoFAEnabled(true)
+    setTwoFAOpen(false)
+    setQrDataUrl('')
+    setBackupCodes([])
+    setOtp('')
+    toast.success('Two-factor authentication enabled.')
+  }
+
+  const disableTwoFA = async () => {
+    const { error } = await authClient.twoFactor.disable({
+      password: twoFASetupPassword,
+    })
+    if (error) {
+      // The server blocks disabling 2FA for staff/admin roles (403);
+      // surface its message instead of blaming the password.
+      toast.error(error.message ?? 'Wrong password. Could not disable two-factor authentication.')
+      return
+    }
+    setTwoFAEnabled(false)
+    setTwoFAOpen(false)
+    toast.success('Two-factor authentication disabled.')
+  }
+
+  const confirmPassword = async () => {
     if (!pwd.current || pwd.next.length < 8) {
       toast.error('New password must be at least 8 characters.')
       return
@@ -78,9 +159,39 @@ export default function SettingsPage() {
       toast.error('New password and confirmation do not match.')
       return
     }
+    const { error } = await authClient.changePassword({
+      currentPassword: pwd.current,
+      newPassword: pwd.next,
+      revokeOtherSessions: true,
+    })
+    if (error) {
+      toast.error('Current password is incorrect.')
+      return
+    }
     setPwd({ current: '', next: '', confirm: '' })
     setPasswordOpen(false)
-    toast.success('Password updated. Please sign in again next time.')
+    toast.success('Password updated. Other devices have been signed out.')
+  }
+
+  const confirmDeleteRequest = async () => {
+    const result = await requestAccountDeletion()
+    setDeleteOpen(false)
+    if (!result.ok) {
+      toast.error('Could not send the request. Try again later.')
+      return
+    }
+    toast.success(result.message)
+  }
+
+  const confirmSignOutEverywhere = async () => {
+    const result = await revokeAllSessions().catch(() => ({ ok: false }))
+    setSignOutAllOpen(false)
+    if (!result.ok) {
+      toast.error('Could not sign out everywhere. Try again.')
+      return
+    }
+    // The current session is revoked too — force a fresh load at login.
+    window.location.href = '/login'
   }
 
   return (
@@ -159,10 +270,12 @@ export default function SettingsPage() {
               description="Get reminders for low attendance, deadlines and complaint replies."
             >
               <Switch
-                defaultChecked
-                onCheckedChange={(v) =>
+                checked={prefs.push}
+                onCheckedChange={(v) => {
+                  const next = { ...prefs, push: v }
+                  void savePrefs(next)
                   toast.success(v ? 'Push notifications on' : 'Push notifications off')
-                }
+                }}
               />
             </Row>
 
@@ -172,14 +285,16 @@ export default function SettingsPage() {
               description="One short email at 8 AM with your day’s schedule and tasks."
             >
               <Switch
-                defaultChecked={false}
-                onCheckedChange={(v) =>
+                checked={prefs.dailySummary}
+                onCheckedChange={(v) => {
+                  const next = { ...prefs, dailySummary: v }
+                  void savePrefs(next)
                   toast.success(
                     v
                       ? 'You will receive a daily summary at 8 AM'
                       : 'Daily summary email cancelled',
                   )
-                }
+                }}
               />
             </Row>
 
@@ -220,10 +335,14 @@ export default function SettingsPage() {
             <Row
               icon={ShieldCheck}
               title="Two-factor authentication"
-              description="Add an extra layer of security with TOTP codes."
+              description={
+                twoFAEnabled
+                  ? 'On — your authenticator app is required at sign in.'
+                  : 'Add an extra layer of security with TOTP codes. Required for staff and admin roles.'
+              }
             >
               <Button variant="outline" size="sm" onClick={() => setTwoFAOpen(true)}>
-                Set up
+                {twoFAEnabled ? 'Manage' : 'Set up'}
               </Button>
             </Row>
 
@@ -236,6 +355,16 @@ export default function SettingsPage() {
                 Change
               </Button>
             </Row>
+
+            <Row
+              icon={Lock}
+              title="Sign out everywhere"
+              description="Revoke all of your sessions, including this one. Use it if you signed in on a device you no longer trust."
+            >
+              <Button variant="outline" size="sm" onClick={() => setSignOutAllOpen(true)}>
+                Sign out everywhere
+              </Button>
+            </Row>
           </GlassCard>
 
           <div className="mt-4">
@@ -245,12 +374,13 @@ export default function SettingsPage() {
               </p>
               <h3 className="mt-1 text-base font-semibold">Delete account</h3>
               <p className="text-muted-foreground mt-1 max-w-xl text-sm">
-                Permanently remove your Companion account and any data your college has not
-                officially recorded elsewhere. This action cannot be undone.
+                Ask your college admin to delete your Companion account. This is a governed request
+                — nothing is deleted until an admin reviews it. Academic records held by your
+                college are not affected.
               </p>
               <Separator className="my-4" />
               <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
-                Delete my account
+                Request account deletion
               </Button>
             </GlassCard>
           </div>
@@ -261,43 +391,76 @@ export default function SettingsPage() {
       <Dialog open={twoFAOpen} onOpenChange={setTwoFAOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Set up two-factor authentication</DialogTitle>
+            <DialogTitle>Two-factor authentication</DialogTitle>
             <DialogDescription>
-              Scan the QR code in your authenticator app and enter the 6-digit code below.
+              {twoFAEnabled
+                ? 'Two-factor authentication is on. Disable it with your current password.'
+                : 'Confirm your password, then scan the QR code in your authenticator app and enter the 6-digit code.'}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-center gap-4">
-            <div className="bg-foreground/5 grid h-40 w-40 grid-cols-8 grid-rows-8 gap-0.5 rounded-xl p-3">
-              {Array.from({ length: 64 }).map((_, i) => (
-                <span
-                  key={i}
-                  className={
-                    (i * 7 + i * i) % 3 === 0 ? 'bg-foreground rounded-[1px]' : 'bg-transparent'
-                  }
-                />
-              ))}
-            </div>
             <div className="w-full">
-              <Label htmlFor="otp">6-digit code</Label>
+              <Label htmlFor="twofa-password">Current password</Label>
               <Input
-                id="otp"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="123456"
-                className="mt-1.5 text-center font-mono tracking-[0.5em]"
+                id="twofa-password"
+                type="password"
+                className="mt-1.5"
+                value={twoFASetupPassword}
+                onChange={(e) => setTwoFASetupPassword(e.target.value)}
               />
             </div>
+            {!twoFAEnabled && !qrDataUrl ? (
+              <Button onClick={() => void startTwoFASetup()} disabled={!twoFASetupPassword}>
+                Generate QR code
+              </Button>
+            ) : null}
+            {!twoFAEnabled && qrDataUrl ? (
+              <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={qrDataUrl}
+                  alt="QR code for your authenticator app"
+                  className="h-40 w-40"
+                />
+                {backupCodes.length > 0 ? (
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    Save these backup codes somewhere safe — each works once if you lose your
+                    authenticator app:{' '}
+                    <span className="text-foreground font-mono break-all">
+                      {backupCodes.join(', ')}
+                    </span>
+                  </p>
+                ) : null}
+                <div className="w-full">
+                  <Label htmlFor="otp">6-digit code</Label>
+                  <Input
+                    id="otp"
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="123456"
+                    className="mt-1.5 text-center font-mono tracking-[0.5em]"
+                    value={otp}
+                    onChange={(e) => setOtp(e.target.value)}
+                  />
+                </div>
+              </>
+            ) : null}
           </div>
           <DialogFooter>
             <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
-            <Button
-              onClick={() => {
-                setTwoFAOpen(false)
-                toast.success('Two-factor authentication enabled.')
-              }}
-            >
-              Activate
-            </Button>
+            {twoFAEnabled ? (
+              <Button
+                variant="destructive"
+                onClick={() => void disableTwoFA()}
+                disabled={!twoFASetupPassword}
+              >
+                Disable 2FA
+              </Button>
+            ) : qrDataUrl ? (
+              <Button onClick={() => void confirmTwoFA()} disabled={otp.length !== 6}>
+                Activate
+              </Button>
+            ) : null}
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -347,18 +510,26 @@ export default function SettingsPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Delete account */}
+      {/* Delete account — governed request, never an instant delete */}
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Delete your Companion account?"
-        description="This permanently removes your settings, draft complaints and uploaded notes. Academic records held by your college are not affected."
-        confirmLabel="Delete forever"
+        title="Request account deletion?"
+        description="This sends a deletion request to your college admin, who reviews it before anything happens. Your academic records held by the college are not affected."
+        confirmLabel="Send deletion request"
         destructive
-        onConfirm={() => {
-          toast.success('Account scheduled for deletion. You have been signed out.')
-          router.push('/')
-        }}
+        onConfirm={() => void confirmDeleteRequest()}
+      />
+
+      {/* Sign out everywhere — revokes every session including this one */}
+      <ConfirmDialog
+        open={signOutAllOpen}
+        onOpenChange={setSignOutAllOpen}
+        title="Sign out on all devices?"
+        description="Every session for your account will be revoked, including this one. You will need to sign in again everywhere."
+        confirmLabel="Sign out everywhere"
+        destructive
+        onConfirm={() => void confirmSignOutEverywhere()}
       />
     </div>
   )

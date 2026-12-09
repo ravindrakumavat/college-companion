@@ -6,8 +6,17 @@ import { useRouter } from 'next/navigation'
 import { Search, Menu, X, Sparkles } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { authClient } from '@/lib/auth-client'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { ModeToggle } from '@/components/mode-toggle'
 import { NotificationDropdown } from './notification-dropdown'
 import { AppSidebar } from './app-sidebar'
@@ -18,6 +27,12 @@ export function Topbar() {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const companion = useCompanion()
+
+  const signOut = async () => {
+    await authClient.signOut()
+    router.push('/login')
+    router.refresh()
+  }
 
   return (
     <>
@@ -66,21 +81,31 @@ export function Topbar() {
             </Button>
             <ModeToggle />
             <NotificationDropdown />
-            <button
-              type="button"
-              onClick={() => router.push('/profile')}
-              className={cn(
-                buttonVariants({ variant: 'outline', size: 'icon' }),
-                'overflow-hidden p-0',
-              )}
-              aria-label="Open profile"
-            >
-              <Avatar className="h-full w-full rounded-none">
-                <AvatarFallback className="bg-primary/10 text-primary rounded-none text-xs font-semibold">
-                  {student.initials}
-                </AvatarFallback>
-              </Avatar>
-            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  buttonVariants({ variant: 'outline', size: 'icon' }),
+                  'overflow-hidden p-0',
+                )}
+                aria-label="Account menu"
+              >
+                <Avatar className="h-full w-full rounded-none">
+                  <AvatarFallback className="bg-primary/10 text-primary rounded-none text-xs font-semibold">
+                    {student.initials}
+                  </AvatarFallback>
+                </Avatar>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuLabel>My account</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => router.push('/profile')}>Profile</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => router.push('/settings')}>
+                  Settings
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => void signOut()}>Sign out</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>

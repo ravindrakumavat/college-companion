@@ -1,12 +1,28 @@
 import * as React from 'react'
 
+import { headers } from 'next/headers'
+
 import { AppSidebar } from '@/components/shell/app-sidebar'
 import { Topbar } from '@/components/shell/topbar'
 import { CompanionProvider } from '@/components/shell/companion-provider'
+import { TwoFactorGate } from '@/components/shell/two-factor-gate'
+import { enforceTwoFactor, requireAuth, requiresTwoFactor } from '@/lib/auth-server'
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+// Server-side auth guard (Phase 1). The proxy redirects unauthenticated
+// users before this runs; this is the second layer — no app page renders
+// without a database-verified session.
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const ctx = await requireAuth()
+  // Staff and admin roles must enable 2FA; students may opt in.
+  // Enforced server-side here (redirect), not just by the client-side
+  // gate below — a router.replace is bypassable. The gate stays as a
+  // fallback for requests that somehow arrive without the pathname
+  // header the proxy sets.
+  enforceTwoFactor(ctx, (await headers()).get('x-pathname'))
+
   return (
     <CompanionProvider>
+      <TwoFactorGate needsSetup={requiresTwoFactor(ctx)} />
       <div className="relative flex min-h-screen w-full">
         {/* Ambient backdrop tint */}
         <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
