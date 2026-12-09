@@ -27,6 +27,17 @@ const collegeSettingsSchema = z.object({
   // Dates with no classes (public holidays, college events). Served in
   // the timetable; the .ics export skips these dates.
   holidays: z.array(holidaySchema).default([]),
+  // File storage quota for the college, in bytes. The Blob store is a
+  // 1 GB free-tier store shared by all colleges; the 500 MB default
+  // only leaves headroom while a single college is at the default —
+  // two colleges at the default already fill the store. Enforced at
+  // upload time (see src/lib/files/quota.ts). A per-college change
+  // is a settings edit.
+  storageQuotaBytes: z
+    .number()
+    .int()
+    .min(0)
+    .default(500 * 1024 * 1024),
 })
 
 export type CollegeSettings = z.infer<typeof collegeSettingsSchema>

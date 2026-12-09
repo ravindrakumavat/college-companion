@@ -1,18 +1,30 @@
 import { NextResponse } from 'next/server'
 
 import { loadSession } from '@/lib/auth-server'
-import { StorageNotConfiguredError, getFileStorage } from '@/lib/files/storage'
+import {
+  BlobNotFoundError,
+  PLACEHOLDER_STORAGE_KEY_PREFIX,
+  StorageNotConfiguredError,
+  getFileStorage,
+} from '@/lib/files/storage'
 import { prisma } from '@/lib/prisma'
 import { getStudentScope } from '@/lib/student-data'
 
 // GET /api/files/[id] — permission-checked download. The caller must
 // own the file or be in its visibility scope (section / subject /
 // college). The response is a redirect to a short-lived signed URL
-// from the storage provider — the file itself never passes through
-// the app server.
+// from the storage provider (5 minutes, scoped to this one file —
+// see VercelBlobStorage.downloadUrl) — the file itself never passes
+// through the app server, and the store is private, so there is no
+// public permanent URL for any file.
 //
-// The Vercel Blob store is not created yet, so this returns 503 with
-// a clear message until T3 wires the storage backend in.
+// When the Blob store is not configured this returns 503 with a
+// clear message. A file whose blob is gone (or was never uploaded —
+// seeded demo files carry placeholder keys) returns 404, and any
+// other storage failure returns 503 with a "try again" message
+// instead of a bare 500. Scan status is labelled in the UI where the
+// download is offered (notes list); downloads are not blocked on
+// scan status in Phase 1 (no scanning provider exists yet).
 
 export async function GET(
   _request: Request,
@@ -64,6 +76,15 @@ export async function GET(
     return NextResponse.json({ error: 'You do not have access to that file.' }, { status: 403 })
   }
 
+  // Seeded demo files carry placeholder storage keys that were
+  // never uploaded to Blob (see PLACEHOLDER_STORAGE_KEY_PREFIX).
+  // Answer 404 directly: minting a signed URL for a nonexistent
+  // pathname would only fail later, at the download, with a
+  // generic error.
+  if (file.storageKey.startsWith(PLACEHOLDER_STORAGE_KEY_PREFIX)) {
+    return NextResponse.json({ error: 'That file is no longer in storage.' }, { status: 404 })
+  }
+
   try {
     const url = await getFileStorage().downloadUrl(file.storageKey)
     return NextResponse.redirect(url)
@@ -76,6 +97,9 @@ export async function GET(
         { status: 503 },
       )
     }
-    throw error
+    if (error instanceof BlobNotFoundError) {
+      return NextResponse.json({ error: 'That file is no longer in storage.' }, { status: 404 })
+    }
+    return NextResponse.json({ error: 'File download failed — try again.' }, { status: 503 })
   }
 }

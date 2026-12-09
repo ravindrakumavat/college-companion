@@ -7,9 +7,13 @@ import { Prisma } from '@prisma/client'
 import { requireAuth } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import { getCollegeSettings } from '@/lib/college-settings'
+import { checkCollegeStorageQuota } from '@/lib/files/quota'
+import { scanUploadedFile } from '@/lib/files/scan'
 import {
   FILE_LIMITS,
+  PLACEHOLDER_STORAGE_KEY_PREFIX,
   StorageNotConfiguredError,
+  deleteBlobBestEffort,
   getFileStorage,
   validateUploadFile,
 } from '@/lib/files/storage'
@@ -23,9 +27,11 @@ import { getStudentScope } from '@/lib/student-data'
 // { ok, message } so the UI can show it as-is.
 //
 // File uploads go through the storage abstraction (see
-// src/lib/files/storage.ts). The Vercel Blob store is not created yet,
-// so uploads and downloads fail with an honest "not available yet"
-// message — never faked with in-memory or local-disk storage.
+// src/lib/files/storage.ts): Vercel Blob when BLOB_READ_WRITE_TOKEN
+// is set, otherwise an honest "not available yet" message — never
+// faked with in-memory or local-disk storage. Uploads are quota-
+// checked per college and scan-stepped (no provider yet: files stay
+// UNSCANNED) in T3.
 
 type ActionResult = { ok: boolean; message: string }
 
@@ -73,7 +79,11 @@ export async function submitAssignment(formData: FormData): Promise<ActionResult
       subjectId: true,
       submissions: {
         where: { studentId: ctx.user.id, deletedAt: null },
-        select: { id: true, grade: { select: { released: true } } },
+        select: {
+          id: true,
+          grade: { select: { released: true } },
+          file: { select: { id: true, storageKey: true, sizeBytes: true } },
+        },
       },
     },
   })
@@ -105,6 +115,18 @@ export async function submitAssignment(formData: FormData): Promise<ActionResult
   if (!file) return { ok: false, message: 'Attach a file to submit.' }
   const fileError = validateUploadFile(file, FILE_LIMITS.submissionMimeTypes)
   if (fileError) return { ok: false, message: fileError }
+  // On a resubmission the superseded file's bytes are still counted
+  // as live here (its row is soft-deleted inside the transaction
+  // below), so the quota check deducts them: used − old + new must
+  // fit. A seeded placeholder file (demo/ key) never counted — the
+  // quota sum already excludes it — so it deducts nothing.
+  const oldFile = existing?.file ?? null
+  const supersededBytes =
+    oldFile && !oldFile.storageKey.startsWith(PLACEHOLDER_STORAGE_KEY_PREFIX)
+      ? oldFile.sizeBytes
+      : 0
+  const quotaError = await checkCollegeStorageQuota(scope.collegeId, file.size - supersededBytes)
+  if (quotaError) return { ok: false, message: quotaError }
 
   const storage = getFileStorage()
   let storageKey: string
@@ -112,6 +134,7 @@ export async function submitAssignment(formData: FormData): Promise<ActionResult
     const ref = await storage.upload({
       collegeId: scope.collegeId,
       ownerId: ctx.user.id,
+      kind: 'submissions',
       fileName: file.name,
       mimeType: file.type,
       sizeBytes: file.size,
@@ -133,46 +156,68 @@ export async function submitAssignment(formData: FormData): Promise<ActionResult
 
   // An empty note is stored as null, not ''.
   const note = parsed.data.note ? parsed.data.note : null
-  const submission = await prisma.$transaction(async (tx) => {
-    const fileRow = await tx.file.create({
-      data: {
-        collegeId: scope.collegeId,
-        ownerId: ctx.user.id,
-        storageKey,
-        fileName: file.name,
-        mimeType: file.type,
-        sizeBytes: file.size,
-        visibility: 'PRIVATE',
-        subjectId: assignment.subjectId,
-      },
-    })
-    if (existing) {
-      // Resubmission supersedes the old file: the unreleased grade
-      // was for that file, so it is cleared (soft-deleted, never
-      // hard-deleted) and the teacher re-grades the new submission.
-      // TODO (T3): delete the superseded File's blob via
-      // storage.delete() once the Blob store exists — the old File row
-      // is orphaned until then.
-      await tx.grade.updateMany({
-        where: { submissionId: existing.id, released: false, deletedAt: null },
-        data: { deletedAt: now },
+  const result = await prisma
+    .$transaction(async (tx) => {
+      const fileRow = await tx.file.create({
+        data: {
+          collegeId: scope.collegeId,
+          ownerId: ctx.user.id,
+          storageKey,
+          fileName: file.name,
+          mimeType: file.type,
+          sizeBytes: file.size,
+          visibility: 'PRIVATE',
+          subjectId: assignment.subjectId,
+        },
       })
-      return tx.submission.update({
-        where: { id: existing.id },
-        data: { fileId: fileRow.id, note, isLate, submittedAt: now },
+      if (existing) {
+        // Resubmission supersedes the old file: the unreleased grade
+        // was for that file, so it is cleared (soft-deleted, never
+        // hard-deleted) and the teacher re-grades the new submission.
+        // The superseded File row is soft-deleted too, and its blob is
+        // removed after the transaction commits (best-effort: a blob
+        // that is already gone must not fail the resubmission).
+        await tx.grade.updateMany({
+          where: { submissionId: existing.id, released: false, deletedAt: null },
+          data: { deletedAt: now },
+        })
+        if (oldFile) {
+          await tx.file.update({ where: { id: oldFile.id }, data: { deletedAt: now } })
+        }
+        const submission = await tx.submission.update({
+          where: { id: existing.id },
+          data: { fileId: fileRow.id, note, isLate, submittedAt: now },
+        })
+        return { submission, fileRow }
+      }
+      const submission = await tx.submission.create({
+        data: {
+          collegeId: scope.collegeId,
+          assignmentId: assignment.id,
+          studentId: ctx.user.id,
+          fileId: fileRow.id,
+          note,
+          isLate,
+        },
       })
-    }
-    return tx.submission.create({
-      data: {
-        collegeId: scope.collegeId,
-        assignmentId: assignment.id,
-        studentId: ctx.user.id,
-        fileId: fileRow.id,
-        note,
-        isLate,
-      },
+      return { submission, fileRow }
     })
-  })
+    .catch(async (error) => {
+      // The upload already happened, so a failed transaction would
+      // orphan the new blob (no File row, invisible to the quota,
+      // never deleted). Remove it; the failure itself is a plain
+      // failure result, never an unhandled throw.
+      console.error('Assignment submission failed:', error)
+      await deleteBlobBestEffort(storage, storageKey)
+      return null
+    })
+  if (!result) return { ok: false, message: 'Submission failed — try again.' }
+  const { submission, fileRow } = result
+
+  // Scan step (best-effort, never fails the submission) and cleanup
+  // of the superseded blob. Both run after the transaction commits.
+  await scanUploadedFile(fileRow.id)
+  if (oldFile) await deleteBlobBestEffort(storage, oldFile.storageKey)
 
   await writeAudit({
     collegeId: scope.collegeId,
@@ -502,6 +547,8 @@ export async function uploadNote(formData: FormData): Promise<ActionResult> {
   if (!file) return { ok: false, message: 'Attach a file to upload.' }
   const fileError = validateUploadFile(file, FILE_LIMITS.noteMimeTypes)
   if (fileError) return { ok: false, message: fileError }
+  const quotaError = await checkCollegeStorageQuota(scope.collegeId, file.size)
+  if (quotaError) return { ok: false, message: quotaError }
 
   const storage = getFileStorage()
   let storageKey: string
@@ -509,6 +556,7 @@ export async function uploadNote(formData: FormData): Promise<ActionResult> {
     const ref = await storage.upload({
       collegeId: scope.collegeId,
       ownerId: ctx.user.id,
+      kind: 'notes',
       fileName: file.name,
       mimeType: file.type,
       sizeBytes: file.size,
@@ -528,35 +576,51 @@ export async function uploadNote(formData: FormData): Promise<ActionResult> {
     return { ok: false, message: 'Note upload failed — try again.' }
   }
 
-  const note = await prisma.$transaction(async (tx) => {
-    const fileRow = await tx.file.create({
-      data: {
-        collegeId: scope.collegeId,
-        ownerId: ctx.user.id,
-        storageKey,
-        fileName: file.name,
-        mimeType: file.type,
-        sizeBytes: file.size,
-        visibility: parsed.data.visibility,
-        subjectId: parsed.data.subjectId,
-        // Section-visible notes go to the primary section: a student
-        // in two sections picks one audience by uploading per section
-        // is Phase 2 work, not a silent widening to both.
-        sectionId: parsed.data.visibility === 'SECTION' ? scope.sectionId : null,
-      },
+  const result = await prisma
+    .$transaction(async (tx) => {
+      const fileRow = await tx.file.create({
+        data: {
+          collegeId: scope.collegeId,
+          ownerId: ctx.user.id,
+          storageKey,
+          fileName: file.name,
+          mimeType: file.type,
+          sizeBytes: file.size,
+          visibility: parsed.data.visibility,
+          subjectId: parsed.data.subjectId,
+          // Section-visible notes go to the primary section: a student
+          // in two sections picks one audience by uploading per section
+          // is Phase 2 work, not a silent widening to both.
+          sectionId: parsed.data.visibility === 'SECTION' ? scope.sectionId : null,
+        },
+      })
+      const note = await tx.note.create({
+        data: {
+          collegeId: scope.collegeId,
+          title: parsed.data.title,
+          subjectId: parsed.data.subjectId,
+          fileId: fileRow.id,
+          uploadedById: ctx.user.id,
+          type: noteTypeFromMime(file.type, file.name),
+          visibility: parsed.data.visibility,
+        },
+      })
+      return { note, fileRow }
     })
-    return tx.note.create({
-      data: {
-        collegeId: scope.collegeId,
-        title: parsed.data.title,
-        subjectId: parsed.data.subjectId,
-        fileId: fileRow.id,
-        uploadedById: ctx.user.id,
-        type: noteTypeFromMime(file.type, file.name),
-        visibility: parsed.data.visibility,
-      },
+    .catch(async (error) => {
+      // The upload already happened, so a failed transaction would
+      // orphan the new blob (no File row, invisible to the quota,
+      // never deleted). Remove it; the failure itself is a plain
+      // failure result, never an unhandled throw.
+      console.error('Note upload failed:', error)
+      await deleteBlobBestEffort(storage, storageKey)
+      return null
     })
-  })
+  if (!result) return { ok: false, message: 'Note upload failed — try again.' }
+  const { note, fileRow } = result
+
+  // Scan step (best-effort, never fails the upload).
+  await scanUploadedFile(fileRow.id)
 
   await writeAudit({
     collegeId: scope.collegeId,
@@ -586,19 +650,20 @@ export async function deleteNote(formData: FormData): Promise<ActionResult> {
       uploadedById: ctx.user.id,
       deletedAt: null,
     },
-    select: { id: true, fileId: true },
+    select: { id: true, fileId: true, file: { select: { storageKey: true } } },
   })
   if (!note) return { ok: false, message: 'You can only delete notes you uploaded.' }
 
   await prisma.$transaction(async (tx) => {
     await tx.note.update({ where: { id: note.id }, data: { deletedAt: new Date() } })
     if (note.fileId) {
-      // TODO (T3): delete the blob via storage.delete() once the Blob
-      // store exists — soft-deleting the File row orphans the blob
-      // until then.
       await tx.file.update({ where: { id: note.fileId }, data: { deletedAt: new Date() } })
     }
   })
+  // The blob goes with the soft-deleted File row. Best-effort: a
+  // blob that is already gone (or was never stored) must not fail
+  // the delete.
+  if (note.file) await deleteBlobBestEffort(getFileStorage(), note.file.storageKey)
   await writeAudit({
     collegeId: scope.collegeId,
     actorId: ctx.user.id,
