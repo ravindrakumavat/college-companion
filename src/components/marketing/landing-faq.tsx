@@ -6,7 +6,8 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import type { FaqItem } from '@/lib/mock-data'
+
+export type FaqItem = { q: string; a: string }
 
 export function LandingFaq({ items }: { items: FaqItem[] }) {
   const [open, setOpen] = useState<number | null>(0)

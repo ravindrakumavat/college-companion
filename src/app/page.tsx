@@ -28,9 +28,32 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { ModeToggle } from '@/components/mode-toggle'
 import { cn } from '@/lib/utils'
-import { faqs } from '@/lib/mock-data'
 import { LandingFaq } from '@/components/marketing/landing-faq'
 import { DashboardPreview } from '@/components/marketing/dashboard-preview'
+
+// Landing-page FAQ copy (was in the deleted mock-data module).
+const faqs = [
+  {
+    q: 'Do I need separate logins for each module?',
+    a: 'No. One college account unlocks every section — attendance, assignments, complaints, timetable and more.',
+  },
+  {
+    q: 'Will my college see my data?',
+    a: 'Only your authorised faculty and admin staff see academic data. Personal preferences stay on your device.',
+  },
+  {
+    q: 'Can I use this on my phone?',
+    a: 'Absolutely. The entire experience is responsive and works beautifully from 360px upwards.',
+  },
+  {
+    q: 'Is there a dark mode?',
+    a: 'Yes — light, dark and system-aware modes ship by default. Toggle from the topbar in any page.',
+  },
+  {
+    q: 'How fresh is my attendance data?',
+    a: 'Attendance is updated when your faculty marks it in the app, and you can refresh the page any time to see the latest records.',
+  },
+]
 
 const features = [
   {

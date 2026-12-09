@@ -1,0 +1,1494 @@
+import 'server-only'
+
+import { cache } from 'react'
+
+import type { NotificationType, Prisma, Role } from '@prisma/client'
+
+import { prisma } from './prisma'
+import type { AuthContext } from './auth-server'
+import { getCollegeSettings } from './college-settings'
+import { computeGpa, type GradeInput } from './grading'
+import { initialsOf } from './utils'
+import {
+  countAttendance,
+  fortnightlySeries,
+  lecturesToRecover,
+  pct,
+  streakDays,
+  weeklySeries,
+  type AttendanceStatusValue,
+} from './attendance'
+
+// Student data-access layer (Phase 1, T2). ONE place where student
+// pages read data — every query is scoped by college_id and, for
+// students, by their own enrolment. Never trust the frontend.
+//
+// All dates cross the server/client boundary as ISO strings and all
+// decimals as numbers, so client views receive plain JSON.
+
+// ---------------------------------------------------------------------------
+// Scope — the student's college, active term, enrolment, section.
+// ---------------------------------------------------------------------------
+
+export type EnrolledSubject = {
+  id: string
+  code: string
+  name: string
+  color: string | null
+  credits: number | null
+  facultyName: string | null
+}
+
+export type StudentScope = {
+  collegeId: string
+  collegeName: string
+  attendanceThreshold: number
+  term: { id: string; name: string; startDate: string; endDate: string }
+  section: { id: string; name: string }
+  batch: { id: string; name: string }
+  department: { id: string; name: string }
+  subjects: EnrolledSubject[]
+  subjectIds: string[]
+  sectionId: string
+  /** Every section the student is enrolled in this term. Most students
+   * have one; queries scope by this set so a second section's
+   * timetable and assignments are not silently dropped. `section` /
+   * `sectionId` are the primary (first) section, used for display and
+   * for section-scoped uploads. */
+  sectionIds: string[]
+  batchId: string
+  departmentId: string
+}
+
+/**
+ * Resolve the signed-in student's scope. Returns null when the user is
+ * not a student, belongs to no college, or has no enrolment in the
+ * active term — pages render a clear notice instead of crashing.
+ *
+ * Request-scoped cached (React `cache()`): the app layout and every
+ * page call this once per request, and the scope object identity is
+ * what lets the cached `gpaAndRank` below dedupe too.
+ */
+export const getStudentScope = cache(async (ctx: AuthContext): Promise<StudentScope | null> => {
+  if (!ctx.roles.includes('STUDENT') || !ctx.collegeId) return null
+  const collegeId = ctx.collegeId
+
+  // College, active term and the student's department are independent
+  // reads — run them together instead of one after another.
+  const [college, term, user] = await Promise.all([
+    prisma.college.findUnique({
+      where: { id: collegeId },
+      select: { name: true, attendanceThreshold: true },
+    }),
+    prisma.term.findFirst({
+      where: { collegeId, isActive: true },
+      select: { id: true, name: true, startDate: true, endDate: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: ctx.user.id },
+      select: { departmentId: true },
+    }),
+  ])
+  if (!college) return null
+  if (!term) return null
+
+  const enrolments = await prisma.enrolment.findMany({
+    where: { collegeId, studentId: ctx.user.id, termId: term.id, status: 'ACTIVE' },
+    select: {
+      subjectId: true,
+      sectionId: true,
+      batchId: true,
+      subject: {
+        select: { id: true, code: true, name: true, color: true, credits: true },
+      },
+      section: { select: { id: true, name: true } },
+      batch: { select: { id: true, name: true } },
+    },
+    // Deterministic primary section: enrolments arrive in a stable
+    // order, so "first" always means the same section.
+    orderBy: [{ sectionId: 'asc' }, { subjectId: 'asc' }],
+  })
+  if (enrolments.length === 0) return null
+
+  const section = enrolments[0].section
+  const batch = enrolments[0].batch
+  if (!section || !batch) return null
+  // No department on the user row means no scope — do not query with
+  // an empty id.
+  if (!user?.departmentId) return null
+  const department = await prisma.department.findUnique({
+    where: { id: user.departmentId },
+    select: { id: true, name: true },
+  })
+  if (!department) return null
+
+  const subjectIds = [...new Set(enrolments.map((e) => e.subjectId))]
+  const sectionIds = [...new Set(enrolments.map((e) => e.sectionId))]
+  const facultyAssignments = await prisma.facultyAssignment.findMany({
+    where: {
+      collegeId,
+      termId: term.id,
+      sectionId: { in: sectionIds },
+      subjectId: { in: subjectIds },
+    },
+    select: { subjectId: true, faculty: { select: { name: true } } },
+    // "First section's faculty wins" below is only meaningful with a
+    // stable order — match the enrolments ordering.
+    orderBy: { sectionId: 'asc' },
+  })
+  const facultyBySubject = new Map<string, string>()
+  for (const f of facultyAssignments) {
+    // First section's faculty wins when two sections differ.
+    if (!facultyBySubject.has(f.subjectId)) facultyBySubject.set(f.subjectId, f.faculty.name)
+  }
+
+  // A subject can appear once per section — dedupe it the way
+  // subjectIds is deduped, keeping the first enrolment's row.
+  const subjects: EnrolledSubject[] = []
+  const seenSubjects = new Set<string>()
+  for (const e of enrolments) {
+    if (seenSubjects.has(e.subject.id)) continue
+    seenSubjects.add(e.subject.id)
+    subjects.push({
+      id: e.subject.id,
+      code: e.subject.code,
+      name: e.subject.name,
+      color: e.subject.color,
+      credits: e.subject.credits,
+      facultyName: facultyBySubject.get(e.subject.id) ?? null,
+    })
+  }
+
+  return {
+    collegeId,
+    collegeName: college.name,
+    attendanceThreshold: college.attendanceThreshold,
+    term: {
+      id: term.id,
+      name: term.name,
+      startDate: term.startDate.toISOString(),
+      endDate: term.endDate.toISOString(),
+    },
+    section: { id: section.id, name: section.name },
+    batch: { id: batch.id, name: batch.name },
+    department: { id: department.id, name: department.name },
+    subjects,
+    subjectIds,
+    sectionId: section.id,
+    sectionIds,
+    batchId: batch.id,
+    departmentId: department.id,
+  }
+})
+
+// ---------------------------------------------------------------------------
+// Shared helpers
+// ---------------------------------------------------------------------------
+
+export function parsePageParam(raw: unknown): number {
+  const n = typeof raw === 'string' ? Number.parseInt(raw, 10) : Number.NaN
+  return Number.isFinite(n) && n >= 1 ? n : 1
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+/**
+ * The ONE attendance-records fetch every student page shares: same
+ * scope (college, student, active term, not deleted), only the `select`
+ * differs per page. Callers pass the select they need.
+ */
+async function attendanceRecordsForStudent<S extends Prisma.AttendanceRecordSelect>(
+  scope: StudentScope,
+  studentId: string,
+  select: S,
+  orderBy?: Prisma.AttendanceRecordOrderByWithRelationInput,
+): Promise<Prisma.AttendanceRecordGetPayload<{ select: S }>[]> {
+  return prisma.attendanceRecord.findMany({
+    where: {
+      collegeId: scope.collegeId,
+      studentId,
+      deletedAt: null,
+      session: { termId: scope.term.id, deletedAt: null },
+    },
+    select,
+    ...(orderBy ? { orderBy } : {}),
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Assignment status — ONE definition, used by the dashboard, the
+// assignments list and stat counts, and the shell badge, so the numbers
+// always agree.
+//
+// Derived from the student's live submission (at most one per
+// assignment) and the due date — it is not a column:
+// - graded: a released grade exists on the submission.
+// - submitted: a live submission exists, with no released grade.
+// - overdue: no live submission and the due date has passed.
+// - pending: no live submission and the due date has not passed.
+// The definition covers PUBLISHED and CLOSED assignments alike: a
+// CLOSED assignment still shows its derived status in the list, but
+// the server rejects new submissions to it, so it is never offered in
+// the submit picker.
+// ---------------------------------------------------------------------------
+
+type SubmissionForStatus = {
+  grade?: { released: boolean } | null
+} | null
+
+export function assignmentStatusOf(
+  submission: SubmissionForStatus | undefined,
+  dueDate: Date,
+  now: Date,
+): AssignmentStatusView {
+  if (submission?.grade?.released) return 'graded'
+  if (submission) return 'submitted'
+  return dueDate < now ? 'overdue' : 'pending'
+}
+
+/** Base filter for assignments visible to this student (any section). */
+function assignmentBaseWhere(scope: StudentScope): Prisma.AssignmentWhereInput {
+  return {
+    collegeId: scope.collegeId,
+    termId: scope.term.id,
+    subjectId: { in: scope.subjectIds },
+    status: { in: ['PUBLISHED', 'CLOSED'] },
+    deletedAt: null,
+    OR: [{ sectionId: null }, { sectionId: { in: scope.sectionIds } }],
+  }
+}
+
+/** The derived status above, expressed as a SQL filter (one live
+ * submission per assignment per student, so `some`/`none` are exact). */
+function assignmentStatusWhere(
+  status: AssignmentStatusView,
+  studentId: string,
+  now: Date,
+): Prisma.AssignmentWhereInput {
+  const live = { studentId, deletedAt: null }
+  const graded = { ...live, grade: { released: true, deletedAt: null } }
+  switch (status) {
+    case 'graded':
+      return { submissions: { some: graded } }
+    case 'submitted':
+      return {
+        submissions: { some: live },
+        NOT: { submissions: { some: graded } },
+      }
+    case 'overdue':
+      return { submissions: { none: live }, dueDate: { lt: now } }
+    case 'pending':
+      return { submissions: { none: live }, dueDate: { gte: now } }
+  }
+}
+
+/** Released grades for one student (marks/letters + subject credits). */
+async function releasedGradesForStudent(
+  collegeId: string,
+  studentId: string,
+): Promise<GradeInput[]> {
+  const grades = await prisma.grade.findMany({
+    where: {
+      collegeId,
+      released: true,
+      deletedAt: null,
+      submission: { studentId, deletedAt: null },
+    },
+    select: {
+      gradeLetter: true,
+      marks: true,
+      totalMarks: true,
+      submission: {
+        select: { assignment: { select: { subject: { select: { credits: true } } } } },
+      },
+    },
+  })
+  return grades.map((g) => ({
+    gradeLetter: g.gradeLetter,
+    marks: g.marks === null ? null : Number(g.marks),
+    totalMarks: g.totalMarks === null ? null : Number(g.totalMarks),
+    credits: g.submission.assignment.subject.credits,
+  }))
+}
+
+/**
+ * GPA + rank for a student. Rank is the position among students in the
+ * same batch who have at least one released grade (ties share the
+ * rank); rankTotal is how many such students there are.
+ *
+ * Request-scoped cached (React `cache()`): the layout calls this
+ * through getShellData and the page calls it again through its own
+ * data function, and the batch-wide grade fetch must run once per
+ * page load, not twice.
+ */
+const gpaAndRank = cache(
+  async (
+    scope: StudentScope,
+    studentId: string,
+  ): Promise<{ gpa: number | null; rank: number | null; rankTotal: number }> => {
+    const myGrades = await releasedGradesForStudent(scope.collegeId, studentId)
+    const myGpa = computeGpa(myGrades)
+    if (myGpa === null) return { gpa: null, rank: null, rankTotal: 0 }
+
+    const batchStudentIds = (
+      await prisma.enrolment.findMany({
+        where: {
+          collegeId: scope.collegeId,
+          batchId: scope.batchId,
+          termId: scope.term.id,
+          status: 'ACTIVE',
+        },
+        select: { studentId: true },
+        distinct: ['studentId'],
+      })
+    ).map((e) => e.studentId)
+
+    const allGrades = await prisma.grade.findMany({
+      where: {
+        collegeId: scope.collegeId,
+        released: true,
+        deletedAt: null,
+        submission: { studentId: { in: batchStudentIds }, deletedAt: null },
+      },
+      select: {
+        gradeLetter: true,
+        marks: true,
+        totalMarks: true,
+        submission: {
+          select: {
+            studentId: true,
+            assignment: { select: { subject: { select: { credits: true } } } },
+          },
+        },
+      },
+    })
+    const byStudent = new Map<string, GradeInput[]>()
+    for (const g of allGrades) {
+      const list = byStudent.get(g.submission.studentId) ?? []
+      list.push({
+        gradeLetter: g.gradeLetter,
+        marks: g.marks === null ? null : Number(g.marks),
+        totalMarks: g.totalMarks === null ? null : Number(g.totalMarks),
+        credits: g.submission.assignment.subject.credits,
+      })
+      byStudent.set(g.submission.studentId, list)
+    }
+    let rankTotal = 0
+    let higher = 0
+    for (const grades of byStudent.values()) {
+      const gpa = computeGpa(grades)
+      if (gpa === null) continue
+      rankTotal += 1
+      if (gpa > myGpa) higher += 1
+    }
+    return { gpa: myGpa, rank: higher + 1, rankTotal }
+  },
+)
+
+// ---------------------------------------------------------------------------
+// Dashboard
+// ---------------------------------------------------------------------------
+
+export type DashboardData = {
+  firstName: string
+  overall: { pct: number; attended: number; total: number }
+  gpa: number | null
+  rank: number | null
+  rankTotal: number
+  pendingCount: number
+  overdueCount: number
+  nextExam: {
+    subject: string
+    date: string
+    time: string
+    room: string | null
+    daysAway: number
+  } | null
+  upcomingAssignments: { id: string; title: string; subject: string; dueDate: string }[]
+  subjectAttendance: {
+    code: string
+    name: string
+    faculty: string | null
+    pct: number
+    attended: number
+    total: number
+  }[]
+  weeklyAttendance: { label: string; attendance: number }[]
+  announcements: {
+    id: string
+    title: string
+    body: string
+    category: string
+    pinned: boolean
+    postedAt: string
+  }[]
+  threshold: number
+}
+
+export async function getDashboardData(
+  ctx: AuthContext,
+  scope: StudentScope,
+): Promise<DashboardData> {
+  const now = new Date()
+  const studentId = ctx.user.id
+
+  const records = await attendanceRecordsForStudent(scope, studentId, {
+    status: true,
+    session: { select: { heldAt: true, subjectId: true } },
+  })
+  const overallCounts = countAttendance(records.map((r) => r.status as AttendanceStatusValue))
+  const overall = { ...overallCounts, pct: pct(overallCounts.attended, overallCounts.total) }
+
+  const perSubject = scope.subjects.map((s) => {
+    const rows = records.filter((r) => r.session.subjectId === s.id)
+    const c = countAttendance(rows.map((r) => r.status as AttendanceStatusValue))
+    return {
+      code: s.code,
+      name: s.name,
+      faculty: s.facultyName,
+      pct: pct(c.attended, c.total),
+      attended: c.attended,
+      total: c.total,
+    }
+  })
+
+  const { gpa, rank, rankTotal } = await gpaAndRank(scope, studentId)
+
+  const assignments = await prisma.assignment.findMany({
+    where: assignmentBaseWhere(scope),
+    select: {
+      id: true,
+      title: true,
+      dueDate: true,
+      subject: { select: { name: true } },
+      submissions: {
+        where: { studentId, deletedAt: null },
+        select: {
+          id: true,
+          // A soft-deleted grade is not a released grade: match the
+          // SQL definition in assignmentStatusWhere('graded').
+          grade: { select: { released: true }, where: { deletedAt: null } },
+        },
+      },
+    },
+    orderBy: { dueDate: 'asc' },
+  })
+  const withStatus = assignments.map((a) => ({
+    ...a,
+    derived: assignmentStatusOf(a.submissions[0], a.dueDate, now),
+  }))
+  const pending = withStatus.filter((a) => a.derived === 'pending')
+  const overdue = withStatus.filter((a) => a.derived === 'overdue')
+
+  // Next exam: the next occurrence (from today) of an exam slot's
+  // weekday. Exam slots carry a weekday + time, not a date — the
+  // occurrence is computed, never invented from mock data.
+  const examSlots = await prisma.timetableSlot.findMany({
+    where: {
+      collegeId: scope.collegeId,
+      termId: scope.term.id,
+      sectionId: { in: scope.sectionIds },
+      isExam: true,
+    },
+    select: {
+      dayOfWeek: true,
+      startTime: true,
+      room: true,
+      subject: { select: { name: true } },
+      title: true,
+    },
+    orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
+  })
+  let nextExam: DashboardData['nextExam'] = null
+  for (const slot of examSlots) {
+    // dayOfWeek 0 = Monday; JS getDay() 0 = Sunday.
+    const targetJsDay = (slot.dayOfWeek + 1) % 7
+    const d = new Date(now)
+    d.setHours(0, 0, 0, 0)
+    const add = (targetJsDay - d.getDay() + 7) % 7
+    const [h, m] = slot.startTime.split(':').map(Number)
+    const at = new Date(d)
+    at.setDate(d.getDate() + add)
+    at.setHours(h, m, 0, 0)
+    if (at < now) at.setDate(at.getDate() + 7)
+    // Calendar-day difference (time-of-day stripped): an exam later
+    // today is 0 days away, tomorrow's is 1 — Math.ceil on a
+    // millisecond difference would call today's exam 1 day away.
+    const examDay = new Date(at)
+    examDay.setHours(0, 0, 0, 0)
+    const daysAway = Math.round((+examDay - +d) / 86400000)
+    if (!nextExam || daysAway < nextExam.daysAway) {
+      nextExam = {
+        subject: slot.subject?.name ?? slot.title ?? 'Exam',
+        date: at.toISOString(),
+        time: slot.startTime,
+        room: slot.room,
+        daysAway,
+      }
+    }
+  }
+
+  const announcements = await getAnnouncementsForStudent(ctx, scope, 4)
+  const weeklyAttendance = weeklySeries(
+    records.map((r) => ({ heldAt: r.session.heldAt, status: r.status as AttendanceStatusValue })),
+  )
+
+  return {
+    firstName: ctx.user.name.split(' ')[0] ?? ctx.user.name,
+    overall,
+    gpa,
+    rank,
+    rankTotal,
+    pendingCount: pending.length,
+    overdueCount: overdue.length,
+    nextExam,
+    upcomingAssignments: pending.slice(0, 3).map((a) => ({
+      id: a.id,
+      title: a.title,
+      subject: a.subject.name,
+      dueDate: a.dueDate.toISOString(),
+    })),
+    subjectAttendance: perSubject.slice(0, 5),
+    weeklyAttendance,
+    announcements,
+    threshold: scope.attendanceThreshold,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Attendance
+// ---------------------------------------------------------------------------
+
+export type AttendanceData = {
+  threshold: number
+  overall: { pct: number; attended: number; total: number }
+  best: { name: string; pct: number } | null
+  atRiskCount: number
+  atRisk: { code: string; name: string; pct: number; attended: number; total: number }[]
+  streakDays: number
+  lecturesToRecover: number
+  subjects: {
+    code: string
+    name: string
+    faculty: string | null
+    pct: number
+    attended: number
+    total: number
+    history: number[]
+  }[]
+  history: { date: string; subject: string; faculty: string; status: string }[]
+}
+
+export async function getAttendanceData(
+  ctx: AuthContext,
+  scope: StudentScope,
+): Promise<AttendanceData> {
+  const records = await attendanceRecordsForStudent(
+    scope,
+    ctx.user.id,
+    {
+      status: true,
+      session: {
+        select: {
+          heldAt: true,
+          subjectId: true,
+          subject: { select: { code: true, name: true } },
+          markedBy: { select: { name: true } },
+        },
+      },
+    },
+    { session: { heldAt: 'desc' } },
+  )
+
+  const overallCounts = countAttendance(records.map((r) => r.status as AttendanceStatusValue))
+  const overall = { ...overallCounts, pct: pct(overallCounts.attended, overallCounts.total) }
+  const termStart = new Date(scope.term.startDate)
+
+  const subjects = scope.subjects.map((s) => {
+    const rows = records.filter((r) => r.session.subjectId === s.id)
+    const c = countAttendance(rows.map((r) => r.status as AttendanceStatusValue))
+    return {
+      code: s.code,
+      name: s.name,
+      faculty: s.facultyName,
+      pct: pct(c.attended, c.total),
+      attended: c.attended,
+      total: c.total,
+      history: fortnightlySeries(
+        rows.map((r) => ({ heldAt: r.session.heldAt, status: r.status as AttendanceStatusValue })),
+        termStart,
+      ),
+    }
+  })
+  const withSessions = subjects.filter((s) => s.total > 0)
+  const best =
+    withSessions.length > 0 ? withSessions.reduce((a, b) => (b.pct > a.pct ? b : a)) : null
+  const atRisk = subjects.filter((s) => s.total > 0 && s.pct < scope.attendanceThreshold)
+  const recover = Math.max(
+    0,
+    ...atRisk.map((s) => lecturesToRecover(s.attended, s.total, scope.attendanceThreshold)),
+  )
+
+  const statusLabel: Record<string, string> = {
+    PRESENT: 'present',
+    ABSENT: 'absent',
+    LATE: 'late',
+    EXCUSED: 'excused',
+  }
+  const history = records.slice(0, 7).map((r) => ({
+    date: r.session.heldAt.toISOString(),
+    subject: r.session.subject.name,
+    faculty: r.session.markedBy?.name ?? '',
+    status: statusLabel[r.status] ?? r.status.toLowerCase(),
+  }))
+
+  return {
+    threshold: scope.attendanceThreshold,
+    overall,
+    best: best ? { name: best.name, pct: best.pct } : null,
+    atRiskCount: atRisk.length,
+    atRisk: atRisk.map((s) => ({
+      code: s.code,
+      name: s.name,
+      pct: s.pct,
+      attended: s.attended,
+      total: s.total,
+    })),
+    streakDays: streakDays(
+      records.map((r) => ({ heldAt: r.session.heldAt, status: r.status as AttendanceStatusValue })),
+    ),
+    lecturesToRecover: recover,
+    subjects,
+    history,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Assignments
+// ---------------------------------------------------------------------------
+
+export type AssignmentStatusView = 'pending' | 'submitted' | 'graded' | 'overdue'
+
+export type AssignmentListItem = {
+  id: string
+  title: string
+  subject: string
+  subjectId: string
+  description: string | null
+  dueDate: string
+  totalMarks: number | null
+  allowLate: boolean
+  resubmissionAllowed: boolean
+  status: AssignmentStatusView
+  /** The assignment itself is CLOSED: it shows its derived status in
+   * the list, but the server rejects new submissions to it. */
+  isClosed: boolean
+  grade: { letter: string | null; feedback: string | null } | null
+  submittedAt: string | null
+  isLate: boolean
+}
+
+export type AssignmentFilter = {
+  q?: string
+  status?: AssignmentStatusView
+  subjectId?: string
+  page: number
+}
+
+export async function getAssignmentsData(
+  ctx: AuthContext,
+  scope: StudentScope,
+  filter: AssignmentFilter,
+): Promise<{
+  items: AssignmentListItem[]
+  total: number
+  totalPages: number
+  page: number
+  submittable: {
+    id: string
+    title: string
+    dueDate: string
+    allowLate: boolean
+    resubmissionAllowed: boolean
+    status: AssignmentStatusView
+  }[]
+}> {
+  const pageSize = 10
+  const page = filter.page
+  const now = new Date()
+
+  // Defence-in-depth: the pages validate subjectId against the
+  // enrolment first, but the DAL never serves another subject's
+  // assignments on an unvalidated id — an unknown subject yields an
+  // empty list, never a widened one.
+  if (filter.subjectId && !scope.subjectIds.includes(filter.subjectId)) {
+    return { items: [], total: 0, totalPages: 1, page: 1, submittable: [] }
+  }
+
+  // Status is a derived value, but it is pushed into SQL (see
+  // assignmentStatusWhere) so both filtering and paging happen in the
+  // database — the page never fetches the whole term to slice it.
+  const searchClause: Prisma.AssignmentWhereInput | null = filter.q
+    ? {
+        OR: [
+          { title: { contains: filter.q, mode: 'insensitive' } },
+          { subject: { name: { contains: filter.q, mode: 'insensitive' } } },
+        ],
+      }
+    : null
+  const andClauses: Prisma.AssignmentWhereInput[] = [
+    ...(searchClause ? [searchClause] : []),
+    ...(filter.status ? [assignmentStatusWhere(filter.status, ctx.user.id, now)] : []),
+  ]
+  const where: Prisma.AssignmentWhereInput = {
+    ...assignmentBaseWhere(scope),
+    ...(filter.subjectId ? { subjectId: filter.subjectId } : {}),
+    ...(andClauses.length > 0 ? { AND: andClauses } : {}),
+  }
+  // The submit picker is scoped by search/subject like the list, but
+  // never by the status filter — it must offer pending work even while
+  // the list shows graded items.
+  const submittableWhere: Prisma.AssignmentWhereInput = {
+    ...assignmentBaseWhere(scope),
+    ...(filter.subjectId ? { subjectId: filter.subjectId } : {}),
+    ...(searchClause ? { AND: [searchClause] } : {}),
+  }
+  const rowSelect = {
+    id: true,
+    title: true,
+    description: true,
+    dueDate: true,
+    totalMarks: true,
+    allowLate: true,
+    resubmissionAllowed: true,
+    status: true,
+    subject: { select: { id: true, name: true } },
+    submissions: {
+      where: { studentId: ctx.user.id, deletedAt: null },
+      select: {
+        submittedAt: true,
+        isLate: true,
+        // A soft-deleted grade is not a released grade: match the
+        // SQL definition in assignmentStatusWhere('graded').
+        grade: {
+          select: { gradeLetter: true, feedback: true, released: true },
+          where: { deletedAt: null },
+        },
+      },
+    },
+  } as const
+
+  // Clamp the page BEFORE skipping: ?page=999 must render the last
+  // page, not an empty list that claims to be it.
+  const total = await prisma.assignment.count({ where })
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const [rows, submittableRows] = await prisma.$transaction([
+    prisma.assignment.findMany({
+      where,
+      select: rowSelect,
+      orderBy: { dueDate: 'asc' },
+      skip: (safePage - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.assignment.findMany({
+      where: submittableWhere,
+      select: rowSelect,
+      orderBy: { dueDate: 'asc' },
+      // The picker only ever shows a handful of items: cap the fetch
+      // so the page never pulls the whole term for it.
+      take: 100,
+    }),
+  ])
+
+  const toItem = (a: (typeof rows)[number]): AssignmentListItem => {
+    const sub = a.submissions[0]
+    const grade = sub?.grade
+    return {
+      id: a.id,
+      title: a.title,
+      subject: a.subject.name,
+      subjectId: a.subject.id,
+      description: a.description,
+      dueDate: a.dueDate.toISOString(),
+      totalMarks: a.totalMarks === null ? null : Number(a.totalMarks),
+      allowLate: a.allowLate,
+      resubmissionAllowed: a.resubmissionAllowed,
+      status: assignmentStatusOf(sub, a.dueDate, now),
+      isClosed: a.status === 'CLOSED',
+      grade: grade?.released ? { letter: grade.gradeLetter, feedback: grade.feedback } : null,
+      submittedAt: sub ? sub.submittedAt.toISOString() : null,
+      isLate: sub?.isLate ?? false,
+    }
+  }
+
+  // What the submit dialog may offer: anything the server would
+  // accept — pending work, overdue work when late submissions are
+  // allowed, and resubmittable work (submitted, resubmission allowed,
+  // not graded-released). CLOSED assignments and overdue work that
+  // does not allow late submissions are never offered: the server
+  // rejects them, so listing them would open a dead dialog.
+  const submittable = submittableRows
+    .map(toItem)
+    .filter(
+      (i) =>
+        !i.isClosed &&
+        (i.status === 'pending' ||
+          (i.status === 'overdue' && i.allowLate) ||
+          (i.status === 'submitted' && i.resubmissionAllowed)),
+    )
+
+  return {
+    items: rows.map(toItem),
+    total,
+    totalPages,
+    page: safePage,
+    submittable: submittable.map((i) => ({
+      id: i.id,
+      title: i.title,
+      dueDate: i.dueDate,
+      allowLate: i.allowLate,
+      resubmissionAllowed: i.resubmissionAllowed,
+      status: i.status,
+    })),
+  }
+}
+
+/**
+ * Whole-term status counts for the assignments stat cards. Deliberately
+ * unfiltered by search/subject: the cards describe the term, not the
+ * current filter.
+ */
+export async function getAssignmentCounts(
+  ctx: AuthContext,
+  scope: StudentScope,
+): Promise<{ pending: number; submitted: number; graded: number; overdue: number }> {
+  const now = new Date()
+  const rows = await prisma.assignment.findMany({
+    where: assignmentBaseWhere(scope),
+    select: {
+      dueDate: true,
+      submissions: {
+        where: { studentId: ctx.user.id, deletedAt: null },
+        // A soft-deleted grade is not a released grade: match the
+        // SQL definition in assignmentStatusWhere('graded').
+        select: { grade: { select: { released: true }, where: { deletedAt: null } } },
+      },
+    },
+  })
+  const counts = { pending: 0, submitted: 0, graded: 0, overdue: 0 }
+  for (const a of rows) {
+    counts[assignmentStatusOf(a.submissions[0], a.dueDate, now)] += 1
+  }
+  return counts
+}
+
+// ---------------------------------------------------------------------------
+// Timetable
+// ---------------------------------------------------------------------------
+
+export type TimetableSlotView = {
+  id: string
+  dayOfWeek: number
+  startTime: string
+  endTime: string
+  subject: string | null
+  faculty: string | null
+  room: string | null
+  type: string
+  isExam: boolean
+  title: string | null
+}
+
+export type TimetableData = {
+  term: { name: string; startDate: string; endDate: string }
+  slots: TimetableSlotView[]
+  exams: TimetableSlotView[]
+  holidays: { date: string; name: string }[]
+}
+
+export async function getTimetableData(
+  ctx: AuthContext,
+  scope: StudentScope,
+): Promise<TimetableData> {
+  const [slots, settings] = await Promise.all([
+    prisma.timetableSlot.findMany({
+      where: {
+        collegeId: scope.collegeId,
+        termId: scope.term.id,
+        sectionId: { in: scope.sectionIds },
+      },
+      select: {
+        id: true,
+        dayOfWeek: true,
+        startTime: true,
+        endTime: true,
+        room: true,
+        type: true,
+        isExam: true,
+        title: true,
+        subject: { select: { name: true } },
+        faculty: { select: { name: true } },
+      },
+      orderBy: [{ dayOfWeek: 'asc' }, { startTime: 'asc' }],
+    }),
+    getCollegeSettings(scope.collegeId),
+  ])
+  const mapped: TimetableSlotView[] = slots.map((s) => ({
+    id: s.id,
+    dayOfWeek: s.dayOfWeek,
+    startTime: s.startTime,
+    endTime: s.endTime,
+    subject: s.subject?.name ?? null,
+    faculty: s.faculty?.name ?? null,
+    room: s.room,
+    type: s.type,
+    isExam: s.isExam,
+    title: s.title,
+  }))
+  return {
+    term: {
+      name: scope.term.name,
+      startDate: scope.term.startDate,
+      endDate: scope.term.endDate,
+    },
+    slots: mapped,
+    exams: mapped.filter((s) => s.isExam),
+    holidays: settings.holidays
+      .slice()
+      .sort((a, b) => (a.date < b.date ? -1 : 1))
+      .map((h) => ({ date: h.date, name: h.name })),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Notes
+// ---------------------------------------------------------------------------
+
+export type NoteListItem = {
+  id: string
+  title: string
+  subject: string
+  subjectId: string | null
+  sizeLabel: string
+  uploadedBy: string
+  uploadedAt: string
+  pages: number | null
+  type: string
+  fileId: string | null
+  isOwn: boolean
+  visibility: string
+}
+
+export type NotesFilter = {
+  q?: string
+  subjectId?: string
+  sort?: 'recent' | 'name' | 'size'
+  page: number
+}
+
+export async function getNotesData(
+  ctx: AuthContext,
+  scope: StudentScope,
+  filter: NotesFilter,
+): Promise<{
+  items: NoteListItem[]
+  total: number
+  totalPages: number
+  page: number
+  ownCount: number
+  weekCount: number
+}> {
+  const pageSize = 12
+  const page = filter.page
+
+  // Defence-in-depth, as in getAssignmentsData: an unvalidated subject
+  // id yields an empty list, never a widened one.
+  if (filter.subjectId && !scope.subjectIds.includes(filter.subjectId)) {
+    return { items: [], total: 0, totalPages: 1, page: 1, ownCount: 0, weekCount: 0 }
+  }
+
+  const where: Prisma.NoteWhereInput = {
+    collegeId: scope.collegeId,
+    deletedAt: null,
+    OR: [
+      { visibility: 'COLLEGE' as const },
+      { visibility: 'SUBJECT' as const, subjectId: { in: scope.subjectIds } },
+      { visibility: 'SECTION' as const, file: { sectionId: { in: scope.sectionIds } } },
+      { visibility: 'PRIVATE' as const, uploadedById: ctx.user.id },
+    ],
+    ...(filter.subjectId ? { subjectId: filter.subjectId } : {}),
+    ...(filter.q ? { title: { contains: filter.q, mode: 'insensitive' } } : {}),
+  }
+  const orderBy =
+    filter.sort === 'name'
+      ? { title: 'asc' as const }
+      : filter.sort === 'size'
+        ? { file: { sizeBytes: 'desc' as const } }
+        : { createdAt: 'desc' as const }
+
+  // Clamp the page BEFORE skipping: the count has to be known first,
+  // so it runs before the page query (not inside the same batch).
+  const total = await prisma.note.count({ where })
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const [rows, ownCount, weekCount] = await prisma.$transaction([
+    prisma.note.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        type: true,
+        pages: true,
+        visibility: true,
+        createdAt: true,
+        subjectId: true,
+        subject: { select: { name: true } },
+        uploadedBy: { select: { name: true } },
+        uploadedById: true,
+        file: { select: { id: true, sizeBytes: true } },
+      },
+      orderBy,
+      skip: (safePage - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.note.count({ where: { ...where, uploadedById: ctx.user.id } }),
+    prisma.note.count({
+      where: { ...where, createdAt: { gte: new Date(Date.now() - 7 * 86400000) } },
+    }),
+  ])
+  return {
+    items: rows.map((n) => ({
+      id: n.id,
+      title: n.title,
+      subject: n.subject?.name ?? 'General',
+      subjectId: n.subjectId,
+      sizeLabel: n.file ? formatBytes(n.file.sizeBytes) : '—',
+      uploadedBy: n.uploadedBy?.name ?? 'Unknown',
+      uploadedAt: n.createdAt.toISOString(),
+      pages: n.pages,
+      type: n.type,
+      fileId: n.file?.id ?? null,
+      isOwn: n.uploadedById === ctx.user.id,
+      visibility: n.visibility,
+    })),
+    total,
+    totalPages,
+    page: safePage,
+    ownCount,
+    weekCount,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Complaints
+// ---------------------------------------------------------------------------
+
+export type ComplaintListItem = {
+  id: string
+  number: string
+  subject: string
+  category: string
+  status: string
+  priority: string
+  raisedAt: string
+  replyCount: number
+  assignee: string | null
+}
+
+export type ComplaintHistoryItem = {
+  action: string
+  fromStatus: string | null
+  toStatus: string | null
+  actor: string
+  note: string | null
+  at: string
+}
+
+export type ComplaintReplyItem = {
+  id: string
+  author: string
+  body: string
+  at: string
+  isOwn: boolean
+  isInternal: boolean
+}
+
+export type ComplaintDetail = ComplaintListItem & {
+  description: string
+  history: ComplaintHistoryItem[]
+  replies: ComplaintReplyItem[]
+}
+
+export async function getComplaintsData(
+  ctx: AuthContext,
+  scope: StudentScope,
+): Promise<{ items: ComplaintDetail[]; avgResponseHours: number | null }> {
+  const rows = await prisma.complaint.findMany({
+    where: { collegeId: scope.collegeId, raisedById: ctx.user.id, deletedAt: null },
+    select: {
+      id: true,
+      complaintNumber: true,
+      subject: true,
+      description: true,
+      category: true,
+      status: true,
+      priority: true,
+      createdAt: true,
+      assignedTo: { select: { name: true } },
+      history: {
+        select: {
+          action: true,
+          fromStatus: true,
+          toStatus: true,
+          note: true,
+          createdAt: true,
+          actor: { select: { name: true } },
+        },
+        orderBy: { createdAt: 'asc' },
+      },
+      replies: {
+        where: { isInternal: false, deletedAt: null },
+        select: {
+          id: true,
+          body: true,
+          createdAt: true,
+          isInternal: true,
+          authorId: true,
+          author: { select: { name: true } },
+        },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+  })
+
+  // Average first response: the first visible (non-internal) reply by
+  // someone other than the raiser, written after the complaint was
+  // raised. Complaints with no such reply are not counted. The replies
+  // are already selected above (non-internal, oldest first), so the
+  // first-reply map is derived from those rows — no second query.
+  const responseTimes: number[] = []
+  for (const c of rows) {
+    const first = c.replies.find((r) => r.authorId !== ctx.user.id && r.createdAt > c.createdAt)
+    if (first) responseTimes.push((+first.createdAt - +c.createdAt) / 3600000)
+  }
+  const avgResponseHours =
+    responseTimes.length > 0
+      ? responseTimes.reduce((a, b) => a + b, 0) / responseTimes.length
+      : null
+
+  return {
+    items: rows.map((c) => ({
+      id: c.id,
+      number: c.complaintNumber,
+      subject: c.subject,
+      description: c.description,
+      category: c.category,
+      status: c.status,
+      priority: c.priority,
+      raisedAt: c.createdAt.toISOString(),
+      replyCount: c.replies.length,
+      assignee: c.assignedTo?.name ?? null,
+      history: c.history.map((h) => ({
+        action: h.action,
+        fromStatus: h.fromStatus,
+        toStatus: h.toStatus,
+        actor: h.actor?.name ?? 'System',
+        note: h.note,
+        at: h.createdAt.toISOString(),
+      })),
+      replies: c.replies.map((r) => ({
+        id: r.id,
+        author: r.author?.name ?? 'Unknown',
+        body: r.body,
+        at: r.createdAt.toISOString(),
+        isOwn: r.authorId === ctx.user.id,
+        isInternal: r.isInternal,
+      })),
+    })),
+    avgResponseHours,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Notifications + announcements
+// ---------------------------------------------------------------------------
+
+export type NotificationListItem = {
+  id: string
+  title: string
+  body: string
+  type: string
+  isRead: boolean
+  createdAt: string
+}
+
+export type NotificationsFilter = { type?: NotificationType; page: number }
+
+export async function getNotificationsData(
+  ctx: AuthContext,
+  filter: NotificationsFilter,
+): Promise<{
+  items: NotificationListItem[]
+  total: number
+  unreadCount: number
+  totalPages: number
+  page: number
+}> {
+  const pageSize = 20
+  const page = filter.page
+  const where = {
+    collegeId: ctx.collegeId ?? '',
+    userId: ctx.user.id,
+    ...(filter.type ? { type: filter.type } : {}),
+  }
+  // Clamp the page BEFORE skipping — see getNotesData.
+  const total = await prisma.notification.count({ where })
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safePage = Math.min(page, totalPages)
+  const [rows, unreadCount] = await prisma.$transaction([
+    prisma.notification.findMany({
+      where,
+      select: { id: true, title: true, body: true, type: true, isRead: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+      skip: (safePage - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.notification.count({
+      where: { collegeId: ctx.collegeId ?? '', userId: ctx.user.id, isRead: false },
+    }),
+  ])
+  return {
+    items: rows.map((n) => ({
+      id: n.id,
+      title: n.title,
+      body: n.body,
+      type: n.type,
+      isRead: n.isRead,
+      createdAt: n.createdAt.toISOString(),
+    })),
+    total,
+    unreadCount,
+    totalPages,
+    page: safePage,
+  }
+}
+
+export type AnnouncementItem = {
+  id: string
+  title: string
+  body: string
+  category: string
+  pinned: boolean
+  postedAt: string
+}
+
+export async function getAnnouncementsForStudent(
+  ctx: AuthContext,
+  scope: StudentScope,
+  limit = 5,
+): Promise<AnnouncementItem[]> {
+  const rows = await prisma.announcement.findMany({
+    where: {
+      collegeId: scope.collegeId,
+      OR: [
+        { targetScope: 'COLLEGE' },
+        { targetScope: 'DEPARTMENT', targetId: scope.departmentId },
+        { targetScope: 'SECTION', targetId: { in: scope.sectionIds } },
+        { targetScope: 'SUBJECT', targetId: { in: scope.subjectIds } },
+      ],
+    },
+    select: { id: true, title: true, body: true, category: true, pinned: true, createdAt: true },
+    orderBy: [{ pinned: 'desc' }, { createdAt: 'desc' }],
+    take: limit,
+  })
+  return rows.map((a) => ({
+    id: a.id,
+    title: a.title,
+    body: a.body,
+    category: a.category,
+    pinned: a.pinned,
+    postedAt: a.createdAt.toISOString(),
+  }))
+}
+
+// ---------------------------------------------------------------------------
+// Profile
+// ---------------------------------------------------------------------------
+
+export type ProfileData = {
+  user: {
+    name: string
+    email: string
+    phone: string | null
+    address: string | null
+    rollNumber: string | null
+    avatarUrl: string | null
+    createdAt: string
+    emailVerified: boolean
+  }
+  enrolment: {
+    department: string
+    batch: string
+    section: string
+    termName: string
+    semester: number | null
+  }
+  gpa: number | null
+  rank: number | null
+  rankTotal: number
+  overallAttendance: { pct: number; attended: number; total: number }
+  subjects: { code: string; name: string; pct: number }[]
+  editableFields: ('phone' | 'photo')[]
+}
+
+export async function getProfileData(ctx: AuthContext, scope: StudentScope): Promise<ProfileData> {
+  const user = await prisma.user.findUnique({
+    where: { id: ctx.user.id },
+    select: {
+      name: true,
+      email: true,
+      phone: true,
+      address: true,
+      rollNumber: true,
+      avatarUrl: true,
+      createdAt: true,
+      emailVerified: true,
+    },
+  })
+  if (!user) throw new Error('Signed-in user not found.')
+
+  const [settings, { gpa, rank, rankTotal }] = await Promise.all([
+    getCollegeSettings(scope.collegeId),
+    gpaAndRank(scope, ctx.user.id),
+  ])
+
+  const records = await attendanceRecordsForStudent(scope, ctx.user.id, {
+    status: true,
+    session: { select: { subjectId: true } },
+  })
+  const overallCounts = countAttendance(records.map((r) => r.status as AttendanceStatusValue))
+  const overallAttendance = {
+    ...overallCounts,
+    pct: pct(overallCounts.attended, overallCounts.total),
+  }
+  const subjects = scope.subjects.map((s) => {
+    const rows = records.filter((r) => r.session.subjectId === s.id)
+    const c = countAttendance(rows.map((r) => r.status as AttendanceStatusValue))
+    return { code: s.code, name: s.name, pct: pct(c.attended, c.total) }
+  })
+
+  const semesterMatch = /semester\s*(\d+)/i.exec(scope.term.name)
+  return {
+    user: {
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      address: user.address,
+      rollNumber: user.rollNumber,
+      avatarUrl: user.avatarUrl,
+      createdAt: user.createdAt.toISOString(),
+      emailVerified: user.emailVerified,
+    },
+    enrolment: {
+      department: scope.department.name,
+      batch: scope.batch.name,
+      section: scope.section.name,
+      termName: scope.term.name,
+      semester: semesterMatch ? Number.parseInt(semesterMatch[1], 10) : null,
+    },
+    gpa,
+    rank,
+    rankTotal,
+    overallAttendance,
+    subjects,
+    editableFields: settings.studentEditableFields,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Shell (sidebar / topbar) — real badges, no mock data.
+// ---------------------------------------------------------------------------
+
+export type ShellData = {
+  name: string
+  initials: string
+  email: string
+  cardLine1: string
+  cardLine2: string
+  rank: number | null
+  pendingAssignments: number
+  unreadNotifications: number
+  isStudent: boolean
+}
+
+/** Human label for a role — the shell card shows this, never the raw enum. */
+const ROLE_LABELS: Record<Role, string> = {
+  STUDENT: 'Student',
+  FACULTY: 'Faculty',
+  HOD: 'Head of Department',
+  COLLEGE_ADMIN: 'College Admin',
+  SUPER_ADMIN: 'Platform Admin',
+}
+
+export async function getShellData(ctx: AuthContext): Promise<ShellData> {
+  const initials = initialsOf(ctx.user.name)
+
+  const unreadNotifications = ctx.collegeId
+    ? await prisma.notification.count({
+        where: { collegeId: ctx.collegeId, userId: ctx.user.id, isRead: false },
+      })
+    : 0
+
+  const scope = await getStudentScope(ctx)
+  if (scope) {
+    const now = new Date()
+    const [studentRow, pendingAssignments] = await Promise.all([
+      prisma.user.findUnique({ where: { id: ctx.user.id }, select: { rollNumber: true } }),
+      // Same pending definition as the dashboard and the assignments
+      // list (see assignmentStatusOf): no live submission, due date
+      // not passed — so the nav badge always agrees with the page.
+      prisma.assignment.count({
+        where: {
+          ...assignmentBaseWhere(scope),
+          AND: [assignmentStatusWhere('pending', ctx.user.id, now)],
+        },
+      }),
+    ])
+    const { gpa, rank } = await gpaAndRank(scope, ctx.user.id)
+    const semesterMatch = /semester\s*(\d+)/i.exec(scope.term.name)
+    return {
+      name: ctx.user.name,
+      initials,
+      email: ctx.user.email,
+      cardLine1: studentRow?.rollNumber ?? scope.section.name,
+      cardLine2:
+        semesterMatch && gpa !== null
+          ? `Sem ${semesterMatch[1]} · GPA ${gpa.toFixed(2)}`
+          : semesterMatch
+            ? `Sem ${semesterMatch[1]}`
+            : scope.term.name,
+      rank,
+      pendingAssignments,
+      unreadNotifications,
+      isStudent: true,
+    }
+  }
+
+  return {
+    name: ctx.user.name,
+    initials,
+    email: ctx.user.email,
+    cardLine1: ctx.roles[0] ? (ROLE_LABELS[ctx.roles[0]] ?? 'Member') : 'Member',
+    cardLine2: 'Staff tools arrive in Phase 2',
+    rank: null,
+    pendingAssignments: 0,
+    unreadNotifications,
+    isStudent: false,
+  }
+}
