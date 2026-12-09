@@ -160,6 +160,8 @@ const ASSIGNMENTS = [
     dueDate: '2026-05-19T23:59:00',
     description:
       'Build a calculator using lex and yacc with floating point and parenthesis support.',
+    allowLate: false,
+    resubmissionAllowed: false,
   },
   {
     id: 'a2',
@@ -167,6 +169,8 @@ const ASSIGNMENTS = [
     subject: 'Cryptography & Sec.',
     dueDate: '2026-05-22T23:59:00',
     description: 'Implement AES-128 in Python and provide a 1-page report on key expansion.',
+    allowLate: false,
+    resubmissionAllowed: false,
   },
   {
     id: 'a3',
@@ -174,6 +178,8 @@ const ASSIGNMENTS = [
     subject: 'Mobile Computing',
     dueDate: '2026-05-25T23:59:00',
     description: 'Build a prototype Android app that visualises accelerometer data in real-time.',
+    allowLate: false,
+    resubmissionAllowed: false,
   },
   {
     id: 'a4',
@@ -181,6 +187,10 @@ const ASSIGNMENTS = [
     subject: 'AI & Soft Computing',
     dueDate: '2026-05-12T23:59:00',
     description: '20-city travelling salesman solved with a genetic algorithm.',
+    // Submitted by Aarav in the seed with no released grade — the demo's
+    // resubmission path (T2) is only exercisable because this is true.
+    allowLate: false,
+    resubmissionAllowed: true,
   },
   {
     id: 'a5',
@@ -188,6 +198,8 @@ const ASSIGNMENTS = [
     subject: 'Cloud Computing',
     dueDate: '2026-05-08T23:59:00',
     description: 'Deploy a Node.js service to EC2 with autoscaling. Report due with screenshots.',
+    allowLate: false,
+    resubmissionAllowed: false,
   },
   {
     id: 'a6',
@@ -195,6 +207,10 @@ const ASSIGNMENTS = [
     subject: 'System Programming',
     dueDate: '2026-05-04T23:59:00',
     description: 'Comparative case study of Linux CFS vs. Windows scheduler.',
+    // Overdue in the seed — the demo's late-submission path (T2) is only
+    // exercisable because this is true.
+    allowLate: true,
+    resubmissionAllowed: false,
   },
 ] as const
 
@@ -1019,6 +1035,8 @@ async function seedAssignments(ctx: SeedCtx) {
         description: a.description,
         dueDate: new Date(a.dueDate),
         totalMarks: 100,
+        allowLate: a.allowLate,
+        resubmissionAllowed: a.resubmissionAllowed,
         status: 'PUBLISHED',
         createdById: requireFacultyId(ctx, subject.faculty, `assignment "${a.title}"`),
       },
