@@ -141,7 +141,10 @@ const SUBJECTS = [
   {
     code: 'CSL601',
     name: 'Sys. Programming Lab',
-    faculty: 'Prof. Anjali Rao',
+    // NOTE: the old mock data spells this 'Prof. Anjali Rao', but the seeded
+    // faculty user is 'Dr. Anjali Rao' (same person, teaches CSC601) — the
+    // seed must use the FACULTY name or the lookup below returns undefined.
+    faculty: 'Dr. Anjali Rao',
     color: 'cyan',
     credits: 2,
     attended: 14,
@@ -638,6 +641,20 @@ type SeedCtx = {
   aaravId: string
 }
 
+// Resolve a faculty display name to its seeded user id. Throws a readable
+// error instead of passing `undefined` into Prisma, which fails deep inside
+// an upsert with "Argument `facultyId` is missing". Seed data must only name
+// faculty listed in FACULTY.
+function requireFacultyId(ctx: SeedCtx, name: string, where: string): string {
+  const id = ctx.facultyByName.get(name)
+  if (!id) {
+    throw new Error(
+      `Seed data error: ${where} names unknown faculty "${name}" — add them to FACULTY or fix the name.`,
+    )
+  }
+  return id
+}
+
 async function seedCollege() {
   return prisma.college.upsert({
     where: { slug: 'vesit' },
@@ -823,7 +840,7 @@ async function seedSubjects(ctx: SeedCtx) {
   const subjectByCode = new Map<string, string>()
   const subjectByName = new Map(SUBJECTS.map((s) => [s.name, s.code]))
   for (const s of SUBJECTS) {
-    const facultyId = ctx.facultyByName.get(s.faculty) as string
+    const facultyId = requireFacultyId(ctx, s.faculty, `subject ${s.code}`)
     const subject = await prisma.subject.upsert({
       where: {
         collegeId_termId_code: { collegeId: ctx.collegeId, termId: ctx.termId, code: s.code },
@@ -920,7 +937,7 @@ async function seedAttendance(ctx: SeedCtx) {
   }[] = []
   for (const s of SUBJECTS) {
     const subjectId = ctx.subjectByCode.get(s.code) as string
-    const facultyId = ctx.facultyByName.get(s.faculty) as string
+    const facultyId = requireFacultyId(ctx, s.faculty, `attendance for subject ${s.code}`)
     const dates = weekdays(s.total)
     for (let i = 0; i < s.total; i++) {
       const sessionId = `seed-att-${s.code}-${i + 1}`
@@ -955,6 +972,12 @@ async function seedAssignments(ctx: SeedCtx) {
   const assignmentIdByKey = new Map<string, string>()
   for (const a of ASSIGNMENTS) {
     const code = ctx.subjectByName.get(a.subject) as string
+    const subject = SUBJECTS.find((s) => s.code === code)
+    if (!subject) {
+      throw new Error(
+        `Seed data error: assignment "${a.title}" names unknown subject "${a.subject}".`,
+      )
+    }
     const row = await prisma.assignment.create({
       data: {
         collegeId: ctx.collegeId,
@@ -966,9 +989,7 @@ async function seedAssignments(ctx: SeedCtx) {
         dueDate: new Date(a.dueDate),
         totalMarks: 100,
         status: 'PUBLISHED',
-        createdById: ctx.facultyByName.get(
-          SUBJECTS.find((s) => s.code === code)?.faculty as string,
-        ) as string,
+        createdById: requireFacultyId(ctx, subject.faculty, `assignment "${a.title}"`),
       },
     })
     assignmentIdByKey.set(a.id, row.id)
