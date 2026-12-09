@@ -92,7 +92,9 @@ export default function NotesPage() {
   }, [notes, subject, q, sort])
 
   const handleDownload = (n: NoteEntry) => {
-    const blob = new Blob([`Mock note content for "${n.title}" (${n.subject}).`], { type: 'text/plain' })
+    const blob = new Blob([`Mock note content for "${n.title}" (${n.subject}).`], {
+      type: 'text/plain',
+    })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -151,9 +153,28 @@ export default function NotesPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Total notes" value={notes.length} icon={Layers} accent="blue" />
-        <StatCard label="Subjects" value={subjectsList.length} icon={FolderOpen} accent="cyan" delay={0.05} />
-        <StatCard label="Uploaded by you" value={notes.filter((n) => n.uploadedBy === 'Aarav Mehta').length} icon={Upload} accent="emerald" delay={0.1} />
-        <StatCard label="This week" value="4" icon={Plus} accent="violet" delay={0.15} hint="New notes added" />
+        <StatCard
+          label="Subjects"
+          value={subjectsList.length}
+          icon={FolderOpen}
+          accent="cyan"
+          delay={0.05}
+        />
+        <StatCard
+          label="Uploaded by you"
+          value={notes.filter((n) => n.uploadedBy === 'Aarav Mehta').length}
+          icon={Upload}
+          accent="emerald"
+          delay={0.1}
+        />
+        <StatCard
+          label="This week"
+          value="4"
+          icon={Plus}
+          accent="violet"
+          delay={0.15}
+          hint="New notes added"
+        />
       </div>
 
       {/* Subject pills */}
@@ -208,10 +229,7 @@ export default function NotesPage() {
           <DropdownMenuContent align="end" className="w-48">
             <DropdownMenuLabel>Sort by</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuRadioGroup
-              value={sort}
-              onValueChange={(v) => setSort(v as SortKey)}
-            >
+            <DropdownMenuRadioGroup value={sort} onValueChange={(v) => setSort(v as SortKey)}>
               <DropdownMenuRadioItem value="recent">Most recent</DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="name">Name (A–Z)</DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="size">File size</DropdownMenuRadioItem>
@@ -233,14 +251,19 @@ export default function NotesPage() {
             >
               <GlassCard interactive className="group flex h-full flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
-                  <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', typeTint[n.type])}>
+                  <span
+                    className={cn(
+                      'flex h-10 w-10 items-center justify-center rounded-xl',
+                      typeTint[n.type],
+                    )}
+                  >
                     <Icon className="h-5 w-5" />
                   </span>
                   <Badge variant="secondary" className="rounded-full text-[10px] uppercase">
                     {n.type}
                   </Badge>
                 </div>
-                <h3 className="mt-3 line-clamp-2 text-sm font-semibold leading-snug">{n.title}</h3>
+                <h3 className="mt-3 line-clamp-2 text-sm leading-snug font-semibold">{n.title}</h3>
                 <p className="text-primary mt-1 text-xs font-medium">{n.subject}</p>
                 <p className="text-muted-foreground mt-2 text-xs">
                   {n.pages} pages · {n.size}

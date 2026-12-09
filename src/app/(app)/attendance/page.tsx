@@ -150,10 +150,8 @@ export default function AttendancePage() {
                 </p>
                 <p className="text-muted-foreground mt-1 text-sm">
                   Universities flag &lt;75% as exam-ineligible. Attend the next{' '}
-                  <span className="text-foreground font-semibold">
-                    4 consecutive lectures
-                  </span>{' '}
-                  to recover.
+                  <span className="text-foreground font-semibold">4 consecutive lectures</span> to
+                  recover.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {lowRisk.map((s) => (
@@ -194,7 +192,9 @@ export default function AttendancePage() {
               <GlassCard className="p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
-                    <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{s.code}</p>
+                    <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                      {s.code}
+                    </p>
                     <h3 className="mt-0.5 truncate text-base font-semibold">{s.name}</h3>
                     <p className="text-muted-foreground mt-0.5 text-xs">{s.faculty}</p>
                   </div>
@@ -225,11 +225,15 @@ export default function AttendancePage() {
                         <stop offset="100%" stopColor="oklch(0.55 0.21 263)" stopOpacity="0" />
                       </linearGradient>
                     </defs>
-                    <polyline points={points} fill="none" className="stroke-blue-500" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                    <polygon
-                      points={`0,${h} ${points} ${w},${h}`}
-                      fill={`url(#g-${s.code})`}
+                    <polyline
+                      points={points}
+                      fill="none"
+                      className="stroke-blue-500"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
                     />
+                    <polygon points={`0,${h} ${points} ${w},${h}`} fill={`url(#g-${s.code})`} />
                   </svg>
                   <div className="text-muted-foreground flex items-center gap-1 text-[11px]">
                     <span className="inline-flex items-center gap-1">
@@ -258,7 +262,9 @@ export default function AttendancePage() {
         <GlassCard className="overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4">
             <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Attendance history</p>
+              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                Attendance history
+              </p>
               <h2 className="mt-0.5 text-base font-semibold">Last 7 sessions</h2>
             </div>
             <Button variant="ghost" size="sm" className="text-xs" onClick={exportCsv}>
@@ -277,13 +283,38 @@ export default function AttendancePage() {
               </thead>
               <tbody className="divide-y">
                 {[
-                  { d: '17 May', subj: 'System Programming', f: 'Dr. Anjali Rao', status: 'present' },
-                  { d: '17 May', subj: 'Cryptography & Sec.', f: 'Prof. Vikram Joshi', status: 'present' },
+                  {
+                    d: '17 May',
+                    subj: 'System Programming',
+                    f: 'Dr. Anjali Rao',
+                    status: 'present',
+                  },
+                  {
+                    d: '17 May',
+                    subj: 'Cryptography & Sec.',
+                    f: 'Prof. Vikram Joshi',
+                    status: 'present',
+                  },
                   { d: '16 May', subj: 'Mobile Computing', f: 'Dr. Neha Sharma', status: 'absent' },
-                  { d: '16 May', subj: 'AI & Soft Computing', f: 'Prof. Rahul Iyer', status: 'present' },
+                  {
+                    d: '16 May',
+                    subj: 'AI & Soft Computing',
+                    f: 'Prof. Rahul Iyer',
+                    status: 'present',
+                  },
                   { d: '15 May', subj: 'Cloud Computing', f: 'Dr. Sara Khan', status: 'absent' },
-                  { d: '15 May', subj: 'System Programming', f: 'Dr. Anjali Rao', status: 'present' },
-                  { d: '15 May', subj: 'Sys. Programming Lab', f: 'Prof. Anjali Rao', status: 'present' },
+                  {
+                    d: '15 May',
+                    subj: 'System Programming',
+                    f: 'Dr. Anjali Rao',
+                    status: 'present',
+                  },
+                  {
+                    d: '15 May',
+                    subj: 'Sys. Programming Lab',
+                    f: 'Prof. Anjali Rao',
+                    status: 'present',
+                  },
                 ].map((r, idx) => (
                   <tr key={idx} className="hover:bg-muted/40">
                     <td className="text-muted-foreground px-5 py-2.5 text-xs">{r.d}</td>

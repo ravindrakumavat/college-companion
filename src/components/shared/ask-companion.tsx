@@ -22,7 +22,7 @@ const seedMessages: Msg[] = [
     id: 'm1',
     role: 'assistant',
     content:
-      "Hi Aarav! I’m your Companion. Ask me anything about your attendance, deadlines or timetable — I’ll dig through the data for you.",
+      'Hi Aarav! I’m your Companion. Ask me anything about your attendance, deadlines or timetable — I’ll dig through the data for you.',
   },
 ]
 
@@ -42,7 +42,7 @@ function generateReply(prompt: string): string {
 
   if (p.includes('cloud') && (p.includes('miss') || p.includes('attendance'))) {
     return [
-      "You’re at **55% in Cloud Computing** (20 / 36 classes).",
+      'You’re at **55% in Cloud Computing** (20 / 36 classes).',
       'To reach 75% by the end of the semester you must attend the **next 16 consecutive lectures**.',
       'I’d recommend not skipping any more — exam eligibility kicks in below 75%.',
     ].join('\n\n')
@@ -160,10 +160,7 @@ export function AskCompanion({ open, onOpenChange }: AskCompanionProps) {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="right"
-        className="flex w-full flex-col gap-0 p-0 sm:max-w-md md:max-w-lg"
-      >
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md md:max-w-lg">
         <SheetHeader className="border-b p-5">
           <div className="flex items-center gap-3">
             <span className="from-primary relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br to-cyan-500 text-white shadow-md shadow-blue-500/30">

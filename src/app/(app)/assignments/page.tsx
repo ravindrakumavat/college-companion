@@ -115,9 +115,10 @@ export default function AssignmentsPage() {
   const visible = assignments
     .filter((a) => (filter === 'all' ? true : a.status === filter))
     .filter((a) => subjectFilter.has(a.subject))
-    .filter((a) =>
-      a.title.toLowerCase().includes(q.toLowerCase()) ||
-      a.subject.toLowerCase().includes(q.toLowerCase()),
+    .filter(
+      (a) =>
+        a.title.toLowerCase().includes(q.toLowerCase()) ||
+        a.subject.toLowerCase().includes(q.toLowerCase()),
     )
 
   const counts = {
@@ -134,7 +135,13 @@ export default function AssignmentsPage() {
         title="Deadlines, submissions, grades — all in one place"
         description="Stay calm under deadlines. Filter by status, search instantly, submit in two clicks."
         actions={
-          <Button size="sm" className="gap-1.5" onClick={() => openSubmit(assignments.find((a) => a.status === 'pending') ?? assignments[0])}>
+          <Button
+            size="sm"
+            className="gap-1.5"
+            onClick={() =>
+              openSubmit(assignments.find((a) => a.status === 'pending') ?? assignments[0])
+            }
+          >
             <Plus className="h-3.5 w-3.5" /> New submission
           </Button>
         }
@@ -142,9 +149,27 @@ export default function AssignmentsPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Pending" value={counts.pending} icon={ClipboardList} accent="amber" />
-        <StatCard label="Submitted" value={counts.submitted} icon={Upload} accent="cyan" delay={0.05} />
-        <StatCard label="Graded" value={counts.graded} icon={CheckCircle2} accent="emerald" delay={0.1} />
-        <StatCard label="Overdue" value={counts.overdue} icon={TimerReset} accent="rose" delay={0.15} />
+        <StatCard
+          label="Submitted"
+          value={counts.submitted}
+          icon={Upload}
+          accent="cyan"
+          delay={0.05}
+        />
+        <StatCard
+          label="Graded"
+          value={counts.graded}
+          icon={CheckCircle2}
+          accent="emerald"
+          delay={0.1}
+        />
+        <StatCard
+          label="Overdue"
+          value={counts.overdue}
+          icon={TimerReset}
+          accent="rose"
+          delay={0.15}
+        />
       </div>
 
       {/* Toolbar */}
@@ -218,16 +243,22 @@ export default function AssignmentsPage() {
                   <div className="min-w-0 flex-1">
                     <p className="text-primary text-xs font-medium">{a.subject}</p>
                     <h3 className="mt-1 line-clamp-1 text-base font-semibold">{a.title}</h3>
-                    <p className="text-muted-foreground mt-1 line-clamp-2 text-sm">{a.description}</p>
+                    <p className="text-muted-foreground mt-1 line-clamp-2 text-sm">
+                      {a.description}
+                    </p>
                   </div>
-                  <Badge variant="secondary" className={cn('shrink-0 rounded-full border capitalize', statusStyle[a.status])}>
+                  <Badge
+                    variant="secondary"
+                    className={cn('shrink-0 rounded-full border capitalize', statusStyle[a.status])}
+                  >
                     {a.status}
                   </Badge>
                 </div>
                 <div className="text-muted-foreground mt-4 flex items-center justify-between text-xs">
                   <span className="inline-flex items-center gap-1.5">
                     <Clock className="h-3.5 w-3.5" />
-                    Due {due.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} · {daysFromNow(a.dueDate)}
+                    Due {due.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} ·{' '}
+                    {daysFromNow(a.dueDate)}
                   </span>
                   <div className="flex items-center gap-2">
                     {a.grade ? (
@@ -278,9 +309,7 @@ export default function AssignmentsPage() {
               <Label>Assignment</Label>
               <Select
                 value={activeSubmit?.id}
-                onValueChange={(v) =>
-                  setActiveSubmit(assignments.find((a) => a.id === v) ?? null)
-                }
+                onValueChange={(v) => setActiveSubmit(assignments.find((a) => a.id === v) ?? null)}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Pick an assignment" />
@@ -306,10 +335,15 @@ export default function AssignmentsPage() {
                 <span className="text-muted-foreground text-xs">
                   Click or drop a PDF, doc or zip
                 </span>
-                <Input id="file" type="file" className="hidden" onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  if (f) toast.success(`Attached ${f.name}`)
-                }} />
+                <Input
+                  id="file"
+                  type="file"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0]
+                    if (f) toast.success(`Attached ${f.name}`)
+                  }}
+                />
               </label>
             </div>
             <div className="grid gap-1.5">

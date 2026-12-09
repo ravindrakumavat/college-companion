@@ -39,10 +39,30 @@ const overall = (() => {
 })()
 
 const stats = [
-  { icon: Award, label: 'Current GPA', value: student.gpa.toFixed(2), tint: 'bg-blue-500/15 text-blue-600 dark:text-blue-400' },
-  { icon: BookOpenCheck, label: 'Subjects', value: subjects.length, tint: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400' },
-  { icon: Star, label: 'Class rank', value: `#${student.rank}`, tint: 'bg-amber-500/15 text-amber-600 dark:text-amber-400' },
-  { icon: Clock, label: 'Attendance', value: `${overall}%`, tint: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' },
+  {
+    icon: Award,
+    label: 'Current GPA',
+    value: student.gpa.toFixed(2),
+    tint: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+  },
+  {
+    icon: BookOpenCheck,
+    label: 'Subjects',
+    value: subjects.length,
+    tint: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+  },
+  {
+    icon: Star,
+    label: 'Class rank',
+    value: `#${student.rank}`,
+    tint: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  },
+  {
+    icon: Clock,
+    label: 'Attendance',
+    value: `${overall}%`,
+    tint: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+  },
 ]
 
 type ProfileForm = {
@@ -122,7 +142,9 @@ export default function ProfilePage() {
               </Avatar>
               <button
                 aria-label="Change photo"
-                onClick={() => toast.info('Photo uploader coming soon — your initials look great anyway.')}
+                onClick={() =>
+                  toast.info('Photo uploader coming soon — your initials look great anyway.')
+                }
                 className="bg-background hover:bg-muted absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border shadow-md transition-colors"
               >
                 <Camera className="h-3.5 w-3.5" />
@@ -180,7 +202,9 @@ export default function ProfilePage() {
         >
           <GlassCard className="p-5 sm:p-6">
             <form onSubmit={handleSave}>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Personal details</p>
+              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                Personal details
+              </p>
               <h2 className="mt-1 text-base font-semibold">Editable profile</h2>
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
@@ -231,9 +255,7 @@ export default function ProfilePage() {
               </div>
               <div className="mt-5 flex items-center justify-end gap-2 border-t pt-4">
                 {dirty ? (
-                  <span className="text-muted-foreground mr-auto text-xs">
-                    Unsaved changes
-                  </span>
+                  <span className="text-muted-foreground mr-auto text-xs">Unsaved changes</span>
                 ) : null}
                 <Button
                   type="button"
@@ -259,7 +281,9 @@ export default function ProfilePage() {
           transition={{ duration: 0.4, delay: 0.15 }}
         >
           <GlassCard className="p-5">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Academic snapshot</p>
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              Academic snapshot
+            </p>
             <h2 className="mt-1 text-base font-semibold">This semester</h2>
             <ul className="mt-4 space-y-3">
               {subjects.map((s) => {
@@ -269,11 +293,19 @@ export default function ProfilePage() {
                   <li key={s.code}>
                     <div className="flex items-center justify-between text-sm">
                       <span className="truncate font-medium">{s.name}</span>
-                      <span className={cn('text-xs font-semibold tabular-nums', danger ? 'text-rose-500' : 'text-emerald-500')}>
+                      <span
+                        className={cn(
+                          'text-xs font-semibold tabular-nums',
+                          danger ? 'text-rose-500' : 'text-emerald-500',
+                        )}
+                      >
                         {p}%
                       </span>
                     </div>
-                    <Progress value={p} className={cn('mt-1.5 h-1', danger && '[&>div]:bg-rose-500')} />
+                    <Progress
+                      value={p}
+                      className={cn('mt-1.5 h-1', danger && '[&>div]:bg-rose-500')}
+                    />
                   </li>
                 )
               })}
@@ -281,7 +313,11 @@ export default function ProfilePage() {
 
             <div className="text-muted-foreground mt-5 flex items-center gap-2 border-t pt-4 text-xs">
               <GraduationCap className="h-3.5 w-3.5" />
-              Joined {new Date(student.joinedAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+              Joined{' '}
+              {new Date(student.joinedAt).toLocaleDateString('en-US', {
+                month: 'long',
+                year: 'numeric',
+              })}
             </div>
             <div className="text-muted-foreground mt-2 flex items-center gap-2 text-xs">
               <MapPin className="h-3.5 w-3.5" />

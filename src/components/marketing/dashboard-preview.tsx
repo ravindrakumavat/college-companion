@@ -98,16 +98,41 @@ export function DashboardPreview() {
             {/* Stat cards */}
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[
-                { label: 'Attendance', value: '83%', tint: 'from-blue-500/20 text-blue-600 dark:text-blue-400', delta: '+3%' },
-                { label: 'GPA', value: '8.74', tint: 'from-cyan-500/20 text-cyan-600 dark:text-cyan-400', delta: '+0.18' },
-                { label: 'Pending', value: '3', tint: 'from-amber-500/20 text-amber-600 dark:text-amber-400', delta: '1 overdue' },
-                { label: 'Days to exam', value: '4', tint: 'from-rose-500/20 text-rose-600 dark:text-rose-400', delta: 'Sys. Prog.' },
+                {
+                  label: 'Attendance',
+                  value: '83%',
+                  tint: 'from-blue-500/20 text-blue-600 dark:text-blue-400',
+                  delta: '+3%',
+                },
+                {
+                  label: 'GPA',
+                  value: '8.74',
+                  tint: 'from-cyan-500/20 text-cyan-600 dark:text-cyan-400',
+                  delta: '+0.18',
+                },
+                {
+                  label: 'Pending',
+                  value: '3',
+                  tint: 'from-amber-500/20 text-amber-600 dark:text-amber-400',
+                  delta: '1 overdue',
+                },
+                {
+                  label: 'Days to exam',
+                  value: '4',
+                  tint: 'from-rose-500/20 text-rose-600 dark:text-rose-400',
+                  delta: 'Sys. Prog.',
+                },
               ].map((s) => (
                 <div
                   key={s.label}
                   className="border-border/60 bg-background/40 relative overflow-hidden rounded-xl border p-3"
                 >
-                  <div className={cn('absolute -top-6 -right-6 h-16 w-16 rounded-full bg-gradient-to-br opacity-70 blur-xl', s.tint)} />
+                  <div
+                    className={cn(
+                      'absolute -top-6 -right-6 h-16 w-16 rounded-full bg-gradient-to-br opacity-70 blur-xl',
+                      s.tint,
+                    )}
+                  />
                   <p className="text-muted-foreground relative text-[10px] font-medium tracking-wide uppercase">
                     {s.label}
                   </p>
@@ -175,7 +200,8 @@ export function DashboardPreview() {
                         className={cn(
                           'rounded-full px-1.5 py-0.5 text-[9px] font-semibold capitalize',
                           task.tone === 'rose' && 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-                          task.tone === 'amber' && 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+                          task.tone === 'amber' &&
+                            'bg-amber-500/15 text-amber-600 dark:text-amber-400',
                         )}
                       >
                         {task.tone === 'rose' ? 'high' : 'med'}
@@ -188,6 +214,9 @@ export function DashboardPreview() {
           </div>
         </div>
       </div>
+      <p className="text-muted-foreground mt-3 text-center text-xs">
+        Sample dashboard — illustrative data
+      </p>
     </motion.div>
   )
 }
