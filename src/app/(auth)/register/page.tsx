@@ -42,8 +42,12 @@ export default function RegisterPage() {
         <div className="from-primary/15 absolute -top-24 -right-24 h-48 w-48 rounded-full bg-gradient-to-br to-transparent blur-3xl" />
         <div className="relative">
           <div className="space-y-1.5">
-            <p className="text-primary text-xs font-semibold tracking-widest uppercase">Create your account</p>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Join your college, beautifully</h1>
+            <p className="text-primary text-xs font-semibold tracking-widest uppercase">
+              Create your account
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Join your college, beautifully
+            </h1>
             <p className="text-muted-foreground text-sm">
               Takes 30 seconds. We will pre-fill your courses afterwards.
             </p>
@@ -102,7 +106,13 @@ export default function RegisterPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="grid gap-1.5">
                 <Label htmlFor="password">Password</Label>
-                <Input id="password" type="password" required minLength={8} placeholder="••••••••" />
+                <Input
+                  id="password"
+                  type="password"
+                  required
+                  minLength={8}
+                  placeholder="••••••••"
+                />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="confirm">Confirm</Label>

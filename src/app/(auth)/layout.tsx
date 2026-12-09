@@ -10,9 +10,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       {/* Animated gradient backdrop */}
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_15%_20%,oklch(0.65_0.2_263/0.3),transparent_55%),radial-gradient(circle_at_85%_15%,oklch(0.7_0.15_195/0.25),transparent_55%),radial-gradient(circle_at_70%_85%,oklch(0.6_0.18_300/0.22),transparent_60%)]" />
-        <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] bg-[linear-gradient(to_right,oklch(0.5_0.05_263/0.06)_1px,transparent_1px),linear-gradient(to_bottom,oklch(0.5_0.05_263/0.06)_1px,transparent_1px)] bg-[size:48px_48px]" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,oklch(0.5_0.05_263/0.06)_1px,transparent_1px),linear-gradient(to_bottom,oklch(0.5_0.05_263/0.06)_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] bg-[size:48px_48px]" />
         <div className="absolute -top-40 left-1/4 h-[420px] w-[420px] animate-pulse rounded-full bg-blue-500/15 blur-3xl" />
-        <div className="absolute -bottom-40 right-1/4 h-[480px] w-[480px] animate-pulse rounded-full bg-cyan-500/15 blur-3xl [animation-delay:1.5s]" />
+        <div className="absolute right-1/4 -bottom-40 h-[480px] w-[480px] animate-pulse rounded-full bg-cyan-500/15 blur-3xl [animation-delay:1.5s]" />
       </div>
 
       <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">

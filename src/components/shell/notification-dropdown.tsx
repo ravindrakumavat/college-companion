@@ -15,11 +15,7 @@ import {
 import { cn } from '@/lib/utils'
 import { notifications, type Notification } from '@/lib/mock-data'
 import { buttonVariants } from '@/components/ui/button'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 const iconMap: Record<Notification['type'], React.ElementType> = {
   attendance: CalendarCheck,
@@ -51,10 +47,7 @@ export function NotificationDropdown() {
   return (
     <Popover>
       <PopoverTrigger
-        className={cn(
-          buttonVariants({ variant: 'outline', size: 'icon' }),
-          'relative',
-        )}
+        className={cn(buttonVariants({ variant: 'outline', size: 'icon' }), 'relative')}
         aria-label="Notifications"
       >
         <Bell className="h-4 w-4" />
@@ -77,10 +70,7 @@ export function NotificationDropdown() {
             <p className="text-sm font-semibold">Notifications</p>
             <p className="text-muted-foreground text-xs">{unreadCount} unread</p>
           </div>
-          <Link
-            href="/notifications"
-            className="text-primary text-xs font-medium hover:underline"
-          >
+          <Link href="/notifications" className="text-primary text-xs font-medium hover:underline">
             View all
           </Link>
         </div>
@@ -88,17 +78,21 @@ export function NotificationDropdown() {
           {notifications.slice(0, 6).map((n) => {
             const Icon = iconMap[n.type]
             return (
-              <li
-                key={n.id}
-                className="hover:bg-muted/60 flex gap-3 px-4 py-3 transition-colors"
-              >
-                <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg', tintMap[n.type])}>
+              <li key={n.id} className="hover:bg-muted/60 flex gap-3 px-4 py-3 transition-colors">
+                <span
+                  className={cn(
+                    'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg',
+                    tintMap[n.type],
+                  )}
+                >
                   <Icon className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <p className="line-clamp-1 text-sm font-medium">{n.title}</p>
-                    <span className="text-muted-foreground shrink-0 text-[11px]">{timeAgo(n.receivedAt)}</span>
+                    <span className="text-muted-foreground shrink-0 text-[11px]">
+                      {timeAgo(n.receivedAt)}
+                    </span>
                   </div>
                   <p className="text-muted-foreground line-clamp-2 text-xs">{n.body}</p>
                 </div>

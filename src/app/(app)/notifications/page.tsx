@@ -104,12 +104,17 @@ export default function NotificationsPage() {
                       n.unread ? 'border-primary/30 bg-primary/[0.03]' : '',
                     )}
                   >
-                    <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tintMap[n.type])}>
+                    <span
+                      className={cn(
+                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl',
+                        tintMap[n.type],
+                      )}
+                    >
                       <Icon className="h-4.5 w-4.5" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-semibold leading-snug">{n.title}</p>
+                        <p className="text-sm leading-snug font-semibold">{n.title}</p>
                         <span className="text-muted-foreground shrink-0 text-[11px]">
                           {formatTime(n.receivedAt)}
                         </span>
@@ -135,7 +140,9 @@ export default function NotificationsPage() {
           {visible.length === 0 ? (
             <GlassCard className="p-10 text-center">
               <Bell className="text-muted-foreground mx-auto h-6 w-6" />
-              <p className="text-muted-foreground mt-3 text-sm">No notifications in this category. Calm.</p>
+              <p className="text-muted-foreground mt-3 text-sm">
+                No notifications in this category. Calm.
+              </p>
             </GlassCard>
           ) : null}
         </div>
@@ -147,29 +154,41 @@ export default function NotificationsPage() {
           transition={{ duration: 0.4, delay: 0.1 }}
         >
           <GlassCard className="p-5">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Pinned announcements</p>
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              Pinned announcements
+            </p>
             <ul className="mt-3 space-y-3">
-              {announcements.filter((a) => a.pinned).map((a) => (
-                <li key={a.id} className="border-border/60 rounded-xl border p-3">
-                  <Badge variant="secondary" className="rounded-full text-[10px] capitalize">
-                    {a.category}
-                  </Badge>
-                  <p className="mt-2 text-sm font-semibold leading-snug">{a.title}</p>
-                  <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{a.body}</p>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-5 border-t pt-4">
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Recently posted</p>
-              <ul className="mt-3 space-y-3">
-                {announcements.filter((a) => !a.pinned).map((a) => (
-                  <li key={a.id} className="leading-tight">
-                    <p className="text-sm font-medium">{a.title}</p>
-                    <p className="text-muted-foreground mt-0.5 text-xs">
-                      {new Date(a.postedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} · {a.category}
-                    </p>
+              {announcements
+                .filter((a) => a.pinned)
+                .map((a) => (
+                  <li key={a.id} className="border-border/60 rounded-xl border p-3">
+                    <Badge variant="secondary" className="rounded-full text-[10px] capitalize">
+                      {a.category}
+                    </Badge>
+                    <p className="mt-2 text-sm leading-snug font-semibold">{a.title}</p>
+                    <p className="text-muted-foreground mt-1 text-xs leading-relaxed">{a.body}</p>
                   </li>
                 ))}
+            </ul>
+            <div className="mt-5 border-t pt-4">
+              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                Recently posted
+              </p>
+              <ul className="mt-3 space-y-3">
+                {announcements
+                  .filter((a) => !a.pinned)
+                  .map((a) => (
+                    <li key={a.id} className="leading-tight">
+                      <p className="text-sm font-medium">{a.title}</p>
+                      <p className="text-muted-foreground mt-0.5 text-xs">
+                        {new Date(a.postedAt).toLocaleDateString('en-US', {
+                          day: 'numeric',
+                          month: 'short',
+                        })}{' '}
+                        · {a.category}
+                      </p>
+                    </li>
+                  ))}
               </ul>
             </div>
           </GlassCard>
