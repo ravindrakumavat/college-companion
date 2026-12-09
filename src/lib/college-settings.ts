@@ -42,6 +42,14 @@ const collegeSettingsSchema = z.object({
 
 export type CollegeSettings = z.infer<typeof collegeSettingsSchema>
 
+/** Late-grace window in milliseconds: the hours after a deadline during
+ * which a submission is still on time. One spelling for the
+ * hours-to-ms conversion, shared by the server rule (submitAssignment)
+ * and the UI predicate (getAssignmentsData) so they cannot drift. */
+export function lateGraceMs(settings: CollegeSettings): number {
+  return settings.lateGraceHours * 3600000
+}
+
 export async function getCollegeSettings(collegeId: string): Promise<CollegeSettings> {
   const college = await prisma.college.findUnique({
     where: { id: collegeId },

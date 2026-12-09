@@ -189,7 +189,11 @@ const ASSIGNMENTS = [
     description: '20-city travelling salesman solved with a genetic algorithm.',
     // Submitted by Aarav in the seed with no released grade — the demo's
     // resubmission path (T2) is only exercisable because this is true.
-    allowLate: false,
+    // Late is allowed too: under the server's deadline rule a
+    // resubmission after the due date is a late submission, so without
+    // this the seeded resubmit case would be offered by nothing and
+    // refused by the server (found live in T3 verification).
+    allowLate: true,
     resubmissionAllowed: true,
   },
   {

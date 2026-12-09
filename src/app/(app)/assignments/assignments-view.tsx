@@ -90,9 +90,8 @@ type AssignmentsData = {
     id: string
     title: string
     dueDate: string
-    allowLate: boolean
     resubmissionAllowed: boolean
-    status: AssignmentListItem['status']
+    willBeLate: boolean
   }[]
 }
 
@@ -248,9 +247,6 @@ export function AssignmentsView({
       <div className="grid gap-4 lg:grid-cols-2">
         {data.items.map((a, i) => {
           const due = new Date(a.dueDate)
-          const canSubmit =
-            !a.isClosed && (a.status === 'pending' || (a.status === 'overdue' && a.allowLate))
-          const canResubmit = !a.isClosed && a.status === 'submitted' && a.resubmissionAllowed
           return (
             <motion.div
               key={a.id}
@@ -287,7 +283,7 @@ export function AssignmentsView({
                         Grade · {a.grade.letter ?? '—'}
                       </span>
                     ) : null}
-                    {canSubmit ? (
+                    {a.canSubmit ? (
                       <Button
                         size="sm"
                         variant="outline"
@@ -296,7 +292,7 @@ export function AssignmentsView({
                       >
                         Submit
                       </Button>
-                    ) : canResubmit ? (
+                    ) : a.canResubmit ? (
                       <Button
                         size="sm"
                         variant="outline"
@@ -368,11 +364,7 @@ export function AssignmentsView({
                     day: 'numeric',
                     month: 'short',
                   })}
-                  {activeSubmit.status === 'overdue'
-                    ? activeSubmit.allowLate
-                      ? ' · overdue — will be marked late'
-                      : ' · overdue'
-                    : ''}
+                  {activeSubmit.willBeLate ? ' · overdue — will be marked late' : ''}
                   {activeSubmit.resubmissionAllowed ? ' · resubmission allowed' : ''}
                 </p>
               ) : null}

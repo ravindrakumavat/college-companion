@@ -6,7 +6,7 @@ import { Prisma } from '@prisma/client'
 
 import { requireAuth } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
-import { getCollegeSettings } from '@/lib/college-settings'
+import { getCollegeSettings, lateGraceMs } from '@/lib/college-settings'
 import { checkCollegeStorageQuota } from '@/lib/files/quota'
 import { scanUploadedFile } from '@/lib/files/scan'
 import {
@@ -104,7 +104,7 @@ export async function submitAssignment(formData: FormData): Promise<ActionResult
   // still on time; after it, the late flag applies only when the
   // assignment allows late submissions at all.
   const settings = await getCollegeSettings(scope.collegeId)
-  const graceMs = settings.lateGraceHours * 3600000
+  const graceMs = lateGraceMs(settings)
   const now = new Date()
   const isLate = now > new Date(assignment.dueDate.getTime() + graceMs)
   if (isLate && !assignment.allowLate) {
