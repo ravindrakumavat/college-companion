@@ -53,6 +53,10 @@ function DropdownMenuGroup({ ...props }: MenuPrimitive.Group.Props) {
   return <MenuPrimitive.Group data-slot="dropdown-menu-group" {...props} />
 }
 
+// Base UI's Menu.GroupLabel throws ("MenuGroupRootContext is missing")
+// when it mounts without a <Menu.Group> ancestor. The label provides its
+// own Group here, so the invariant holds structurally — no call site can
+// reintroduce the crash by rendering a bare label.
 function DropdownMenuLabel({
   className,
   inset,
@@ -61,15 +65,17 @@ function DropdownMenuLabel({
   inset?: boolean
 }) {
   return (
-    <MenuPrimitive.GroupLabel
-      data-slot="dropdown-menu-label"
-      data-inset={inset}
-      className={cn(
-        'text-muted-foreground px-1.5 py-1 text-xs font-medium data-inset:pl-7',
-        className,
-      )}
-      {...props}
-    />
+    <MenuPrimitive.Group data-slot="dropdown-menu-group">
+      <MenuPrimitive.GroupLabel
+        data-slot="dropdown-menu-label"
+        data-inset={inset}
+        className={cn(
+          'text-muted-foreground px-1.5 py-1 text-xs font-medium data-inset:pl-7',
+          className,
+        )}
+        {...props}
+      />
+    </MenuPrimitive.Group>
   )
 }
 

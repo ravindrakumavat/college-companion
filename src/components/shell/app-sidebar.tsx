@@ -118,7 +118,11 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
       </div>
 
       <div className="mt-auto p-3">
-        <div className="from-primary/10 via-primary/5 border-border/60 relative overflow-hidden rounded-xl border bg-gradient-to-br to-transparent p-4">
+        <Link
+          href="/profile"
+          onClick={onNavigate}
+          className="from-primary/10 via-primary/5 border-border/60 hover:border-primary/30 relative block overflow-hidden rounded-xl border bg-gradient-to-br to-transparent p-4 transition-colors"
+        >
           <div className="absolute -top-8 -right-8 h-24 w-24 rounded-full bg-blue-500/15 blur-2xl" />
           <div className="relative flex items-center gap-3">
             <Avatar className="h-10 w-10 ring-2 ring-white/40 dark:ring-white/10">
@@ -137,7 +141,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
             </span>
             <span className="text-primary font-semibold">Rank #{student.rank}</span>
           </div>
-        </div>
+        </Link>
       </div>
     </aside>
   )

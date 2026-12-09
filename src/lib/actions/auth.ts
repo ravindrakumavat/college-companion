@@ -193,6 +193,13 @@ export async function getSecurityStatus(): Promise<{ twoFactorEnabled: boolean }
 // Sign out everywhere (Settings). Revokes ALL sessions for the user —
 // including the current one — then the client redirects to /login.
 // Separate from password change, which only revokes other sessions.
+//
+// NOTE: revoking deletes the database rows only. It does NOT clear the
+// session cookie in the caller's browser, so the caller MUST also run
+// authClient.signOut() (which deletes the cookie) before navigating to
+// /login — otherwise the proxy sees the stale cookie, redirects /login
+// to /dashboard, the layout rejects the dead session and redirects back
+// to /login, and the user is stuck in that loop on a blank page.
 // ---------------------------------------------------------------------------
 
 export async function revokeAllSessions(): Promise<{ ok: boolean; message: string }> {

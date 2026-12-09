@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 
 import { auth } from './auth'
 import { prisma } from './prisma'
+import { SESSION_EXPIRED_PARAM, SESSION_EXPIRED_VALUE } from './session-flag'
 import type { Role } from '@prisma/client'
 
 // Data Access Layer (Phase 1). ONE shared helper every API route and
@@ -66,7 +67,21 @@ export const loadSession = cache(async (): Promise<AuthContext | null> => {
 export async function requireAuth(next?: string): Promise<AuthContext> {
   const ctx = await loadSession()
   if (!ctx) {
-    redirect(next ? `/login?next=${encodeURIComponent(next)}` : '/login')
+    // The guard runs after the proxy has already passed the request
+    // through — on a protected page that usually means a session cookie is
+    // present, so reaching here means no database session where one was
+    // expected: the session is gone (expired, or revoked elsewhere via
+    // password change or sign-out everywhere on another device). Flag it
+    // so the proxy lets the browser reach the sign-in form instead of
+    // bouncing it back to /dashboard forever (see src/proxy.ts). The flag
+    // carries no trust: /login still requires credentials. (The guard is
+    // also reached from /activate and Server Actions, where no cookie need
+    // be present — the flag simply marks "no session where one was
+    // expected" there too.)
+    const params = new URLSearchParams()
+    if (next) params.set('next', next)
+    params.set(SESSION_EXPIRED_PARAM, SESSION_EXPIRED_VALUE)
+    redirect(`/login?${params.toString()}`)
   }
   return ctx
 }

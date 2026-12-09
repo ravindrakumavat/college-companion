@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getSessionCookie } from 'better-auth/cookies'
 
+import { SESSION_EXPIRED_PARAM, SESSION_EXPIRED_VALUE } from './lib/session-flag'
+
 // Route protection (Phase 1, Next.js 16 `proxy` convention — `middleware`
 // is deprecated and renamed to `proxy`; see
 // node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/proxy.md).
@@ -42,7 +44,20 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
-  if (isAuthPage && sessionCookie) {
+  // A browser whose sessions were revoked elsewhere (password change with
+  // revokeOtherSessions, sign-out everywhere on another device) still
+  // holds a dead session cookie: the proxy cannot tell it from a live one
+  // (it never reads the database — by design). Without the exemption
+  // below, such a browser loops forever: /login bounces it to /dashboard
+  // on cookie presence, the app layout rejects the dead session and sends
+  // it back to /login, on a blank page. The server-side guard marks that
+  // redirect with ?session=expired, so let a browser carrying the flag
+  // reach the sign-in form. The flag grants nothing: /login still requires
+  // credentials, and a signed-in user who lands on /login with it simply
+  // sees the form.
+  const sessionExpired =
+    request.nextUrl.searchParams.get(SESSION_EXPIRED_PARAM) === SESSION_EXPIRED_VALUE
+  if (isAuthPage && sessionCookie && !sessionExpired) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }
 
