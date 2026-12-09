@@ -313,7 +313,10 @@ export default function SettingsPage() {
               title="Language"
               description="Companion is currently English-only. More languages soon."
             >
-              <Select defaultValue="en">
+              <Select
+                defaultValue="en"
+                items={{ en: 'English', hi: 'हिन्दी (soon)', mr: 'मराठी (soon)' }}
+              >
                 <SelectTrigger className="w-36">
                   <SelectValue />
                 </SelectTrigger>
@@ -330,7 +333,14 @@ export default function SettingsPage() {
               title="Time zone"
               description="Used for deadlines, exam alerts and timetable."
             >
-              <Select defaultValue="ist">
+              <Select
+                defaultValue="ist"
+                items={{
+                  ist: 'India · IST (UTC+5:30)',
+                  utc: 'UTC',
+                  sgt: 'Singapore (UTC+8)',
+                }}
+              >
                 <SelectTrigger className="w-44">
                   <SelectValue />
                 </SelectTrigger>
