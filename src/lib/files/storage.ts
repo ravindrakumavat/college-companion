@@ -1,14 +1,34 @@
 // File storage abstraction (Phase 1 spec: Vercel Blob, per-college
-// prefixes, short-lived signed URLs). T2 builds every upload/download
-// path against this interface so T3 can back it with Vercel Blob
-// without rework.
-//
-// The Blob store is NOT created yet and BLOB_READ_WRITE_TOKEN is not
-// set, so getFileStorage() returns a NotConfiguredStorage that throws
+// prefixes, short-lived signed URLs). T3 backs it with Vercel Blob
+// when BLOB_READ_WRITE_TOKEN is set; without it, getFileStorage()
+// returns a NotConfiguredStorage that throws
 // StorageNotConfiguredError for every operation. Callers turn that
 // into an honest "not available yet" message — uploads and downloads
 // are never faked with in-memory or local-disk storage pretending to
 // be real.
+//
+// The store is PRIVATE (college-companion-files, 1 GB free tier), so
+// there is no public permanent URL for any student file. Downloads
+// go through a short-lived presigned URL minted server-side (see
+// VercelBlobStorage.downloadUrl), after the caller's permission
+// check in GET /api/files/[id].
+
+import 'server-only'
+
+import { BlobNotFoundError, del, issueSignedToken, presignUrl, put } from '@vercel/blob'
+
+export { BlobNotFoundError }
+
+/**
+ * Marker for seeded File rows whose storage key points at nothing
+ * real: the seed writes placeholder keys under this prefix for demo
+ * files that were never uploaded to Blob. They occupy zero Blob
+ * bytes, so the quota sum excludes them (see quota.ts), and the
+ * download route answers 404 for them instead of minting a signed
+ * URL for a nonexistent pathname. Real uploads never use this
+ * prefix — buildStorageKey always starts with `college-<id>/`.
+ */
+export const PLACEHOLDER_STORAGE_KEY_PREFIX = 'demo/'
 
 export class StorageNotConfiguredError extends Error {
   constructor() {
@@ -17,9 +37,14 @@ export class StorageNotConfiguredError extends Error {
   }
 }
 
+/** Which per-college prefix a stored file lives under. */
+export type StorageKind = 'notes' | 'submissions'
+
 export type UploadInput = {
   collegeId: string
   ownerId: string
+  /** Which per-college prefix the file lives under. */
+  kind: StorageKind
   fileName: string
   mimeType: string
   sizeBytes: number
@@ -55,15 +80,101 @@ class NotConfiguredStorage implements FileStorage {
 }
 
 /**
- * The storage backend for this deployment. Today this is always the
- * not-configured implementation; T3 returns the Vercel Blob
- * implementation here once BLOB_READ_WRITE_TOKEN exists. Callers must
- * not branch on the implementation — they handle
- * StorageNotConfiguredError the same way everywhere.
+ * The storage backend for this deployment. Returns the Vercel Blob
+ * implementation when BLOB_READ_WRITE_TOKEN is set, otherwise the
+ * not-configured implementation. Callers must not branch on the
+ * implementation — they handle StorageNotConfiguredError the same
+ * way everywhere.
  */
 export function getFileStorage(): FileStorage {
-  // T3: `if (process.env.BLOB_READ_WRITE_TOKEN) return new VercelBlobStorage()`
+  if (process.env.BLOB_READ_WRITE_TOKEN) return new VercelBlobStorage()
   return new NotConfiguredStorage()
+}
+
+/**
+ * How long a minted download URL stays usable. Five minutes is
+ * enough for the browser to follow the redirect from
+ * GET /api/files/[id] and start the download, and short enough
+ * that a leaked URL is useless almost immediately.
+ */
+const SIGNED_URL_TTL_MS = 5 * 60 * 1000
+
+/**
+ * Vercel Blob backend (@vercel/blob 2.9.0). Blobs are uploaded with
+ * `access: 'private'` into the college-companion-files store, so
+ * they are never reachable by URL without authentication.
+ *
+ * Downloads do NOT use the blob's permanent URL (there is no usable
+ * one for a private blob). Instead downloadUrl mints a short-lived
+ * signed URL with the SDK's delegation flow: issueSignedToken scopes
+ * a token to this one pathname for `get` only, then presignUrl
+ * builds a URL that expires after SIGNED_URL_TTL_MS. The SDK's
+ * getDownloadUrl only appends `?download=1` and signs nothing, so
+ * it is not used here. All SDK calls read BLOB_READ_WRITE_TOKEN
+ * from the environment by default.
+ */
+class VercelBlobStorage implements FileStorage {
+  async upload(input: UploadInput): Promise<StoredFileRef> {
+    const key = buildStorageKey(input.collegeId, input.kind, input.fileName)
+    const blob = await put(key, input.file, {
+      access: 'private',
+      contentType: input.mimeType || mimeFromFileName(input.fileName),
+    })
+    // The SDK's PutBlobResult carries no size (url, pathname,
+    // contentType, etag only), so there is no provider-confirmed
+    // size to return. input.sizeBytes is the size of the File as
+    // parsed server-side from the multipart upload — the actual
+    // bytes received and stored — not a number the browser asserted.
+    return { key: blob.pathname, sizeBytes: input.sizeBytes }
+  }
+
+  async downloadUrl(key: string): Promise<string> {
+    const validUntil = Date.now() + SIGNED_URL_TTL_MS
+    const token = await issueSignedToken({
+      pathname: key,
+      operations: ['get'],
+      validUntil,
+    })
+    const { presignedUrl } = await presignUrl(token, {
+      operation: 'get',
+      pathname: key,
+      access: 'private',
+      validUntil,
+    })
+    return presignedUrl
+  }
+
+  async delete(key: string): Promise<void> {
+    try {
+      await del(key)
+    } catch (error) {
+      // Deleting a blob that is already gone is not a failure —
+      // resubmits and note deletes must not break on it. Anything
+      // else is a real failure and is rethrown for the caller.
+      if (isBlobNotFound(error)) return
+      throw error
+    }
+  }
+}
+
+/** The SDK throws a typed BlobNotFoundError ("The requested blob does not exist") for a missing blob. */
+function isBlobNotFound(error: unknown): boolean {
+  return error instanceof BlobNotFoundError
+}
+
+/**
+ * Best-effort blob deletion for the resubmit / note-delete paths:
+ * a blob that was never stored (storage not configured) or is
+ * already gone is fine; any other failure is logged and never
+ * fails the action it was called from.
+ */
+export async function deleteBlobBestEffort(storage: FileStorage, key: string): Promise<void> {
+  try {
+    await storage.delete(key)
+  } catch (error) {
+    if (error instanceof StorageNotConfiguredError) return
+    console.error('Failed to delete stored blob:', key, error)
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -107,6 +218,12 @@ const EXTENSION_TO_MIME: Record<string, string> = {
   jpeg: 'image/jpeg',
 }
 
+/** MIME type from the file extension — used when the browser reports none. */
+export function mimeFromFileName(fileName: string): string {
+  const ext = fileName.split('.').pop()?.toLowerCase() ?? ''
+  return EXTENSION_TO_MIME[ext] ?? 'application/octet-stream'
+}
+
 /** Error message when the file is not acceptable, or null when it is. */
 export function validateUploadFile(file: File, allowedMimeTypes: readonly string[]): string | null {
   if (file.size <= 0) return 'That file is empty.'
@@ -122,11 +239,7 @@ export function validateUploadFile(file: File, allowedMimeTypes: readonly string
 }
 
 /** Storage key with the per-college prefix (no slug lookup needed). */
-export function buildStorageKey(
-  collegeId: string,
-  kind: 'notes' | 'submissions',
-  fileName: string,
-): string {
+export function buildStorageKey(collegeId: string, kind: StorageKind, fileName: string): string {
   const safe = fileName.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 120) || 'file'
   return `college-${collegeId}/${kind}/${crypto.randomUUID()}/${safe}`
 }

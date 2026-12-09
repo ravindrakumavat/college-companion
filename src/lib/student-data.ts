@@ -980,6 +980,8 @@ export type NoteListItem = {
   pages: number | null
   type: string
   fileId: string | null
+  /** Virus-scan status of the attached file (T3). */
+  scanStatus: 'UNSCANNED' | 'PENDING' | 'CLEAN' | 'INFECTED'
   isOwn: boolean
   visibility: string
 }
@@ -1050,7 +1052,7 @@ export async function getNotesData(
         subject: { select: { name: true } },
         uploadedBy: { select: { name: true } },
         uploadedById: true,
-        file: { select: { id: true, sizeBytes: true } },
+        file: { select: { id: true, sizeBytes: true, scanStatus: true } },
       },
       orderBy,
       skip: (safePage - 1) * pageSize,
@@ -1073,6 +1075,7 @@ export async function getNotesData(
       pages: n.pages,
       type: n.type,
       fileId: n.file?.id ?? null,
+      scanStatus: n.file?.scanStatus ?? 'UNSCANNED',
       isOwn: n.uploadedById === ctx.user.id,
       visibility: n.visibility,
     })),

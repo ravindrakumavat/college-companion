@@ -70,6 +70,13 @@ const typeTint: Record<string, string> = {
   SLIDES: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
 }
 
+// Honest scan label for every non-clean status. CLEAN shows no label.
+const SCAN_STATUS_LABELS: Record<Exclude<NoteListItem['scanStatus'], 'CLEAN'>, string> = {
+  UNSCANNED: 'Not scanned for viruses yet',
+  PENDING: 'Virus scan pending',
+  INFECTED: 'Flagged by virus scan — download at your own risk',
+}
+
 type SortKey = 'recent' | 'name' | 'size'
 
 type NotesData = {
@@ -302,6 +309,11 @@ export function NotesView({
                   {n.visibility.toLowerCase()} ·{' '}
                   {n.visibility === 'PRIVATE' ? 'only you' : 'shared'}
                 </p>
+                {n.scanStatus !== 'CLEAN' ? (
+                  <p className="mt-1 text-[11px] text-amber-600">
+                    {SCAN_STATUS_LABELS[n.scanStatus]}
+                  </p>
+                ) : null}
                 <div className="mt-auto flex items-center justify-between pt-4">
                   <p className="text-muted-foreground truncate text-[11px]">by {n.uploadedBy}</p>
                   <div className="flex items-center gap-1">

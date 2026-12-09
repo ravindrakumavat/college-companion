@@ -114,6 +114,17 @@ enum FileVisibility {
   COLLEGE
 }
 
+// Virus-scan status for a stored file (Phase 1, T3). No scanning
+// provider is configured yet, so every file starts UNSCANNED and
+// stays there until a provider is wired in — downloads are never
+// blocked on scan status, but unscanned files are labelled as such.
+enum FileScanStatus {
+  UNSCANNED
+  PENDING
+  CLEAN
+  INFECTED
+}
+
 enum NoteType {
   PDF
   DOC
@@ -723,6 +734,8 @@ model File {
   mimeType   String
   sizeBytes  Int
   visibility FileVisibility @default(PRIVATE)
+  scanStatus FileScanStatus @default(UNSCANNED)
+  scannedAt  DateTime?
   subjectId  String?
   subject    Subject?       @relation(fields: [subjectId], references: [id], onDelete: SetNull)
   sectionId  String?

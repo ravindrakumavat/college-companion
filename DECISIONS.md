@@ -44,6 +44,44 @@ explaining why; never silently rewrite an entry.
 - Native on Vercel, per-college prefixes, short-lived signed URLs for
   downloads. Free tier.
 
+## File storage — T3 implementation (2026-12-09)
+
+- Store `college-companion-files`, PRIVATE access, 1 GB free tier,
+  region IAD1 (Washington, D.C.). `BLOB_READ_WRITE_TOKEN` is set on
+  Vercel for Production + Preview (with `BLOB_STORE_ID`).
+- `@vercel/blob` pinned to exactly `2.9.0` (stable). Uploads use
+  `put(key, file, { access: 'private', contentType })` with the
+  per-college key from `buildStorageKey`
+  (`college-<id>/<notes|submissions>/<uuid>/<safe-name>`).
+- Downloads use the SDK's signed-URL mechanism, not a proxy and not
+  a public URL: `issueSignedToken` scopes a token to the one
+  pathname for `get` only, then `presignUrl` mints a URL that
+  expires after 5 minutes. The SDK's `getDownloadUrl` only appends
+  `?download=1` and signs nothing, so it is not used. The file
+  never passes through the app server.
+- Per-college quota: 500 MB default in `College.settings`
+  (`storageQuotaBytes`), enforced at upload time by summing live
+  `File.sizeBytes` per college (excluding seeded placeholder files,
+  which occupy no Blob bytes). A guard against one college filling
+  the shared 1 GB store, not billing — no overage or purchase flow.
+  Two colleges at the 500 MB default already fill the store, so
+  there is no headroom beyond the first college at the default.
+  Admin visibility of quota usage (an admin seeing how much of the
+  quota a college has used) is deferred to Phase 2: there is no
+  admin surface in Phase 1, so nothing admin-visible exists yet.
+- Virus scanning: `File.scanStatus` (`UNSCANNED` / `PENDING` /
+  `CLEAN` / `INFECTED`, default `UNSCANNED`) plus nullable
+  `scannedAt`, behind a `FileScanner` adapter interface
+  (`src/lib/files/scan.ts`). No provider is configured, so the
+  no-provider implementation returns no verdict and every file
+  stays `UNSCANNED`. Downloads are NOT blocked on scan status in
+  Phase 1; unscanned files are honestly labelled ("Not scanned for
+  viruses yet") in the notes list where the download is offered.
+- Resubmitted / deleted files no longer orphan blobs: the
+  superseded File row is soft-deleted and its blob removed
+  (best-effort) on resubmit; note delete removes the blob the same
+  way. A blob that is already gone never fails the action.
+
 ## Email — Resend (locked in Phase 1, 2026-12-09)
 
 - Transactional email provider for verification, password reset and invites.
