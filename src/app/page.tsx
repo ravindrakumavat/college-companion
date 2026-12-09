@@ -18,7 +18,6 @@ import {
   ShieldCheck,
   Smartphone,
   Zap,
-  Quote,
   Mail,
 } from 'lucide-react'
 
@@ -29,7 +28,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { ModeToggle } from '@/components/mode-toggle'
 import { cn } from '@/lib/utils'
-import { faqs, testimonials } from '@/lib/mock-data'
+import { faqs } from '@/lib/mock-data'
 import { LandingFaq } from '@/components/marketing/landing-faq'
 import { DashboardPreview } from '@/components/marketing/dashboard-preview'
 
@@ -37,40 +36,62 @@ const features = [
   {
     icon: CalendarCheck,
     title: 'Attendance tracking',
-    description: 'Subject-wise percentages, low attendance alerts and a visual progress trail across the semester.',
+    description:
+      'Subject-wise percentages, low attendance alerts and a visual progress trail across the semester.',
   },
   {
     icon: ClipboardList,
     title: 'Assignments',
-    description: 'See deadlines, submit work and track grades — all in one calm, focused workspace.',
+    description:
+      'See deadlines, submit work and track grades — all in one calm, focused workspace.',
   },
   {
     icon: FileText,
     title: 'Notes library',
-    description: 'Upload, share and search subject notes. PDFs, slides and docs in a single, organised place.',
+    description:
+      'Upload, share and search subject notes. PDFs, slides and docs in a single, organised place.',
   },
   {
     icon: MessageSquareWarning,
     title: 'Complaint desk',
-    description: 'Raise tickets for hostel, mess, infrastructure and academics. Watch each one move from open to resolved.',
+    description:
+      'Raise tickets for hostel, mess, infrastructure and academics. Watch each one move from open to resolved.',
   },
   {
     icon: CalendarRange,
     title: 'Smart timetable',
-    description: 'A weekly grid that knows your faculty, rooms and breaks — and looks beautiful on every device.',
+    description:
+      'A weekly grid that knows your faculty, rooms and breaks — and looks beautiful on every device.',
   },
   {
     icon: Bell,
     title: 'Notifications',
-    description: 'Exam reminders, complaint replies and college announcements, gently surfaced when they matter.',
+    description:
+      'Exam reminders, complaint replies and college announcements, gently surfaced when they matter.',
   },
 ]
 
 const benefits = [
-  { icon: ShieldCheck, label: 'Private by default', text: 'Your academic data stays inside your college. No third-party tracking.' },
-  { icon: Smartphone, label: 'Works on every device', text: 'Mobile-first design that scales gracefully to large screens.' },
-  { icon: Zap, label: 'Fast and quiet', text: 'No noisy notifications. Skeleton loading. Calm animations.' },
-  { icon: Sparkles, label: 'Built for students', text: 'Designed with students, not for them. Real flows, real names.' },
+  {
+    icon: ShieldCheck,
+    label: 'Private by default',
+    text: 'Your academic data stays inside your college. No third-party tracking.',
+  },
+  {
+    icon: Smartphone,
+    label: 'Works on every device',
+    text: 'Mobile-first design that scales gracefully to large screens.',
+  },
+  {
+    icon: Zap,
+    label: 'Fast and quiet',
+    text: 'No noisy notifications. Skeleton loading. Calm animations.',
+  },
+  {
+    icon: Sparkles,
+    label: 'Built for students',
+    text: 'Designed with students, not for them. Real flows, real names.',
+  },
 ]
 
 export default function LandingPage() {
@@ -110,16 +131,22 @@ export default function LandingPage() {
             <span className="text-sm font-semibold tracking-tight">College Companion</span>
           </Link>
           <nav className="hidden items-center gap-6 text-sm md:flex">
-            <a href="#features" className="text-muted-foreground hover:text-foreground transition-colors">
+            <a
+              href="#features"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
               Features
             </a>
-            <a href="#preview" className="text-muted-foreground hover:text-foreground transition-colors">
+            <a
+              href="#preview"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
               Dashboard
             </a>
-            <a href="#testimonials" className="text-muted-foreground hover:text-foreground transition-colors">
-              Loved by
-            </a>
-            <a href="#faq" className="text-muted-foreground hover:text-foreground transition-colors">
+            <a
+              href="#faq"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
               FAQ
             </a>
           </nav>
@@ -148,8 +175,8 @@ export default function LandingPage() {
             Your campus, beautifully organised.
           </h1>
           <p className="text-muted-foreground max-w-2xl text-base sm:text-lg">
-            Attendance, assignments, complaints, timetable and notes — every part of student life in one calm,
-            modern workspace. Built for the way you actually study.
+            Attendance, assignments, complaints, timetable and notes — every part of student life in
+            one calm, modern workspace. Built for the way you actually study.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
@@ -170,7 +197,8 @@ export default function LandingPage() {
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> No setup required
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Works on phone, tablet and laptop
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Works on phone, tablet and
+              laptop
             </span>
             <span className="inline-flex items-center gap-1.5">
               <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Light & dark mode
@@ -188,13 +216,15 @@ export default function LandingPage() {
       <section id="features" className="bg-muted/30 border-y">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-primary text-xs font-semibold tracking-widest uppercase">Everything you need</p>
+            <p className="text-primary text-xs font-semibold tracking-widest uppercase">
+              Everything you need
+            </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
               One companion. Every part of campus life.
             </h2>
             <p className="text-muted-foreground mt-3 text-base">
-              Six tightly-built modules that talk to each other — so you stop juggling tabs and focus on what
-              matters.
+              Six tightly-built modules that talk to each other — so you stop juggling tabs and
+              focus on what matters.
             </p>
           </div>
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -208,7 +238,9 @@ export default function LandingPage() {
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="relative mt-4 text-lg font-semibold tracking-tight">{title}</h3>
-                <p className="text-muted-foreground relative mt-2 text-sm leading-relaxed">{description}</p>
+                <p className="text-muted-foreground relative mt-2 text-sm leading-relaxed">
+                  {description}
+                </p>
               </div>
             ))}
           </div>
@@ -219,13 +251,15 @@ export default function LandingPage() {
       <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
           <div>
-            <p className="text-primary text-xs font-semibold tracking-widest uppercase">Why students love it</p>
+            <p className="text-primary text-xs font-semibold tracking-widest uppercase">
+              Why it works
+            </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
               The calm campus tool you wish you had in first year.
             </h2>
             <p className="text-muted-foreground mt-3 max-w-xl text-base">
-              Designed alongside students of computer engineering, mechanical and IT departments. Every detail
-              earns its place — including the silences.
+              Designed around real student routines. Every detail earns its place — including the
+              silences.
             </p>
             <div className="mt-8 grid gap-5 sm:grid-cols-2">
               {benefits.map((b) => (
@@ -246,64 +280,46 @@ export default function LandingPage() {
             <div className="absolute -top-20 -right-16 h-48 w-48 rounded-full bg-blue-500/15 blur-3xl" />
             <div className="absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-cyan-500/10 blur-3xl" />
             <div className="relative">
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">By the numbers</p>
-              <div className="mt-3 grid grid-cols-2 gap-4">
+              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                Built for students, with students
+              </p>
+              <h3 className="mt-2 text-xl font-semibold tracking-tight">
+                One workspace for your whole student life.
+              </h3>
+              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
+                Attendance, assignments, notes, complaints, timetable and notifications — brought
+                together so you stop juggling tabs and spreadsheets and focus on studying.
+              </p>
+              <ol className="mt-5 space-y-4">
                 {[
-                  { v: '24+', l: 'Departments live' },
-                  { v: '14k', l: 'Active students' },
-                  { v: '92%', l: 'Open complaints resolved' },
-                  { v: '4.8★', l: 'Avg. student rating' },
+                  {
+                    n: '1',
+                    t: 'Sign in with your college account',
+                    d: 'One account unlocks every module — no separate logins.',
+                  },
+                  {
+                    n: '2',
+                    t: 'See your day at a glance',
+                    d: 'Classes, deadlines and notices, in one calm dashboard.',
+                  },
+                  {
+                    n: '3',
+                    t: 'Submit, track and stay on top',
+                    d: 'Hand in work, follow a complaint ticket, and check attendance whenever you need to.',
+                  },
                 ].map((s) => (
-                  <div key={s.l} className="border-border/60 bg-background/60 rounded-xl border p-4">
-                    <p className="text-2xl font-semibold tracking-tight sm:text-3xl">{s.v}</p>
-                    <p className="text-muted-foreground mt-1 text-xs">{s.l}</p>
-                  </div>
+                  <li key={s.n} className="flex gap-3">
+                    <span className="bg-primary/10 text-primary ring-primary/15 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1">
+                      {s.n}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold">{s.t}</p>
+                      <p className="text-muted-foreground text-sm leading-relaxed">{s.d}</p>
+                    </div>
+                  </li>
                 ))}
-              </div>
-              <div className="border-border/60 bg-background/60 mt-4 rounded-xl border p-4">
-                <p className="text-muted-foreground text-xs">Latest semester impact</p>
-                <p className="mt-1 text-sm leading-relaxed">
-                  Students saved an average of <span className="text-primary font-semibold">3.4 hours / week</span> on
-                  admin work and reported{' '}
-                  <span className="text-primary font-semibold">17% fewer missed deadlines</span>.
-                </p>
-              </div>
+              </ol>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section id="testimonials" className="bg-muted/30 border-y">
-        <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="text-primary text-xs font-semibold tracking-widest uppercase">Student voices</p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-              Loved by students across departments.
-            </h2>
-          </div>
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
-            {testimonials.map((t) => (
-              <figure
-                key={t.name}
-                className="border-border/60 bg-card relative flex flex-col gap-4 rounded-2xl border p-6 shadow-sm"
-              >
-                <Quote className="text-primary/40 absolute top-5 right-5 h-7 w-7" />
-                <blockquote className="text-foreground/90 text-sm leading-relaxed">“{t.body}”</blockquote>
-                <figcaption className="mt-auto flex items-center gap-3 pt-2">
-                  <span className="bg-primary/10 text-primary flex h-9 w-9 items-center justify-center rounded-full text-xs font-semibold">
-                    {t.name
-                      .split(' ')
-                      .map((p) => p[0])
-                      .join('')}
-                  </span>
-                  <div className="leading-tight">
-                    <p className="text-sm font-semibold">{t.name}</p>
-                    <p className="text-muted-foreground text-xs">{t.role}</p>
-                  </div>
-                </figcaption>
-              </figure>
-            ))}
           </div>
         </div>
       </section>
@@ -326,17 +342,22 @@ export default function LandingPage() {
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
             <div>
-              <p className="text-primary text-xs font-semibold tracking-widest uppercase">Get in touch</p>
+              <p className="text-primary text-xs font-semibold tracking-widest uppercase">
+                Get in touch
+              </p>
               <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
                 Bring College Companion to your campus.
               </h2>
               <p className="text-muted-foreground mt-3 max-w-lg text-base">
-                We work directly with student councils and IT teams. Tell us about your college and we will
-                schedule a 30-minute walkthrough.
+                We work directly with student councils and IT teams. Tell us about your college and
+                we will schedule a 30-minute walkthrough.
               </p>
               <div className="text-muted-foreground mt-6 flex items-center gap-2 text-sm">
                 <Mail className="h-4 w-4" />
-                <a href="mailto:hello@collegecompanion.app" className="hover:text-foreground transition-colors">
+                <a
+                  href="mailto:hello@collegecompanion.app"
+                  className="hover:text-foreground transition-colors"
+                >
                   hello@collegecompanion.app
                 </a>
               </div>
@@ -400,7 +421,9 @@ export default function LandingPage() {
             </span>
             <div className="leading-tight">
               <p className="text-sm font-semibold">College Companion</p>
-              <p className="text-muted-foreground text-xs">© 2026 — Built with care for students.</p>
+              <p className="text-muted-foreground text-xs">
+                © 2026 — Built with care for students.
+              </p>
             </div>
           </div>
           <div className="text-muted-foreground flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">

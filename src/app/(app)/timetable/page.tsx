@@ -53,11 +53,18 @@ const dayStart = 9 * 60
 const dayEnd = 16 * 60
 
 export default function TimetablePage() {
-  const today = (new Date('2026-05-17').toLocaleDateString('en-US', { weekday: 'short' }) as string).slice(0, 3) as WeeklySlot['day']
+  const today = (
+    new Date('2026-05-17').toLocaleDateString('en-US', { weekday: 'short' }) as string
+  ).slice(0, 3) as WeeklySlot['day']
 
   const grouped = useMemo(() => {
     const map: Record<WeeklySlot['day'], WeeklySlot[]> = {
-      Mon: [], Tue: [], Wed: [], Thu: [], Fri: [], Sat: [],
+      Mon: [],
+      Tue: [],
+      Wed: [],
+      Thu: [],
+      Fri: [],
+      Sat: [],
     }
     for (const s of weeklySchedule) map[s.day].push(s)
     for (const d of days) map[d].sort((a, b) => timeToMin(a.start) - timeToMin(b.start))
@@ -77,7 +84,9 @@ export default function TimetablePage() {
               size="sm"
               className="gap-1.5"
               onClick={() =>
-                toast.info('Timetable edits flow through the academic office — feature coming soon.')
+                toast.info(
+                  'Timetable edits flow through the academic office — feature coming soon.',
+                )
               }
             >
               <PenLine className="h-3.5 w-3.5" /> Edit
@@ -95,7 +104,9 @@ export default function TimetablePage() {
                 a.download = 'timetable.ics'
                 a.click()
                 URL.revokeObjectURL(url)
-                toast.success('Synced — timetable.ics downloaded. Import it into your calendar app.')
+                toast.success(
+                  'Synced — timetable.ics downloaded. Import it into your calendar app.',
+                )
               }}
             >
               <CalendarRange className="h-3.5 w-3.5" /> Sync to calendar
@@ -162,7 +173,9 @@ export default function TimetablePage() {
                 )}
               >
                 <p>{dayLabels[d]}</p>
-                {d === today ? <p className="text-[10px] tracking-widest uppercase">Today</p> : null}
+                {d === today ? (
+                  <p className="text-[10px] tracking-widest uppercase">Today</p>
+                ) : null}
               </div>
             ))}
           </div>
@@ -174,7 +187,10 @@ export default function TimetablePage() {
                 const h = Math.floor(min / 60)
                 const label = `${h.toString().padStart(2, '0')}:00`
                 return (
-                  <div key={i} className="text-muted-foreground h-16 border-b px-2 pt-1 text-[10px]">
+                  <div
+                    key={i}
+                    className="text-muted-foreground h-16 border-b px-2 pt-1 text-[10px]"
+                  >
                     {label}
                   </div>
                 )
@@ -210,9 +226,7 @@ export default function TimetablePage() {
                         <Icon className="h-3 w-3" /> {s.start}
                       </div>
                       <p className="mt-0.5 line-clamp-2 font-semibold">{s.subject}</p>
-                      <p className="mt-0.5 line-clamp-1 text-[10px] opacity-80">
-                        {s.faculty}
-                      </p>
+                      <p className="mt-0.5 line-clamp-1 text-[10px] opacity-80">{s.faculty}</p>
                       <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] opacity-80">
                         <MapPin className="h-2.5 w-2.5" /> {s.room}
                       </p>

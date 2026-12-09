@@ -1,0 +1,905 @@
+// College Companion — Phase 0 database schema (Prisma, PostgreSQL).
+//
+// Tenancy: shared database, `college_id` on every tenant table. The `College`
+// row itself is the tenant, so it carries no `college_id`.
+// Rules enforced here (see prisma/README.md for the three that need raw SQL):
+// - email unique PER college, not globally (same person can exist at two colleges)
+// - one active term per college (partial unique index, appended to the migration SQL)
+// - no duplicate enrolment in the same subject + term
+// - soft-delete (`deletedAt`) on attendance, grades, complaints and other
+//   dispute-value tables — never hard-delete
+// - grades have a `released` flag; unreleased grades are invisible to students
+// - `complaint_history` and `audit_logs` are append-only: rows are never
+//   updated or deleted by application code
+// - deleting a college, term or subject with dependent records is blocked
+//   (`onDelete: Restrict`); user references use `SetNull` so deactivating a
+//   person never destroys the records they created.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Prisma 7: no `url` here. The connection string lives in prisma.config.ts
+  // (for Migrate) and in the driver adapter passed to PrismaClient (seed.ts,
+  // and Phase 1's data-access layer).
+}
+
+enum Role {
+  STUDENT
+  FACULTY
+  HOD
+  COLLEGE_ADMIN
+  SUPER_ADMIN
+}
+
+enum CollegeStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+}
+
+enum Plan {
+  CORE
+  PLUS
+  PRO
+}
+
+enum TermType {
+  SEMESTER
+  TRIMESTER
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+enum EnrolmentStatus {
+  ACTIVE
+  WITHDRAWN
+}
+
+enum AssignmentStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum ComplaintStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum ComplaintPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum ComplaintCategory {
+  HOSTEL
+  ACADEMIC
+  INFRASTRUCTURE
+  MESS
+  OTHER
+}
+
+enum ComplaintHistoryAction {
+  FILED
+  STATUS_CHANGED
+  ASSIGNED
+  REPLY_ADDED
+  REOPENED
+  RESOLVED
+  CLOSED
+}
+
+enum AnnouncementCategory {
+  ACADEMIC
+  EVENT
+  PLACEMENT
+  ADMIN
+}
+
+enum FileVisibility {
+  PRIVATE
+  SECTION
+  SUBJECT
+  COLLEGE
+}
+
+enum NoteType {
+  PDF
+  DOC
+  SLIDES
+}
+
+enum AnnouncementScope {
+  COLLEGE
+  DEPARTMENT
+  SECTION
+  SUBJECT
+}
+
+enum SlotType {
+  LECTURE
+  LAB
+  TUTORIAL
+  BREAK
+}
+
+enum NotificationType {
+  ATTENDANCE
+  ASSIGNMENT
+  EXAM
+  ANNOUNCEMENT
+  COMPLAINT
+  GRADE
+  SYSTEM
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum ImportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ImportType {
+  STUDENTS
+  FACULTY
+  SUBJECTS
+  ENROLMENTS
+}
+
+// ---------------------------------------------------------------------------
+// Tenancy & identity
+// ---------------------------------------------------------------------------
+
+model College {
+  id                  String        @id @default(cuid())
+  name                String
+  slug                String        @unique
+  domain              String?       @unique
+  subdomain           String?       @unique
+  status              CollegeStatus @default(TRIAL)
+  attendanceThreshold Int           @default(75)
+  gradingScale        String        @default("CGPA_10")
+  logoUrl             String?
+  primaryColor        String?
+  // Plan, AI and storage limits live on Subscription, the single source of
+  // truth for the tier model — not here (see prisma/README.md).
+  // `settings` is untyped Json for now; per-college config typing is Phase 1 work.
+  settings            Json          @default("{}")
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  users              User[]
+  sessions           Session[]
+  userRoles          UserRole[]
+  departments        Department[]
+  programmes         Programme[]
+  batches            Batch[]
+  sections           Section[]
+  terms              Term[]
+  subjects           Subject[]
+  enrolments         Enrolment[]
+  facultyAssignments FacultyAssignment[]
+  attendanceSessions AttendanceSession[]
+  attendanceRecords  AttendanceRecord[]
+  assignments        Assignment[]
+  submissions        Submission[]
+  grades             Grade[]
+  files              File[]
+  notes              Note[]
+  announcements      Announcement[]
+  timetableSlots     TimetableSlot[]
+  complaints         Complaint[]
+  complaintReplies   ComplaintReply[]
+  complaintHistory   ComplaintHistory[]
+  notifications      Notification[]
+  auditLogs          AuditLog[]
+  subscriptions      Subscription[]
+  invoices           Invoice[]
+  importJobs         ImportJob[]
+
+  @@map("colleges")
+}
+
+model User {
+  id            String      @id @default(cuid())
+  // Null only for platform super-admins, who belong to no tenant.
+  collegeId     String?
+  college       College?    @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  email         String
+  passwordHash  String?
+  name          String
+  phone         String?
+  avatarUrl     String?
+  rollNumber    String?
+  departmentId  String?
+  department    Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  address       String?
+  emailVerified DateTime?
+  isActive      Boolean     @default(true)
+  deletedAt     DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  roles              UserRole[]
+  sessions           Session[]
+  enrolments         Enrolment[]         @relation("EnrolledStudent")
+  facultyAssignments FacultyAssignment[] @relation("AssignedFaculty")
+  markedSessions     AttendanceSession[] @relation("MarkedBy")
+  attendanceRecords  AttendanceRecord[]  @relation("RecordStudent")
+  markedRecords      AttendanceRecord[]  @relation("RecordMarkedBy")
+  submissions        Submission[]        @relation("SubmissionStudent")
+  gradesGiven        Grade[]             @relation("GradedBy")
+  assignmentsCreated Assignment[]        @relation("AssignmentCreator")
+  files              File[]              @relation("FileOwner")
+  notes              Note[]              @relation("NoteUploader")
+  announcements      Announcement[]      @relation("AnnouncementAuthor")
+  timetableSlots     TimetableSlot[]     @relation("SlotFaculty")
+  complaintsRaised   Complaint[]         @relation("ComplaintRaiser")
+  complaintsAssigned Complaint[]         @relation("ComplaintAssignee")
+  complaintReplies   ComplaintReply[]    @relation("ReplyAuthor")
+  complaintHistory   ComplaintHistory[]  @relation("HistoryActor")
+  notifications      Notification[]      @relation("NotificationUser")
+  auditLogs          AuditLog[]          @relation("AuditActor")
+  importJobs         ImportJob[]         @relation("ImportCreator")
+
+  @@unique([collegeId, email])
+  @@index([collegeId])
+  @@index([departmentId])
+  @@map("users")
+}
+
+model UserRole {
+  id        String   @id @default(cuid())
+  // Null only for the SUPER_ADMIN role, which belongs to no tenant.
+  collegeId String?
+  college   College? @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, role, collegeId])
+  @@index([collegeId])
+  @@index([userId])
+  @@map("user_roles")
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  collegeId  String?
+  college    College? @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Hashed session token; raw tokens are never stored.
+  token      String   @unique
+  expiresAt  DateTime
+  ipAddress  String?
+  userAgent  String?
+  revokedAt  DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([collegeId])
+  @@index([userId])
+  @@map("sessions")
+}
+
+// ---------------------------------------------------------------------------
+// Academic structure
+// ---------------------------------------------------------------------------
+
+model Department {
+  id        String   @id @default(cuid())
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  name      String
+  code      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members    User[]
+  programmes Programme[]
+  subjects   Subject[]
+
+  @@unique([collegeId, code])
+  @@index([collegeId])
+  @@map("departments")
+}
+
+model Programme {
+  id            String   @id @default(cuid())
+  collegeId     String
+  college       College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  departmentId  String
+  department    Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  name          String
+  code          String
+  durationYears Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  batches Batch[]
+
+  @@unique([collegeId, code])
+  @@index([collegeId])
+  @@map("programmes")
+}
+
+model Batch {
+  id          String   @id @default(cuid())
+  collegeId   String
+  college     College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  programmeId String
+  programme   Programme @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  name        String // e.g. "2021-2025"
+  startYear   Int
+  endYear     Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sections   Section[]
+  enrolments Enrolment[]
+
+  @@unique([collegeId, programmeId, name])
+  @@index([collegeId])
+  @@map("batches")
+}
+
+model Section {
+  id        String   @id @default(cuid())
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  batchId   String
+  batch     Batch    @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  name      String // e.g. "A"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  enrolments         Enrolment[]
+  facultyAssignments FacultyAssignment[]
+  attendanceSessions AttendanceSession[]
+  assignments        Assignment[]
+  files              File[]
+  timetableSlots     TimetableSlot[]
+
+  @@unique([collegeId, batchId, name])
+  @@index([collegeId])
+  @@map("sections")
+}
+
+model Term {
+  id        String   @id @default(cuid())
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  name      String // e.g. "Semester 6"
+  type      TermType @default(SEMESTER)
+  startDate DateTime
+  endDate   DateTime
+  // Only one active term per college — enforced by a partial unique index
+  // appended to the migration SQL (see prisma/README.md).
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  subjects           Subject[]
+  enrolments         Enrolment[]
+  facultyAssignments FacultyAssignment[]
+  attendanceSessions AttendanceSession[]
+  assignments        Assignment[]
+  timetableSlots     TimetableSlot[]
+
+  @@unique([collegeId, name])
+  @@index([collegeId])
+  @@map("terms")
+}
+
+model Subject {
+  id           String   @id @default(cuid())
+  collegeId    String
+  college      College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  termId       String
+  term         Term     @relation(fields: [termId], references: [id], onDelete: Restrict)
+  code         String
+  name         String
+  color        String?
+  credits      Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  enrolments         Enrolment[]
+  facultyAssignments FacultyAssignment[]
+  attendanceSessions AttendanceSession[]
+  assignments        Assignment[]
+  files              File[]
+  notes              Note[]
+  timetableSlots     TimetableSlot[]
+
+  @@unique([collegeId, termId, code])
+  @@index([collegeId])
+  @@index([collegeId, departmentId])
+  @@map("subjects")
+}
+
+// ---------------------------------------------------------------------------
+// People & teaching
+// ---------------------------------------------------------------------------
+
+model Enrolment {
+  id         String          @id @default(cuid())
+  collegeId  String
+  college    College         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  studentId  String
+  student    User            @relation("EnrolledStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  subjectId  String
+  subject    Subject         @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  sectionId  String
+  section    Section         @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  batchId    String?
+  batch      Batch?          @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  termId     String
+  term       Term            @relation(fields: [termId], references: [id], onDelete: Restrict)
+  status     EnrolmentStatus @default(ACTIVE)
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@unique([studentId, subjectId, termId])
+  @@index([collegeId, studentId])
+  @@index([collegeId, subjectId])
+  @@map("enrolments")
+}
+
+model FacultyAssignment {
+  id         String   @id @default(cuid())
+  collegeId  String
+  college    College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  facultyId  String
+  faculty    User     @relation("AssignedFaculty", fields: [facultyId], references: [id], onDelete: Restrict)
+  subjectId  String
+  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  sectionId  String
+  section    Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  termId     String
+  term       Term     @relation(fields: [termId], references: [id], onDelete: Restrict)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([facultyId, subjectId, sectionId, termId])
+  @@index([collegeId, facultyId])
+  @@index([collegeId, subjectId])
+  @@map("faculty_assignments")
+}
+
+// ---------------------------------------------------------------------------
+// Attendance
+// ---------------------------------------------------------------------------
+
+model AttendanceSession {
+  id         String    @id @default(cuid())
+  collegeId  String
+  college    College   @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  subjectId  String
+  subject    Subject   @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  sectionId  String
+  section    Section   @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  termId     String
+  term       Term      @relation(fields: [termId], references: [id], onDelete: Restrict)
+  markedById String?
+  markedBy   User?     @relation("MarkedBy", fields: [markedById], references: [id], onDelete: SetNull)
+  heldAt     DateTime
+  topic      String?
+  deletedAt  DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  records AttendanceRecord[]
+
+  @@index([collegeId, subjectId, heldAt])
+  @@index([collegeId, sectionId])
+  @@map("attendance_sessions")
+}
+
+model AttendanceRecord {
+  id         String           @id @default(cuid())
+  collegeId  String
+  college    College          @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  sessionId  String
+  session    AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  studentId  String
+  student    User             @relation("RecordStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  status     AttendanceStatus
+  markedById String?
+  markedBy   User?            @relation("RecordMarkedBy", fields: [markedById], references: [id], onDelete: SetNull)
+  deletedAt  DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@unique([sessionId, studentId])
+  @@index([collegeId, studentId])
+  @@index([collegeId, sessionId])
+  @@map("attendance_records")
+}
+
+// ---------------------------------------------------------------------------
+// Assessment
+// ---------------------------------------------------------------------------
+
+model Assignment {
+  id                  String           @id @default(cuid())
+  collegeId           String
+  college             College          @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  subjectId           String
+  subject             Subject          @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  sectionId           String?
+  section             Section?         @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  termId              String
+  term                Term             @relation(fields: [termId], references: [id], onDelete: Restrict)
+  title               String
+  description         String
+  dueDate             DateTime
+  totalMarks          Int?
+  rubric              String?
+  allowLate           Boolean          @default(false)
+  resubmissionAllowed Boolean          @default(false)
+  status              AssignmentStatus @default(DRAFT)
+  createdById         String?
+  createdBy           User?            @relation("AssignmentCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  deletedAt           DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  submissions Submission[]
+
+  @@index([collegeId, subjectId, dueDate])
+  @@index([collegeId, termId])
+  @@map("assignments")
+}
+
+model Submission {
+  id           String   @id @default(cuid())
+  collegeId    String
+  college      College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  assignmentId String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
+  studentId    String
+  student      User     @relation("SubmissionStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  fileId       String?
+  file         File?    @relation("SubmissionFile", fields: [fileId], references: [id], onDelete: SetNull)
+  note         String?
+  submittedAt  DateTime @default(now())
+  isLate       Boolean  @default(false)
+  deletedAt    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  grade Grade?
+
+  @@unique([assignmentId, studentId])
+  @@index([collegeId, assignmentId])
+  @@map("submissions")
+}
+
+model Grade {
+  id           String   @id @default(cuid())
+  collegeId    String
+  college      College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  submissionId String   @unique
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  marks        Decimal?
+  totalMarks   Decimal?
+  gradeLetter  String?
+  feedback     String?
+  // Unreleased grades are invisible to students.
+  released     Boolean  @default(false)
+  gradedById   String?
+  gradedBy     User?    @relation("GradedBy", fields: [gradedById], references: [id], onDelete: SetNull)
+  deletedAt    DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([collegeId, released])
+  @@map("grades")
+}
+
+// ---------------------------------------------------------------------------
+// Content
+// ---------------------------------------------------------------------------
+
+model File {
+  id         String         @id @default(cuid())
+  collegeId  String
+  college    College        @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  ownerId    String?
+  owner      User?          @relation("FileOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  storageKey String         @unique
+  fileName   String
+  mimeType   String
+  sizeBytes  Int
+  visibility FileVisibility @default(PRIVATE)
+  subjectId  String?
+  subject    Subject?       @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  sectionId  String?
+  section    Section?       @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  deletedAt  DateTime?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  submissions Submission[] @relation("SubmissionFile")
+  notes       Note[]
+
+  @@index([collegeId, ownerId])
+  @@index([collegeId, subjectId])
+  @@map("files")
+}
+
+model Note {
+  id           String         @id @default(cuid())
+  collegeId    String
+  college      College        @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  title        String
+  subjectId    String
+  subject      Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  fileId       String?
+  file         File?          @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  uploadedById String?
+  uploadedBy   User?          @relation("NoteUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  type         NoteType       @default(PDF)
+  pages        Int?
+  visibility   FileVisibility @default(SECTION)
+  deletedAt    DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([collegeId, subjectId])
+  @@index([collegeId, uploadedById])
+  @@map("notes")
+}
+
+model Announcement {
+  id         String               @id @default(cuid())
+  collegeId  String
+  college    College              @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  title      String
+  body       String
+  category   AnnouncementCategory
+  postedById String?
+  postedBy   User?                @relation("AnnouncementAuthor", fields: [postedById], references: [id], onDelete: SetNull)
+  targetScope AnnouncementScope @default(COLLEGE)
+  targetId   String?
+  pinned     Boolean              @default(false)
+  deletedAt  DateTime?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  @@index([collegeId, pinned, createdAt])
+  @@map("announcements")
+}
+
+model TimetableSlot {
+  id         String   @id @default(cuid())
+  collegeId  String
+  college    College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  termId     String
+  term       Term     @relation(fields: [termId], references: [id], onDelete: Restrict)
+  sectionId  String
+  section    Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  subjectId  String?
+  subject    Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  facultyId  String?
+  faculty    User?    @relation("SlotFaculty", fields: [facultyId], references: [id], onDelete: SetNull)
+  title      String? // for non-subject slots (Mentoring Hour, Project Review)
+  dayOfWeek  Int // 0 = Monday ... 5 = Saturday
+  startTime  String // "09:00"
+  endTime    String // "10:00"
+  room       String?
+  type       SlotType @default(LECTURE)
+  isExam     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([collegeId, termId, sectionId, dayOfWeek])
+  @@map("timetable_slots")
+}
+
+// ---------------------------------------------------------------------------
+// Support workflow
+// ---------------------------------------------------------------------------
+
+model Complaint {
+  id              String            @id @default(cuid())
+  collegeId       String
+  college         College           @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  complaintNumber String // e.g. CMP-2031
+  raisedById      String
+  raisedBy        User              @relation("ComplaintRaiser", fields: [raisedById], references: [id], onDelete: Restrict)
+  assignedToId    String?
+  assignedTo      User?             @relation("ComplaintAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  category        ComplaintCategory
+  status          ComplaintStatus   @default(OPEN)
+  priority        ComplaintPriority @default(MEDIUM)
+  subject         String
+  description     String
+  slaDueAt        DateTime?
+  deletedAt       DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  replies ComplaintReply[]
+  history ComplaintHistory[]
+
+  @@unique([collegeId, complaintNumber])
+  @@index([collegeId, status])
+  @@index([collegeId, raisedById])
+  @@map("complaints")
+}
+
+model ComplaintReply {
+  id          String    @id @default(cuid())
+  collegeId   String
+  college     College   @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  complaintId String
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  authorId    String?
+  author      User?     @relation("ReplyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  body        String
+  isInternal  Boolean   @default(false) // internal staff note vs student-visible reply
+  deletedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([collegeId, complaintId])
+  @@map("complaint_replies")
+}
+
+model ComplaintHistory {
+  id          String          @id @default(cuid())
+  collegeId   String
+  college     College         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  complaintId String
+  complaint   Complaint       @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  actorId     String?
+  actor       User?           @relation("HistoryActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action      ComplaintHistoryAction
+  fromStatus  ComplaintStatus?
+  toStatus    ComplaintStatus?
+  note        String?
+  createdAt   DateTime        @default(now())
+
+  @@index([collegeId, complaintId, createdAt])
+  @@map("complaint_history")
+}
+
+// ---------------------------------------------------------------------------
+// Platform
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id         String           @id @default(cuid())
+  collegeId  String
+  college    College          @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  userId     String
+  user       User             @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
+  title      String
+  body       String
+  type       NotificationType
+  relatedId  String?
+  isRead     Boolean          @default(false)
+  readAt     DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@index([collegeId, userId, isRead])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  collegeId     String
+  college       College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  actorId       String?
+  actor         User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action        String // e.g. ATTENDANCE_EDITED, GRADE_RELEASED, ROLE_GRANTED
+  entityType    String // e.g. AttendanceRecord, Grade, Complaint
+  entityId      String
+  previousValue Json?
+  newValue      Json?
+  ipAddress     String?
+  createdAt     DateTime @default(now())
+
+  @@index([collegeId, entityType, entityId])
+  @@index([collegeId, createdAt])
+  @@map("audit_logs")
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  collegeId          String             @unique
+  college            College            @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  plan               Plan
+  status             SubscriptionStatus @default(TRIALING)
+  studentLimit       Int?
+  storageLimitMb     Int?
+  aiEnabled          Boolean            @default(false)
+  // Daily AI call cap for the college; part of the tier limits, whose single
+  // source of truth is this model (College carries no plan/AI/storage fields).
+  aiDailyCap         Int                @default(100)
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  invoices Invoice[]
+
+  @@index([collegeId])
+  @@map("subscriptions")
+}
+
+model Invoice {
+  id             String        @id @default(cuid())
+  collegeId      String
+  college        College       @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  subscriptionId String?
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  invoiceNumber  String
+  amountPaise    Int // amounts are stored in paise (INR)
+  gstAmountPaise Int           @default(0)
+  currency       String        @default("INR")
+  status         InvoiceStatus @default(DRAFT)
+  issuedAt       DateTime      @default(now())
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([collegeId, invoiceNumber])
+  @@index([collegeId, status])
+  @@map("invoices")
+}
+
+model ImportJob {
+  id             String       @id @default(cuid())
+  collegeId      String
+  college        College      @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  type           ImportType
+  fileName       String
+  storageKey     String?
+  status         ImportStatus @default(PENDING)
+  totalRows      Int          @default(0)
+  successRows    Int          @default(0)
+  errorRows      Int          @default(0)
+  errorReportKey String?
+  createdById    String?
+  createdBy      User?        @relation("ImportCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([collegeId, status])
+  @@map("import_jobs")
+}

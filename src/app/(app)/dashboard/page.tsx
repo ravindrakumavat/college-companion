@@ -61,10 +61,30 @@ const pendingCount = assignments.filter((a) => a.status === 'pending').length
 const overdueCount = assignments.filter((a) => a.status === 'overdue').length
 
 const quickActions = [
-  { label: 'Submit assignment', icon: ClipboardCheck, href: '/assignments', tint: 'from-blue-500/15 text-blue-600 dark:text-blue-400' },
-  { label: 'Mark attendance', icon: CalendarCheck, href: '/attendance', tint: 'from-emerald-500/15 text-emerald-600 dark:text-emerald-400' },
-  { label: 'Upload notes', icon: FileText, href: '/notes', tint: 'from-violet-500/15 text-violet-600 dark:text-violet-400' },
-  { label: 'Raise complaint', icon: MessageSquareWarning, href: '/complaints', tint: 'from-amber-500/15 text-amber-600 dark:text-amber-400' },
+  {
+    label: 'Submit assignment',
+    icon: ClipboardCheck,
+    href: '/assignments',
+    tint: 'from-blue-500/15 text-blue-600 dark:text-blue-400',
+  },
+  {
+    label: 'Mark attendance',
+    icon: CalendarCheck,
+    href: '/attendance',
+    tint: 'from-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+  },
+  {
+    label: 'Upload notes',
+    icon: FileText,
+    href: '/notes',
+    tint: 'from-violet-500/15 text-violet-600 dark:text-violet-400',
+  },
+  {
+    label: 'Raise complaint',
+    icon: MessageSquareWarning,
+    href: '/complaints',
+    tint: 'from-amber-500/15 text-amber-600 dark:text-amber-400',
+  },
 ]
 
 export default function DashboardPage() {
@@ -192,8 +212,12 @@ export default function DashboardPage() {
           <GlassCard className="p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Performance overview</p>
-                <h2 className="mt-1 text-lg font-semibold tracking-tight">Attendance vs Assessment score</h2>
+                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                  Performance overview
+                </p>
+                <h2 className="mt-1 text-lg font-semibold tracking-tight">
+                  Attendance vs Assessment score
+                </h2>
               </div>
               <div className="bg-muted/60 flex items-center gap-1 rounded-lg p-0.5 text-xs">
                 {['8 weeks', 'Semester', 'Year'].map((label, i) => (
@@ -201,7 +225,9 @@ export default function DashboardPage() {
                     key={label}
                     className={cn(
                       'rounded-md px-2.5 py-1 font-medium transition-colors',
-                      i === 0 ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
+                      i === 0
+                        ? 'bg-background text-foreground shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
                     {label}
@@ -222,7 +248,9 @@ export default function DashboardPage() {
           transition={{ duration: 0.4, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
         >
           <GlassCard className="h-full p-5">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Quick actions</p>
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              Quick actions
+            </p>
             <h2 className="mt-1 text-lg font-semibold tracking-tight">Jump into work</h2>
             <div className="mt-4 grid grid-cols-2 gap-2.5">
               {quickActions.map((q) => (
@@ -231,23 +259,32 @@ export default function DashboardPage() {
                   href={q.href}
                   className="group hover:border-primary/30 hover:bg-primary/5 border-border/60 relative flex flex-col gap-2 overflow-hidden rounded-xl border p-3 transition-all"
                 >
-                  <span className={cn('flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br ring-1 ring-black/[0.04] dark:ring-white/[0.06]', q.tint)}>
+                  <span
+                    className={cn(
+                      'flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br ring-1 ring-black/[0.04] dark:ring-white/[0.06]',
+                      q.tint,
+                    )}
+                  >
                     <q.icon className="h-4 w-4" />
                   </span>
-                  <span className="text-sm font-medium leading-tight">{q.label}</span>
+                  <span className="text-sm leading-tight font-medium">{q.label}</span>
                   <ArrowRight className="text-muted-foreground absolute top-3 right-3 h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               ))}
             </div>
             <Separator className="my-4" />
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Today’s tasks</p>
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              Today’s tasks
+            </p>
             <ul className="mt-2 space-y-2">
               {tasks.slice(0, 4).map((t) => (
                 <li key={t.id} className="flex items-start gap-2 text-sm">
                   <button
                     type="button"
                     onClick={() => toggleTask(t.id)}
-                    aria-label={t.done ? `Mark "${t.title}" as not done` : `Mark "${t.title}" as done`}
+                    aria-label={
+                      t.done ? `Mark "${t.title}" as not done` : `Mark "${t.title}" as done`
+                    }
                     className={cn(
                       'hover:border-primary mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition-colors',
                       t.done ? 'bg-primary border-primary' : 'border-muted-foreground/40',
@@ -255,7 +292,14 @@ export default function DashboardPage() {
                   >
                     {t.done ? (
                       <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-white">
-                        <path d="M2 6.5l2.5 2.5L10 3" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                        <path
+                          d="M2 6.5l2.5 2.5L10 3"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          fill="none"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
                       </svg>
                     ) : null}
                   </button>
@@ -267,8 +311,10 @@ export default function DashboardPage() {
                     className={cn(
                       'rounded-full px-1.5 py-0.5 text-[10px] font-semibold capitalize',
                       t.priority === 'high' && 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-                      t.priority === 'medium' && 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-                      t.priority === 'low' && 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                      t.priority === 'medium' &&
+                        'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+                      t.priority === 'low' &&
+                        'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
                     )}
                   >
                     {t.priority}
@@ -291,8 +337,12 @@ export default function DashboardPage() {
           <GlassCard className="p-5 sm:p-6">
             <div className="flex items-end justify-between">
               <div>
-                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Subject-wise attendance</p>
-                <h2 className="mt-1 text-lg font-semibold tracking-tight">Where you stand this semester</h2>
+                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                  Subject-wise attendance
+                </p>
+                <h2 className="mt-1 text-lg font-semibold tracking-tight">
+                  Where you stand this semester
+                </h2>
               </div>
               <Link href="/attendance" className="text-primary text-xs font-medium hover:underline">
                 View detail
@@ -307,14 +357,22 @@ export default function DashboardPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-3">
                         <p className="truncate text-sm font-medium">{s.name}</p>
-                        <span className={cn('text-xs font-semibold tabular-nums', danger ? 'text-rose-500' : 'text-emerald-500')}>
+                        <span
+                          className={cn(
+                            'text-xs font-semibold tabular-nums',
+                            danger ? 'text-rose-500' : 'text-emerald-500',
+                          )}
+                        >
                           {p}%
                         </span>
                       </div>
                       <p className="text-muted-foreground mt-0.5 text-xs">
                         {s.code} · {s.attended}/{s.total} classes · {s.faculty}
                       </p>
-                      <Progress value={p} className={cn('mt-2 h-1.5', danger && '[&>div]:bg-rose-500')} />
+                      <Progress
+                        value={p}
+                        className={cn('mt-2 h-1.5', danger && '[&>div]:bg-rose-500')}
+                      />
                     </div>
                   </li>
                 )
@@ -330,21 +388,27 @@ export default function DashboardPage() {
           transition={{ duration: 0.4, delay: 0.35 }}
         >
           <GlassCard className="p-5">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Upcoming</p>
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              Upcoming
+            </p>
             <h2 className="mt-1 text-lg font-semibold tracking-tight">Assignments & exams</h2>
 
             <div className="mt-4 space-y-2">
               {upcoming.map((a) => {
                 const due = new Date(a.dueDate)
                 return (
-                  <div key={a.id} className="border-border/60 hover:border-primary/30 flex items-start gap-3 rounded-xl border p-3 transition-colors">
+                  <div
+                    key={a.id}
+                    className="border-border/60 hover:border-primary/30 flex items-start gap-3 rounded-xl border p-3 transition-colors"
+                  >
                     <span className="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold">
                       {due.toLocaleDateString('en-US', { day: '2-digit' })}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-1 text-sm font-medium">{a.title}</p>
                       <p className="text-muted-foreground text-xs">
-                        {a.subject} · due {due.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
+                        {a.subject} · due{' '}
+                        {due.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
                       </p>
                     </div>
                     <Badge variant="secondary" className="rounded-full text-[10px]">
@@ -357,16 +421,24 @@ export default function DashboardPage() {
 
             <Separator className="my-4" />
 
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Exam schedule</p>
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              Exam schedule
+            </p>
             <ul className="mt-2 space-y-2.5 text-sm">
               {exams.slice(0, 3).map((e) => (
                 <li key={e.subject} className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="truncate font-medium">{e.subject}</p>
-                    <p className="text-muted-foreground text-xs">{e.hall} · {e.duration}</p>
+                    <p className="text-muted-foreground text-xs">
+                      {e.hall} · {e.duration}
+                    </p>
                   </div>
                   <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                    {new Date(e.date).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} · {e.time}
+                    {new Date(e.date).toLocaleDateString('en-US', {
+                      day: 'numeric',
+                      month: 'short',
+                    })}{' '}
+                    · {e.time}
                   </span>
                 </li>
               ))}
@@ -384,10 +456,15 @@ export default function DashboardPage() {
         <GlassCard className="p-5 sm:p-6">
           <div className="flex items-end justify-between">
             <div>
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">Recent announcements</p>
+              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                Recent announcements
+              </p>
               <h2 className="mt-1 text-lg font-semibold tracking-tight">From your college</h2>
             </div>
-            <Link href="/notifications" className="text-primary text-xs font-medium hover:underline">
+            <Link
+              href="/notifications"
+              className="text-primary text-xs font-medium hover:underline"
+            >
               See all
             </Link>
           </div>
@@ -402,20 +479,27 @@ export default function DashboardPage() {
                     variant="secondary"
                     className={cn(
                       'rounded-full text-[10px] capitalize',
-                      a.category === 'event' && 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
-                      a.category === 'academic' && 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-                      a.category === 'placement' && 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-                      a.category === 'admin' && 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+                      a.category === 'event' &&
+                        'bg-violet-500/15 text-violet-600 dark:text-violet-400',
+                      a.category === 'academic' &&
+                        'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+                      a.category === 'placement' &&
+                        'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                      a.category === 'admin' &&
+                        'bg-amber-500/15 text-amber-600 dark:text-amber-400',
                     )}
                   >
                     {a.category}
                   </Badge>
                   {a.pinned ? <Pin className="text-primary h-3.5 w-3.5" /> : null}
                 </div>
-                <h3 className="text-sm font-semibold leading-snug">{a.title}</h3>
+                <h3 className="text-sm leading-snug font-semibold">{a.title}</h3>
                 <p className="text-muted-foreground line-clamp-2 text-xs">{a.body}</p>
                 <p className="text-muted-foreground/70 mt-auto text-[11px]">
-                  {new Date(a.postedAt).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
+                  {new Date(a.postedAt).toLocaleDateString('en-US', {
+                    day: 'numeric',
+                    month: 'short',
+                  })}
                 </p>
               </div>
             ))}

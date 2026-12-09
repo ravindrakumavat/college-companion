@@ -33,12 +33,12 @@ export function Topbar() {
             <Menu className="h-5 w-5" />
           </Button>
 
-          <div className="relative hidden flex-1 max-w-xl md:block">
+          <div className="relative hidden max-w-xl flex-1 md:block">
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
             <input
               type="search"
               placeholder="Search subjects, assignments, complaints…"
-              className="bg-muted/40 focus:border-primary/40 focus:ring-primary/20 h-10 w-full rounded-xl border border-transparent pr-3 pl-9 text-sm outline-none transition-colors focus:bg-transparent focus:ring-2"
+              className="bg-muted/40 focus:border-primary/40 focus:ring-primary/20 h-10 w-full rounded-xl border border-transparent pr-3 pl-9 text-sm transition-colors outline-none focus:bg-transparent focus:ring-2"
             />
             <kbd className="border-border bg-background text-muted-foreground absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">
               ⌘K
@@ -92,10 +92,10 @@ export function Topbar() {
             className="absolute inset-0 bg-black/50 backdrop-blur-sm"
             onClick={() => setOpen(false)}
           />
-          <div className="absolute inset-y-0 left-0 flex w-72 flex-col bg-sidebar shadow-2xl">
+          <div className="bg-sidebar absolute inset-y-0 left-0 flex w-72 flex-col shadow-2xl">
             <button
               onClick={() => setOpen(false)}
-              className="absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted"
+              className="hover:bg-muted absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-md"
               aria-label="Close menu"
             >
               <X className="h-4 w-4" />

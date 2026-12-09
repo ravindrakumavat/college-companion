@@ -62,7 +62,14 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
                 {active ? (
                   <span className="bg-primary absolute top-1/2 -left-3 h-5 w-1 -translate-y-1/2 rounded-r-full" />
                 ) : null}
-                <Icon className={cn('h-4 w-4 shrink-0', active ? 'text-primary' : 'text-muted-foreground group-hover/nav:text-foreground')} />
+                <Icon
+                  className={cn(
+                    'h-4 w-4 shrink-0',
+                    active
+                      ? 'text-primary'
+                      : 'text-muted-foreground group-hover/nav:text-foreground',
+                  )}
+                />
                 <span className="flex-1 truncate">{item.title}</span>
                 {item.badge ? (
                   <span
@@ -100,7 +107,9 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
                     : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                 )}
               >
-                <Icon className={cn('h-4 w-4', active ? 'text-primary' : 'text-muted-foreground')} />
+                <Icon
+                  className={cn('h-4 w-4', active ? 'text-primary' : 'text-muted-foreground')}
+                />
                 <span>{item.title}</span>
               </Link>
             )
@@ -123,7 +132,9 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
             </div>
           </div>
           <div className="text-muted-foreground mt-3 flex items-center justify-between text-[11px]">
-            <span>Sem {student.semester} · GPA {student.gpa}</span>
+            <span>
+              Sem {student.semester} · GPA {student.gpa}
+            </span>
             <span className="text-primary font-semibold">Rank #{student.rank}</span>
           </div>
         </div>

@@ -21,10 +21,14 @@ export function PerformanceChart() {
     pad.top + (1 - (v - 60) / (100 - 60)) * (height - pad.top - pad.bottom)
 
   const buildPath = (key: 'attendance' | 'score') =>
-    data.map((d, i) => `${i === 0 ? 'M' : 'L'}${xs[i].toFixed(1)},${yScale(d[key]).toFixed(1)}`).join(' ')
+    data
+      .map((d, i) => `${i === 0 ? 'M' : 'L'}${xs[i].toFixed(1)},${yScale(d[key]).toFixed(1)}`)
+      .join(' ')
 
   const buildArea = (key: 'attendance' | 'score') => {
-    const top = data.map((d, i) => `${i === 0 ? 'M' : 'L'}${xs[i].toFixed(1)},${yScale(d[key]).toFixed(1)}`).join(' ')
+    const top = data
+      .map((d, i) => `${i === 0 ? 'M' : 'L'}${xs[i].toFixed(1)},${yScale(d[key]).toFixed(1)}`)
+      .join(' ')
     return `${top} L${xs[xs.length - 1].toFixed(1)},${(height - pad.bottom).toFixed(1)} L${xs[0].toFixed(1)},${(height - pad.bottom).toFixed(1)} Z`
   }
 
@@ -90,8 +94,23 @@ export function PerformanceChart() {
         <path d={buildArea('score')} fill="url(#scoreGrad)" />
 
         {/* lines */}
-        <path d={buildPath('attendance')} className="stroke-blue-500" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-        <path d={buildPath('score')} className="stroke-cyan-500" strokeWidth={2.2} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="0" />
+        <path
+          d={buildPath('attendance')}
+          className="stroke-blue-500"
+          strokeWidth={2.2}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d={buildPath('score')}
+          className="stroke-cyan-500"
+          strokeWidth={2.2}
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeDasharray="0"
+        />
 
         {/* points */}
         {data.map((d, i) => (

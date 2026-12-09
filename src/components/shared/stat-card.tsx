@@ -50,15 +50,14 @@ export function StatCard({
         />
         <div className="relative flex items-start justify-between gap-3">
           <div className="space-y-1.5">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{label}</p>
+            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+              {label}
+            </p>
             <p className="text-2xl font-semibold tracking-tight sm:text-3xl">{value}</p>
             {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
           </div>
           <div
-            className={cn(
-              'rounded-xl p-2.5 ring-1',
-              'bg-primary/10 text-primary ring-primary/15',
-            )}
+            className={cn('rounded-xl p-2.5 ring-1', 'bg-primary/10 text-primary ring-primary/15')}
           >
             <Icon className="h-5 w-5" />
           </div>
@@ -73,7 +72,11 @@ export function StatCard({
                   : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
               )}
             >
-              {trend.positive ? <ArrowUpRight className="h-3 w-3" /> : <ArrowDownRight className="h-3 w-3" />}
+              {trend.positive ? (
+                <ArrowUpRight className="h-3 w-3" />
+              ) : (
+                <ArrowDownRight className="h-3 w-3" />
+              )}
               {trend.value}
             </span>
             <span className="text-muted-foreground">vs last fortnight</span>

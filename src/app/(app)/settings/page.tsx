@@ -52,7 +52,9 @@ function Row({
         </span>
         <div>
           <p className="text-sm font-semibold">{title}</p>
-          <p className="text-muted-foreground mt-0.5 max-w-md text-xs leading-relaxed">{description}</p>
+          <p className="text-muted-foreground mt-0.5 max-w-md text-xs leading-relaxed">
+            {description}
+          </p>
         </div>
       </div>
       <div className="shrink-0">{children}</div>
@@ -145,7 +147,9 @@ export default function SettingsPage() {
             >
               <Switch
                 defaultChecked={false}
-                onCheckedChange={(v) => toast.success(v ? 'Reduced motion enabled' : 'Reduced motion disabled')}
+                onCheckedChange={(v) =>
+                  toast.success(v ? 'Reduced motion enabled' : 'Reduced motion disabled')
+                }
               />
             </Row>
 
@@ -156,7 +160,9 @@ export default function SettingsPage() {
             >
               <Switch
                 defaultChecked
-                onCheckedChange={(v) => toast.success(v ? 'Push notifications on' : 'Push notifications off')}
+                onCheckedChange={(v) =>
+                  toast.success(v ? 'Push notifications on' : 'Push notifications off')
+                }
               />
             </Row>
 
@@ -168,7 +174,11 @@ export default function SettingsPage() {
               <Switch
                 defaultChecked={false}
                 onCheckedChange={(v) =>
-                  toast.success(v ? 'You will receive a daily summary at 8 AM' : 'Daily summary email cancelled')
+                  toast.success(
+                    v
+                      ? 'You will receive a daily summary at 8 AM'
+                      : 'Daily summary email cancelled',
+                  )
                 }
               />
             </Row>
@@ -230,11 +240,13 @@ export default function SettingsPage() {
 
           <div className="mt-4">
             <GlassCard className="border-rose-400/30 bg-rose-500/[0.04] p-5">
-              <p className="text-rose-600 dark:text-rose-400 text-xs font-semibold tracking-wide uppercase">Danger zone</p>
+              <p className="text-xs font-semibold tracking-wide text-rose-600 uppercase dark:text-rose-400">
+                Danger zone
+              </p>
               <h3 className="mt-1 text-base font-semibold">Delete account</h3>
               <p className="text-muted-foreground mt-1 max-w-xl text-sm">
-                Permanently remove your Companion account and any data your college has not officially recorded
-                elsewhere. This action cannot be undone.
+                Permanently remove your Companion account and any data your college has not
+                officially recorded elsewhere. This action cannot be undone.
               </p>
               <Separator className="my-4" />
               <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
@@ -260,9 +272,7 @@ export default function SettingsPage() {
                 <span
                   key={i}
                   className={
-                    (i * 7 + i * i) % 3 === 0
-                      ? 'bg-foreground rounded-[1px]'
-                      : 'bg-transparent'
+                    (i * 7 + i * i) % 3 === 0 ? 'bg-foreground rounded-[1px]' : 'bg-transparent'
                   }
                 />
               ))}
@@ -274,7 +284,7 @@ export default function SettingsPage() {
                 inputMode="numeric"
                 maxLength={6}
                 placeholder="123456"
-                className="mt-1.5 text-center tracking-[0.5em] font-mono"
+                className="mt-1.5 text-center font-mono tracking-[0.5em]"
               />
             </div>
           </div>

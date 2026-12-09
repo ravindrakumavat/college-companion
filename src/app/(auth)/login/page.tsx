@@ -35,8 +35,12 @@ export default function LoginPage() {
         <div className="from-primary/15 absolute -top-24 -right-24 h-48 w-48 rounded-full bg-gradient-to-br to-transparent blur-3xl" />
         <div className="relative">
           <div className="space-y-1.5">
-            <p className="text-primary text-xs font-semibold tracking-widest uppercase">Welcome back</p>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Sign in to your campus</h1>
+            <p className="text-primary text-xs font-semibold tracking-widest uppercase">
+              Welcome back
+            </p>
+            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+              Sign in to your campus
+            </h1>
             <p className="text-muted-foreground text-sm">
               Use your college email or your Companion account.
             </p>
@@ -93,7 +97,14 @@ export default function LoginPage() {
               </div>
               <div className="relative">
                 <Lock className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                <Input id="password" type="password" required autoComplete="current-password" className="pl-9" defaultValue="demo-password" />
+                <Input
+                  id="password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  className="pl-9"
+                  defaultValue="demo-password"
+                />
               </div>
             </div>
 

@@ -21,7 +21,7 @@ export function GlassCard({
   return (
     <Component
       className={cn(
-        'border-border/60 bg-card/80 ring-1 ring-black/[0.02] backdrop-blur-xl supports-[backdrop-filter]:bg-card/70',
+        'border-border/60 bg-card/80 supports-[backdrop-filter]:bg-card/70 ring-1 ring-black/[0.02] backdrop-blur-xl',
         'dark:bg-card/40 dark:ring-white/[0.04]',
         'rounded-2xl border shadow-sm',
         interactive &&

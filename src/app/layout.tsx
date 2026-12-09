@@ -21,6 +21,21 @@ export const metadata: Metadata = {
   title: 'College Companion — Your campus, beautifully organised',
   description:
     'A modern student companion: attendance, assignments, notes, complaints, timetable and more — built for students.',
+  // No metadataBase: no production domain is confirmed yet (see src/lib/site.ts).
+  openGraph: {
+    type: 'website',
+    siteName: 'College Companion',
+    title: 'College Companion — Your campus, beautifully organised',
+    description:
+      'Attendance, assignments, notes, complaints, timetable and more — every part of student life in one calm, modern workspace.',
+    locale: 'en_IN',
+  },
+  twitter: {
+    card: 'summary',
+    title: 'College Companion — Your campus, beautifully organised',
+    description:
+      'Attendance, assignments, notes, complaints, timetable and more — every part of student life in one calm, modern workspace.',
+  },
 }
 
 export default function RootLayout({
