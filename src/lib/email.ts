@@ -1,0 +1,110 @@
+import 'server-only'
+
+import { Resend } from 'resend'
+
+// Transactional email for auth flows (Phase 1): verification, password
+// reset, invites. Free tier of Resend.
+//
+// When RESEND_API_KEY is unset we do NOT pretend the email was sent:
+// - in development, the message (including the link) is logged so the
+//   flow can be tested without an account;
+// - in production, sending throws, so a missing key fails loudly instead
+//   of silently dropping a verification email.
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
+
+const FROM = process.env.RESEND_FROM_EMAIL ?? 'College Companion <onboarding@resend.dev>'
+
+export async function sendAuthEmail({
+  to,
+  subject,
+  html,
+  text,
+}: {
+  to: string
+  subject: string
+  html: string
+  text: string
+}): Promise<void> {
+  if (!resend) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('RESEND_API_KEY is not set — cannot send auth email in production.')
+    }
+    console.log(`[auth-email:dev-only] to=${to} subject=${subject}\n${text}`)
+    return
+  }
+  const { error } = await resend.emails.send({
+    from: FROM,
+    to,
+    subject,
+    html,
+    text,
+  })
+  if (error) {
+    throw new Error(`Resend failed to send email: ${error.message}`)
+  }
+}
+
+const layout = (title: string, body: string) => `<!doctype html>
+<html><body style="font-family:system-ui,sans-serif;color:#111827;max-width:560px;margin:0 auto;padding:24px">
+<h1 style="font-size:20px">${title}</h1>
+${body}
+<p style="color:#6b7280;font-size:13px">College Companion — if you did not ask for this, ignore this email.</p>
+</body></html>`
+
+type AuthEmailInput = {
+  name: string
+  url: string
+  isInvite: boolean
+}
+
+// ONE builder for both auth emails. The kind picks the copy, the invite
+// flag picks the activation variant — the subject, title, intro, link
+// label and expiry text all derive from those two inputs.
+function authEmail({
+  kind,
+  name,
+  url,
+  isInvite,
+}: AuthEmailInput & { kind: 'verification' | 'reset' }) {
+  const title =
+    kind === 'verification'
+      ? isInvite
+        ? `You've been invited, ${name}`
+        : `Welcome, ${name}`
+      : isInvite
+        ? `You've been invited, ${name}`
+        : `Reset your password, ${name}`
+  const intro =
+    kind === 'verification'
+      ? isInvite
+        ? 'Your college admin created a College Companion account for you. Verify your email to activate it — you will set your password right after:'
+        : 'Please verify your college email to finish setting up your account:'
+      : isInvite
+        ? 'Your college admin created a College Companion account for you. Set your password to activate it:'
+        : 'You asked to reset your College Companion password. Use the link below to choose a new one:'
+  const linkLabel = kind === 'verification' ? 'Verify my email' : 'Set my password'
+  const expiry = kind === 'verification' ? '24 hours' : '1 hour'
+  const subject = isInvite
+    ? 'Activate your College Companion account'
+    : kind === 'verification'
+      ? 'Verify your College Companion email'
+      : 'Reset your College Companion password'
+  return {
+    subject,
+    html: layout(
+      title,
+      `<p>${intro}</p>
+<p><a href="${url}">${linkLabel}</a></p>
+<p style="color:#6b7280;font-size:13px">This link expires in ${expiry}. If the button does not work, paste this address into your browser:<br>${url}</p>`,
+    ),
+    text: `${title}\n\n${intro}\n${url}\n\nThis link expires in ${expiry}.`,
+  }
+}
+
+export function verificationEmail(input: AuthEmailInput) {
+  return authEmail({ kind: 'verification', ...input })
+}
+
+export function resetPasswordEmail(input: AuthEmailInput) {
+  return authEmail({ kind: 'reset', ...input })
+}

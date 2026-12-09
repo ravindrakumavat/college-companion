@@ -729,6 +729,33 @@ async function seedStructure(collegeId: string) {
   return { departmentId: department.id, batchId: batch.id, sectionId: section.id, termId: term.id }
 }
 
+// Better Auth's email+password stores the password hash on the Account row
+// (providerId 'credential'), not on User.passwordHash. The seed uses the SAME
+// bcrypt hash as User.passwordHash, because better-auth is configured with
+// bcrypt hash/verify (see src/lib/auth.ts) — so the documented demo password
+// signs in through better-auth. There is no unique key on
+// (providerId, userId), so look up first, then create or update.
+async function upsertCredentialAccount(userId: string, passwordHash: string) {
+  const existing = await prisma.account.findFirst({
+    where: { providerId: 'credential', userId },
+  })
+  if (existing) {
+    await prisma.account.update({
+      where: { id: existing.id },
+      data: { password: passwordHash },
+    })
+  } else {
+    await prisma.account.create({
+      data: {
+        accountId: userId,
+        providerId: 'credential',
+        userId,
+        password: passwordHash,
+      },
+    })
+  }
+}
+
 async function seedUsers(ctx: SeedCtx, passwordHash: string) {
   const facultyByName = new Map<string, string>()
   for (const f of FACULTY) {
@@ -741,10 +768,11 @@ async function seedUsers(ctx: SeedCtx, passwordHash: string) {
         passwordHash,
         name: f.name,
         departmentId: ctx.departmentId,
-        emailVerified: new Date('2026-01-05'),
+        emailVerified: true,
       },
     })
     facultyByName.set(f.name, user.id)
+    await upsertCredentialAccount(user.id, passwordHash)
     await prisma.userRole.upsert({
       where: {
         userId_role_collegeId: { userId: user.id, role: Role.FACULTY, collegeId: ctx.collegeId },
@@ -768,10 +796,11 @@ async function seedUsers(ctx: SeedCtx, passwordHash: string) {
         phone: 'phone' in s ? s.phone : undefined,
         address: 'address' in s ? s.address : undefined,
         departmentId: ctx.departmentId,
-        emailVerified: new Date('2026-01-05'),
+        emailVerified: true,
       },
     })
     studentByEmail.set(s.email, user.id)
+    await upsertCredentialAccount(user.id, passwordHash)
     await prisma.userRole.upsert({
       where: {
         userId_role_collegeId: { userId: user.id, role: Role.STUDENT, collegeId: ctx.collegeId },
@@ -789,9 +818,10 @@ async function seedUsers(ctx: SeedCtx, passwordHash: string) {
       email: 'admin@vesit.edu.in',
       passwordHash,
       name: 'VESIT Admin',
-      emailVerified: new Date('2026-01-05'),
+      emailVerified: true,
     },
   })
+  await upsertCredentialAccount(admin.id, passwordHash)
   await prisma.userRole.upsert({
     where: {
       userId_role_collegeId: {
@@ -815,10 +845,11 @@ async function seedUsers(ctx: SeedCtx, passwordHash: string) {
         email: 'platform@collegecompanion.app',
         passwordHash,
         name: 'Platform Admin',
-        emailVerified: new Date('2026-01-05'),
+        emailVerified: true,
       },
     })
   }
+  await upsertCredentialAccount(superAdmin.id, passwordHash)
   const superRole = await prisma.userRole.findFirst({
     where: { userId: superAdmin.id, role: Role.SUPER_ADMIN, collegeId: null },
   })

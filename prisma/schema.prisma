@@ -240,14 +240,32 @@ model User {
   departmentId  String?
   department    Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   address       String?
-  emailVerified DateTime?
+  // Boolean (not DateTime): the Better Auth Prisma adapter requires
+  // `emailVerified` to be a boolean. The Phase 0 DateTime was migrated to
+  // boolean in migration `phase1_auth` (true = verified; the verified-at
+  // timestamp was never used by any feature).
+  emailVerified Boolean     @default(false)
   isActive      Boolean     @default(true)
   deletedAt     DateTime?
+  // Login lockout (Phase 1, DB-backed — no in-memory rate limiting).
+  failedLoginAttempts Int      @default(0)
+  lockedUntil         DateTime?
+  // Set by the better-auth `twoFactor` plugin when TOTP is enabled.
+  twoFactorEnabled Boolean @default(false)
+  // True while an admin-invited account has not set its first password.
+  // The activation page only works while this is set (see
+  // src/lib/actions/auth.ts `setInitialPassword`).
+  mustSetPassword Boolean @default(false)
+  // Per-user notification preferences (persisted settings, Phase 1).
+  // Untyped Json for now; the shape is validated with Zod at the app layer.
+  notificationPrefs Json @default("{}")
   createdAt     DateTime    @default(now())
   updatedAt     DateTime    @updatedAt
 
   roles              UserRole[]
   sessions           Session[]
+  accounts           Account[]
+  twoFactor          TwoFactor?
   enrolments         Enrolment[]         @relation("EnrolledStudent")
   facultyAssignments FacultyAssignment[] @relation("AssignedFaculty")
   markedSessions     AttendanceSession[] @relation("MarkedBy")
@@ -297,7 +315,10 @@ model Session {
   college    College? @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // Hashed session token; raw tokens are never stored.
+  // NOTE: `token` holds better-auth's session token unhashed — the
+  // adapter requires it. See DECISIONS.md ("Known risks"). `revokedAt`
+  // is retained for audit use; revocation deletes the row via
+  // better-auth's revoke APIs.
   token      String   @unique
   expiresAt  DateTime
   ipAddress  String?
@@ -309,6 +330,64 @@ model Session {
   @@index([collegeId])
   @@index([userId])
   @@map("sessions")
+}
+
+// Better Auth account rows (Phase 1). One per login method per user; the
+// email+password method stores the bcrypt hash in `password` with
+// providerId 'credential'. The seed creates one for every seeded user so
+// demo logins work (see prisma/seed.ts `upsertCredentialAccount`).
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([providerId, userId])
+  @@map("accounts")
+}
+
+// Better Auth verification tokens (Phase 1): email verification and
+// password-reset tokens. Rows are short-lived and single-use.
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verifications")
+}
+
+// Better Auth TOTP two-factor record (Phase 1, `twoFactor` plugin).
+// One row per user; `secret` is the TOTP secret, `backupCodes` is the
+// JSON-encoded list of one-time backup codes.
+model TwoFactor {
+  id                      String    @id @default(cuid())
+  secret                  String
+  backupCodes             String
+  userId                  String    @unique
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("two_factors")
 }
 
 // ---------------------------------------------------------------------------
@@ -822,8 +901,10 @@ model Notification {
 
 model AuditLog {
   id            String   @id @default(cuid())
-  collegeId     String
-  college       College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  // Nullable: platform super-admins belong to no college, and their
+  // actions are still audit rows — never silently dropped (Phase 1 fix).
+  collegeId     String?
+  college       College? @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   actorId       String?
   actor         User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
   action        String // e.g. ATTENDANCE_EDITED, GRADE_RELEASED, ROLE_GRANTED

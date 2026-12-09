@@ -2,26 +2,108 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { ArrowRight, Lock, Mail } from 'lucide-react'
+import { ArrowRight, Lock, Mail, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { authClient } from '@/lib/auth-client'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
+function errorMessage(error: { status?: number; code?: string; message?: string }): string {
+  if (error.status === 423 || error.code === 'ACCOUNT_LOCKED') {
+    return 'Account locked after too many failed attempts. Try again in about 15 minutes.'
+  }
+  if (error.code === 'MULTIPLE_ACCOUNTS') {
+    return 'This email exists at more than one college. Contact your college admin to sign in.'
+  }
+  if (error.code === 'ACCOUNT_DEACTIVATED') {
+    return 'This account has been deactivated. Contact your college admin.'
+  }
+  if (error.code === 'EMAIL_NOT_VERIFIED') {
+    return 'Email not verified yet — check your inbox for the verification link.'
+  }
+  if (error.status === 401) {
+    return 'Invalid email or password.'
+  }
+  return error.message ?? 'Something went wrong. Try again.'
+}
+
 export default function LoginPage() {
   const router = useRouter()
+  const searchParams = useSearchParams()
+  const [email, setEmail] = React.useState('aarav.mehta@vesit.edu.in')
+  const [password, setPassword] = React.useState('')
   const [loading, setLoading] = React.useState(false)
+  const [needsVerification, setNeedsVerification] = React.useState(false)
+  const [totpStep, setTotpStep] = React.useState(false)
+  const [code, setCode] = React.useState('')
+  const [useBackupCode, setUseBackupCode] = React.useState(false)
 
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  React.useEffect(() => {
+    if (searchParams.get('verified') === '1') {
+      toast.success('Email verified — you can sign in now.')
+    }
+    if (searchParams.get('reset') === '1') {
+      toast.success('Password updated — sign in with your new password.')
+    }
+  }, [searchParams])
+
+  const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true)
-    setTimeout(() => {
-      toast.success('Welcome back, Aarav!')
-      router.push('/dashboard')
-    }, 700)
+    setNeedsVerification(false)
+    const { data, error } = await authClient.signIn.email({
+      email,
+      password,
+      callbackURL: searchParams.get('next') ?? '/dashboard',
+    })
+    setLoading(false)
+    if (error) {
+      if (error.code === 'EMAIL_NOT_VERIFIED') setNeedsVerification(true)
+      toast.error(errorMessage(error))
+      return
+    }
+    // The server returns twoFactorRedirect when the account has 2FA on;
+    // the client SDK's sign-in type does not declare the field, so read it
+    // defensively (verified in the two-factor plugin source).
+    if ((data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+      setTotpStep(true)
+      return
+    }
+    toast.success('Welcome back!')
+    router.push(searchParams.get('next') ?? '/dashboard')
+    router.refresh()
+  }
+
+  const onTotp = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setLoading(true)
+    const result = useBackupCode
+      ? await authClient.twoFactor.verifyBackupCode({ code })
+      : await authClient.twoFactor.verifyTotp({ code })
+    setLoading(false)
+    if (result.error) {
+      toast.error('That code did not work. Try again.')
+      return
+    }
+    toast.success('Welcome back!')
+    router.push(searchParams.get('next') ?? '/dashboard')
+    router.refresh()
+  }
+
+  const resendVerification = async () => {
+    const { error } = await authClient.sendVerificationEmail({
+      email,
+      callbackURL: '/login?verified=1',
+    })
+    if (error) {
+      toast.error('Could not send the verification email. Try again later.')
+      return
+    }
+    toast.success('Verification email sent — check your inbox.')
   }
 
   return (
@@ -41,83 +123,107 @@ export default function LoginPage() {
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Sign in to your campus
             </h1>
-            <p className="text-muted-foreground text-sm">
-              Use your college email or your Companion account.
+            <p className="text-muted-foreground text-sm">Use your college email and password.</p>
+          </div>
+
+          {totpStep ? (
+            <form onSubmit={onTotp} className="mt-6 space-y-3.5">
+              <div className="grid gap-1.5">
+                <Label htmlFor="code">{useBackupCode ? 'Backup code' : 'Authenticator code'}</Label>
+                <div className="relative">
+                  <ShieldCheck className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                  <Input
+                    id="code"
+                    inputMode="numeric"
+                    required
+                    autoComplete="one-time-code"
+                    placeholder={useBackupCode ? 'XXXX-XXXX' : '123456'}
+                    className="pl-9 text-center font-mono tracking-[0.4em]"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                  />
+                </div>
+                <p className="text-muted-foreground text-xs">
+                  Enter the 6-digit code from your authenticator app
+                  {useBackupCode ? ' or a backup code.' : '.'}
+                </p>
+              </div>
+              <Button type="submit" className="mt-2 w-full gap-1.5" disabled={loading}>
+                {loading ? 'Verifying…' : 'Verify and sign in'}
+                {!loading ? <ArrowRight className="h-4 w-4" /> : null}
+              </Button>
+              <button
+                type="button"
+                className="text-primary mx-auto block text-xs hover:underline"
+                onClick={() => {
+                  setUseBackupCode((v) => !v)
+                  setCode('')
+                }}
+              >
+                {useBackupCode ? 'Use an authenticator code instead' : 'Use a backup code instead'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={onSubmit} className="mt-6 space-y-3.5">
+              <div className="grid gap-1.5">
+                <Label htmlFor="email">College email</Label>
+                <div className="relative">
+                  <Mail className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                  <Input
+                    id="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    className="pl-9"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="grid gap-1.5">
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="password">Password</Label>
+                  <Link href="/forgot-password" className="text-primary text-xs hover:underline">
+                    Forgot?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Lock className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
+                  <Input
+                    id="password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    className="pl-9"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <Button type="submit" className="mt-2 w-full gap-1.5" disabled={loading}>
+                {loading ? 'Signing in…' : 'Sign in'}
+                {!loading ? <ArrowRight className="h-4 w-4" /> : null}
+              </Button>
+            </form>
+          )}
+
+          {needsVerification ? (
+            <p className="text-muted-foreground mt-5 text-center text-sm">
+              Didn&apos;t get the email?{' '}
+              <button
+                onClick={resendVerification}
+                className="text-primary font-medium hover:underline"
+              >
+                Send it again
+              </button>
             </p>
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-2">
-            <Button variant="outline" type="button" className="w-full">
-              <svg viewBox="0 0 24 24" className="mr-1.5 h-4 w-4" aria-hidden>
-                <path
-                  fill="currentColor"
-                  d="M21.35 11.1H12v2.94h5.36c-.23 1.5-1.62 4.39-5.36 4.39-3.23 0-5.86-2.67-5.86-5.96s2.63-5.96 5.86-5.96c1.84 0 3.07.78 3.78 1.45l2.58-2.49C16.85 4.05 14.66 3 12 3 6.97 3 2.9 7.07 2.9 12.1S6.97 21.2 12 21.2c6.92 0 8.62-6.07 7.94-9.1Z"
-                />
-              </svg>
-              Google
-            </Button>
-            <Button variant="outline" type="button" className="w-full">
-              <svg viewBox="0 0 24 24" className="mr-1.5 h-4 w-4" aria-hidden>
-                <path
-                  fill="currentColor"
-                  d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03A9.5 9.5 0 0 1 12 6.8c.85.004 1.7.115 2.5.34 1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.86v2.76c0 .27.18.58.69.48A10 10 0 0 0 12 2z"
-                />
-              </svg>
-              GitHub
-            </Button>
-          </div>
-
-          <div className="text-muted-foreground my-5 flex items-center gap-3 text-[11px] tracking-wider uppercase">
-            <span className="bg-border/80 h-px flex-1" />
-            or with email
-            <span className="bg-border/80 h-px flex-1" />
-          </div>
-
-          <form onSubmit={onSubmit} className="space-y-3.5">
-            <div className="grid gap-1.5">
-              <Label htmlFor="email">Email</Label>
-              <div className="relative">
-                <Mail className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                <Input
-                  id="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  defaultValue="aarav.mehta@vesit.edu.in"
-                  className="pl-9"
-                />
-              </div>
-            </div>
-            <div className="grid gap-1.5">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-                <Link href="#" className="text-primary text-xs hover:underline">
-                  Forgot?
-                </Link>
-              </div>
-              <div className="relative">
-                <Lock className="text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-                <Input
-                  id="password"
-                  type="password"
-                  required
-                  autoComplete="current-password"
-                  className="pl-9"
-                  defaultValue="demo-password"
-                />
-              </div>
-            </div>
-
-            <Button type="submit" className="mt-2 w-full gap-1.5" disabled={loading}>
-              {loading ? 'Signing in…' : 'Sign in'}
-              {!loading ? <ArrowRight className="h-4 w-4" /> : null}
-            </Button>
-          </form>
+          ) : null}
 
           <p className="text-muted-foreground mt-5 text-center text-sm">
-            New to Companion?{' '}
+            New here? Accounts are created by your college admin —{' '}
             <Link href="/register" className="text-primary font-medium hover:underline">
-              Create an account
+              how it works
             </Link>
           </p>
         </div>
