@@ -30,13 +30,21 @@ import type { ParsedRow, RowError } from '@/lib/imports/report'
 
 const MAX_SHOWN_ERRORS = 50
 
+// Download a client-generated text file. The anchor must be in the
+// document when clicked (a detached anchor is ignored by some
+// browsers), and the object URL must NOT be revoked synchronously:
+// the download starts asynchronously, so an immediate revoke aborts
+// it before any bytes are written — the error-report download
+// produced no file at all until this was fixed (live check, T4).
 function downloadText(fileName: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url
   a.download = fileName
+  document.body.appendChild(a)
   a.click()
-  URL.revokeObjectURL(url)
+  a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 function errorReportName(fileName: string): string {
@@ -197,7 +205,9 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
             </Button>
             {preview?.ok && (preview.validRows ?? 0) > 0 && (
               <Button onClick={onCommit} disabled={committing} variant="outline">
-                {committing ? 'Importing…' : `Import ${preview.validRows} valid rows`}
+                {committing
+                  ? 'Importing…'
+                  : `Import ${preview.validRows} valid row${preview.validRows === 1 ? '' : 's'}`}
               </Button>
             )}
           </div>
@@ -248,9 +258,9 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
         <GlassCard className="max-w-2xl p-6">
           <h3 className="text-base font-semibold">Import finished</h3>
           <p className="text-muted-foreground mt-1 text-sm">
-            {result.successRows} rows imported
+            {result.successRows} row{result.successRows === 1 ? '' : 's'} imported
             {(result.errorRows ?? 0) > 0
-              ? ` · ${result.errorRows} rows had problems`
+              ? ` · ${result.errorRows} row${result.errorRows === 1 ? '' : 's'} had problems`
               : ' · no problems'}
             .
           </p>
