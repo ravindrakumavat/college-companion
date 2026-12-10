@@ -22,7 +22,7 @@ import { cn, initialsOf } from '@/lib/utils'
 import type { ProfileData } from '@/lib/student-data'
 import { updateProfile } from '@/lib/actions/student'
 import { PageHeader } from '@/components/shared/page-header'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Progress } from '@/components/ui/progress'
@@ -52,25 +52,25 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
       icon: Award,
       label: 'Current GPA',
       value: data.gpa !== null ? data.gpa.toFixed(2) : '—',
-      tint: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+      tint: 'tint-camel',
     },
     {
       icon: BookOpenCheck,
       label: 'Subjects',
       value: data.subjects.length,
-      tint: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+      tint: 'tint-stone',
     },
     {
       icon: Star,
       label: 'Class rank',
       value: data.rank !== null ? `#${data.rank}` : '—',
-      tint: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+      tint: 'tint-amber',
     },
     {
       icon: Clock,
       label: 'Attendance',
       value: `${data.overallAttendance.pct}%`,
-      tint: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+      tint: 'tint-ink',
     },
   ]
 
@@ -121,13 +121,11 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4 }}
       >
-        <GlassCard className="relative overflow-hidden">
-          <div className="from-primary/30 absolute inset-x-0 top-0 h-32 bg-gradient-to-br via-cyan-500/20 to-transparent" />
-          <div className="absolute -top-16 -right-16 h-48 w-48 rounded-full bg-blue-500/20 blur-3xl" />
-          <div className="absolute -top-12 -left-12 h-40 w-40 rounded-full bg-violet-500/15 blur-3xl" />
+        <Panel className="relative overflow-hidden">
+          <div className="bg-primary absolute inset-x-0 top-0 h-32" />
           <div className="relative flex flex-col gap-5 p-6 sm:flex-row sm:items-end">
             <div className="relative">
-              <Avatar className="h-24 w-24 border-4 border-white/80 shadow-lg dark:border-white/10">
+              <Avatar className="border-card h-24 w-24 border-4 shadow-lg">
                 <AvatarFallback className="bg-primary text-primary-foreground text-xl font-semibold">
                   {initials}
                 </AvatarFallback>
@@ -163,14 +161,14 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck
-                    className={cn('h-3.5 w-3.5', user.emailVerified && 'text-emerald-500')}
+                    className={cn('h-3.5 w-3.5', user.emailVerified && 'text-primary')}
                   />{' '}
                   {user.emailVerified ? 'Verified college account' : 'Email not verified'}
                 </span>
               </div>
             </div>
           </div>
-        </GlassCard>
+        </Panel>
       </motion.div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -181,7 +179,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.32, delay: i * 0.05 }}
           >
-            <GlassCard className="flex items-center gap-3 p-4">
+            <Panel className="flex items-center gap-3 p-4">
               <span className={cn('flex h-10 w-10 items-center justify-center rounded-xl', s.tint)}>
                 <s.icon className="h-5 w-5" />
               </span>
@@ -189,7 +187,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
                 <p className="text-muted-foreground text-xs">{s.label}</p>
                 <p className="text-xl font-semibold tracking-tight">{s.value}</p>
               </div>
-            </GlassCard>
+            </Panel>
           </motion.div>
         ))}
       </div>
@@ -202,7 +200,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
           transition={{ duration: 0.4, delay: 0.1 }}
           className="lg:col-span-2"
         >
-          <GlassCard className="p-5 sm:p-6">
+          <Panel className="p-5 sm:p-6">
             <form onSubmit={handleSave}>
               <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
                 Personal details
@@ -272,7 +270,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
                 </Button>
               </div>
             </form>
-          </GlassCard>
+          </Panel>
         </motion.div>
 
         {/* Performance summary */}
@@ -281,7 +279,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.15 }}
         >
-          <GlassCard className="p-5">
+          <Panel className="p-5">
             <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Academic snapshot
             </p>
@@ -296,7 +294,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
                       <span
                         className={cn(
                           'text-xs font-semibold tabular-nums',
-                          danger ? 'text-rose-500' : 'text-emerald-500',
+                          danger ? 'text-rose-600 dark:text-rose-400' : 'text-foreground',
                         )}
                       >
                         {s.pct}%
@@ -323,7 +321,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
               <MapPin className="h-3.5 w-3.5" />
               {user.address ? user.address.split(',')[0] : '—'}
             </div>
-          </GlassCard>
+          </Panel>
         </motion.div>
       </div>
     </div>

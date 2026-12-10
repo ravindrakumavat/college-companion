@@ -31,7 +31,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
         onClick={onNavigate}
         className="flex items-center gap-2.5 px-5 pt-5 pb-4"
       >
-        <span className="bg-primary text-primary-foreground flex h-9 w-9 items-center justify-center rounded-xl shadow-sm shadow-blue-500/20">
+        <span className="bg-primary text-primary-foreground flex h-9 w-9 items-center justify-center rounded-xl">
           <GraduationCap className="h-5 w-5" strokeWidth={2.4} />
         </span>
         <div className="leading-tight">
@@ -123,11 +123,10 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
         <Link
           href="/profile"
           onClick={onNavigate}
-          className="from-primary/10 via-primary/5 border-border/60 hover:border-primary/30 relative block overflow-hidden rounded-xl border bg-gradient-to-br to-transparent p-4 transition-colors"
+          className="hover:border-primary/40 block rounded-xl border p-4 transition-colors"
         >
-          <div className="absolute -top-8 -right-8 h-24 w-24 rounded-full bg-blue-500/15 blur-2xl" />
           <div className="relative flex items-center gap-3">
-            <Avatar className="h-10 w-10 ring-2 ring-white/40 dark:ring-white/10">
+            <Avatar className="ring-border h-10 w-10 ring-2">
               <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
                 {shell.initials}
               </AvatarFallback>

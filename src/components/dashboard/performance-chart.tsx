@@ -100,7 +100,7 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
         {/* line */}
         <path
           d={buildPath()}
-          className="stroke-blue-500"
+          className="stroke-primary"
           strokeWidth={2.2}
           fill="none"
           strokeLinecap="round"
@@ -114,14 +114,14 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
             cx={xs[i]}
             cy={yScale(d.attendance)}
             r="3.4"
-            className="fill-blue-500"
+            className="fill-primary"
           />
         ))}
       </svg>
 
       <div className="mt-2 flex items-center gap-4 text-xs">
         <span className="text-muted-foreground inline-flex items-center gap-2">
-          <span className={cn('h-2 w-2 rounded-full', 'bg-blue-500')} />
+          <span className={cn('bg-primary h-2 w-2 rounded-full')} />
           Attendance
         </span>
       </div>

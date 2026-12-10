@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 
 import { inviteUser } from '@/lib/actions/auth'
 import { Button } from '@/components/ui/button'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -43,7 +43,7 @@ export default function InviteForm() {
   }
 
   return (
-    <GlassCard className="max-w-xl p-6">
+    <Panel className="max-w-xl p-6">
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="grid gap-1.5">
           <Label htmlFor="invite-name">Full name</Label>
@@ -81,6 +81,6 @@ export default function InviteForm() {
           {loading ? 'Sending invitation…' : 'Send invitation'}
         </Button>
       </form>
-    </GlassCard>
+    </Panel>
   )
 }

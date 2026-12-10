@@ -22,7 +22,7 @@ import type { AnnouncementItem, NotificationListItem } from '@/lib/student-data'
 import { markAllNotificationsRead, markNotificationRead } from '@/lib/actions/student'
 import { useFilterParams } from '@/components/shared/use-filter-params'
 import { PageHeader } from '@/components/shared/page-header'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { Pagination } from '@/components/shared/pagination'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -49,13 +49,13 @@ const iconMap: Record<string, React.ElementType> = {
 }
 
 const tintMap: Record<string, string> = {
-  ATTENDANCE: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-  ASSIGNMENT: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-  EXAM: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  ANNOUNCEMENT: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  COMPLAINT: 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
-  GRADE: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
-  SYSTEM: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
+  ATTENDANCE: 'tint-amber',
+  ASSIGNMENT: 'tint-ink',
+  EXAM: 'tint-rose',
+  ANNOUNCEMENT: 'tint-camel',
+  COMPLAINT: 'tint-stone',
+  GRADE: 'tint-umber',
+  SYSTEM: 'tint-stone',
 }
 
 function formatTime(iso: string) {
@@ -132,7 +132,7 @@ export function NotificationsView({
         }
       />
 
-      <GlassCard className="flex flex-wrap items-center gap-2 p-2.5">
+      <Panel className="flex flex-wrap items-center gap-2 p-2.5">
         {filters.map((f) => (
           <button
             key={f}
@@ -147,7 +147,7 @@ export function NotificationsView({
             {f === 'ALL' ? 'All' : f.toLowerCase()}
           </button>
         ))}
-      </GlassCard>
+      </Panel>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="space-y-3 lg:col-span-2">
@@ -163,7 +163,7 @@ export function NotificationsView({
                   exit={{ opacity: 0, y: -8 }}
                   transition={{ duration: 0.32, delay: i * 0.03 }}
                 >
-                  <GlassCard
+                  <Panel
                     className={cn(
                       'flex gap-3 p-4 transition-colors',
                       !n.isRead ? 'border-primary/30 bg-primary/[0.03]' : '',
@@ -191,7 +191,7 @@ export function NotificationsView({
                         </Badge>
                         {!n.isRead ? (
                           <>
-                            <span className="bg-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-white">
+                            <span className="bg-primary text-primary-foreground inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold">
                               New
                             </span>
                             <button
@@ -205,19 +205,19 @@ export function NotificationsView({
                         ) : null}
                       </div>
                     </div>
-                  </GlassCard>
+                  </Panel>
                 </motion.div>
               )
             })}
           </AnimatePresence>
 
           {data.items.length === 0 ? (
-            <GlassCard className="p-10 text-center">
+            <Panel className="p-10 text-center">
               <Bell className="text-muted-foreground mx-auto h-6 w-6" />
               <p className="text-muted-foreground mt-3 text-sm">
                 No notifications in this category. Calm.
               </p>
-            </GlassCard>
+            </Panel>
           ) : null}
 
           <Pagination page={data.page} totalPages={data.totalPages} />
@@ -229,7 +229,7 @@ export function NotificationsView({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.1 }}
         >
-          <GlassCard className="p-5">
+          <Panel className="p-5">
             <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Pinned announcements
             </p>
@@ -271,7 +271,7 @@ export function NotificationsView({
                 </ul>
               )}
             </div>
-          </GlassCard>
+          </Panel>
         </motion.div>
       </div>
     </div>

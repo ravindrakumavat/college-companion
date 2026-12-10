@@ -163,7 +163,7 @@ export function AskCompanion({ open, onOpenChange }: AskCompanionProps) {
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md md:max-w-lg">
         <SheetHeader className="border-b p-5">
           <div className="flex items-center gap-3">
-            <span className="from-primary relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br to-cyan-500 text-white shadow-md shadow-blue-500/30">
+            <span className="bg-primary text-primary-foreground relative flex h-10 w-10 items-center justify-center rounded-xl">
               <Sparkles className="h-5 w-5" />
             </span>
             <div className="leading-tight">
@@ -191,7 +191,7 @@ export function AskCompanion({ open, onOpenChange }: AskCompanionProps) {
                   'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
                   m.role === 'user'
                     ? 'bg-primary text-primary-foreground'
-                    : 'from-primary bg-gradient-to-br to-cyan-500 text-white',
+                    : 'bg-primary text-primary-foreground',
                 )}
               >
                 {m.role === 'user' ? 'AM' : <Sparkles className="h-3.5 w-3.5" />}
@@ -219,7 +219,7 @@ export function AskCompanion({ open, onOpenChange }: AskCompanionProps) {
               animate={{ opacity: 1, y: 0 }}
               className="flex gap-3"
             >
-              <span className="from-primary mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br to-cyan-500 text-white">
+              <span className="bg-primary text-primary-foreground mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
                 <Sparkles className="h-3.5 w-3.5" />
               </span>
               <div className="bg-muted/70 inline-flex items-center gap-2 rounded-2xl rounded-tl-md px-3.5 py-3 text-sm">

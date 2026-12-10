@@ -24,7 +24,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { DashboardData } from '@/lib/student-data'
 import { PageHeader } from '@/components/shared/page-header'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { StatCard } from '@/components/shared/stat-card'
 import { PerformanceChart } from '@/components/dashboard/performance-chart'
 import { useCompanion } from '@/components/shell/companion-provider'
@@ -48,19 +48,19 @@ const quickActions = [
     label: 'Submit assignment',
     icon: ClipboardCheck,
     href: '/assignments',
-    tint: 'from-blue-500/15 text-blue-600 dark:text-blue-400',
+    tint: 'tint-camel',
   },
   {
     label: 'Upload notes',
     icon: FileText,
     href: '/notes',
-    tint: 'from-violet-500/15 text-violet-600 dark:text-violet-400',
+    tint: 'tint-ink',
   },
   {
     label: 'Raise complaint',
     icon: MessageSquareWarning,
     href: '/complaints',
-    tint: 'from-amber-500/15 text-amber-600 dark:text-amber-400',
+    tint: 'tint-amber',
   },
 ]
 
@@ -73,10 +73,10 @@ type ScratchTask = {
 }
 
 const categoryTint: Record<string, string> = {
-  event: 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
-  academic: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  placement: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-  admin: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  event: 'tint-umber',
+  academic: 'tint-camel',
+  placement: 'tint-ink',
+  admin: 'tint-amber',
 }
 
 export function DashboardView({ data }: { data: DashboardData }) {
@@ -163,7 +163,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
           value={`${data.overall.pct}%`}
           icon={CalendarCheck}
           hint={`${data.overall.attended} of ${data.overall.total} classes`}
-          accent="blue"
+          accent="camel"
           delay={0}
         />
         <StatCard
@@ -175,7 +175,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
               ? `Rank #${data.rank} of ${data.rankTotal}`
               : 'No released grades yet'
           }
-          accent="cyan"
+          accent="camel"
           delay={0.05}
         />
         <StatCard
@@ -213,7 +213,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
           transition={{ duration: 0.4, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
           className="lg:col-span-2"
         >
-          <GlassCard className="p-5 sm:p-6">
+          <Panel className="p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
@@ -225,7 +225,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
             <div className="mt-4">
               <PerformanceChart data={data.weeklyAttendance} />
             </div>
-          </GlassCard>
+          </Panel>
         </motion.div>
 
         {/* Quick actions */}
@@ -234,7 +234,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
         >
-          <GlassCard className="h-full p-5">
+          <Panel className="h-full p-5">
             <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Quick actions
             </p>
@@ -247,10 +247,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                   className="group hover:border-primary/30 hover:bg-primary/5 border-border/60 relative flex flex-col gap-2 overflow-hidden rounded-xl border p-3 transition-all"
                 >
                   <span
-                    className={cn(
-                      'flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br ring-1 ring-black/[0.04] dark:ring-white/[0.06]',
-                      q.tint,
-                    )}
+                    className={cn('flex h-9 w-9 items-center justify-center rounded-lg', q.tint)}
                   >
                     <q.icon className="h-4 w-4" />
                   </span>
@@ -308,7 +305,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                       )}
                     >
                       {t.done ? (
-                        <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-white">
+                        <svg viewBox="0 0 12 12" className="text-primary-foreground h-2.5 w-2.5">
                           <path
                             d="M2 6.5l2.5 2.5L10 3"
                             stroke="currentColor"
@@ -332,8 +329,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                         t.priority === 'high' && 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
                         t.priority === 'medium' &&
                           'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-                        t.priority === 'low' &&
-                          'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                        t.priority === 'low' && 'tint-ink',
                       )}
                     >
                       {t.priority}
@@ -350,7 +346,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                 ))}
               </ul>
             )}
-          </GlassCard>
+          </Panel>
         </motion.div>
       </div>
 
@@ -362,7 +358,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
           transition={{ duration: 0.4, delay: 0.3 }}
           className="lg:col-span-2"
         >
-          <GlassCard className="p-5 sm:p-6">
+          <Panel className="p-5 sm:p-6">
             <div className="flex items-end justify-between">
               <div>
                 <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
@@ -387,7 +383,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                         <span
                           className={cn(
                             'text-xs font-semibold tabular-nums',
-                            danger ? 'text-rose-500' : 'text-emerald-500',
+                            danger ? 'text-rose-600 dark:text-rose-400' : 'text-foreground',
                           )}
                         >
                           {s.pct}%
@@ -406,7 +402,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                 )
               })}
             </ul>
-          </GlassCard>
+          </Panel>
         </motion.div>
 
         {/* Upcoming */}
@@ -415,7 +411,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.35 }}
         >
-          <GlassCard className="p-5">
+          <Panel className="p-5">
             <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Upcoming
             </p>
@@ -485,7 +481,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
             >
               Full timetable →
             </Link>
-          </GlassCard>
+          </Panel>
         </motion.div>
       </div>
 
@@ -495,7 +491,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.4 }}
       >
-        <GlassCard className="p-5 sm:p-6">
+        <Panel className="p-5 sm:p-6">
           <div className="flex items-end justify-between">
             <div>
               <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
@@ -543,7 +539,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
               ))}
             </div>
           )}
-        </GlassCard>
+        </Panel>
       </motion.div>
     </div>
   )

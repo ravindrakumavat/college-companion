@@ -12,7 +12,7 @@ import {
   buildErrorReportCsv,
 } from '@/lib/imports/report'
 import { Button } from '@/components/ui/button'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -130,7 +130,7 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
 
   return (
     <div className="space-y-6">
-      <GlassCard className="max-w-2xl p-6">
+      <Panel className="max-w-2xl p-6">
         <div className="space-y-4">
           <div className="grid gap-1.5">
             <Label htmlFor="import-type">What are you importing?</Label>
@@ -212,10 +212,10 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
             )}
           </div>
         </div>
-      </GlassCard>
+      </Panel>
 
       {preview?.ok && (
-        <GlassCard className="max-w-2xl p-6">
+        <Panel className="max-w-2xl p-6">
           <h3 className="text-base font-semibold">Preview — {preview.fileName}</h3>
           <p className="text-muted-foreground mt-1 text-sm">
             {preview.totalRows} rows · {preview.validRows} valid · {preview.errorRows} with
@@ -251,11 +251,11 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
               )}
             </div>
           )}
-        </GlassCard>
+        </Panel>
       )}
 
       {result?.ok && (
-        <GlassCard className="max-w-2xl p-6">
+        <Panel className="max-w-2xl p-6">
           <h3 className="text-base font-semibold">Import finished</h3>
           <p className="text-muted-foreground mt-1 text-sm">
             {result.successRows} row{result.successRows === 1 ? '' : 's'} imported
@@ -303,11 +303,11 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
               )}
             </div>
           )}
-        </GlassCard>
+        </Panel>
       )}
 
       {jobs.length > 0 && (
-        <GlassCard className="max-w-2xl p-6">
+        <Panel className="max-w-2xl p-6">
           <h3 className="text-base font-semibold">Recent imports</h3>
           <ul className="mt-3 space-y-3">
             {jobs.map((job) => (
@@ -333,7 +333,7 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
               </li>
             ))}
           </ul>
-        </GlassCard>
+        </Panel>
       )}
     </div>
   )

@@ -15,17 +15,17 @@ import {
 import { cn } from '@/lib/utils'
 import type { AttendanceData } from '@/lib/student-data'
 import { PageHeader } from '@/components/shared/page-header'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { StatCard } from '@/components/shared/stat-card'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
 
 const statusStyle: Record<string, string> = {
-  present: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-  absent: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  late: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-  excused: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
+  present: 'tint-ink',
+  absent: 'tint-rose',
+  late: 'tint-amber',
+  excused: 'tint-stone',
 }
 
 export function AttendanceView({ data }: { data: AttendanceData }) {
@@ -66,14 +66,14 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
           value={`${data.overall.pct}%`}
           icon={CalendarCheck}
           hint={`${data.overall.attended} of ${data.overall.total} classes`}
-          accent="blue"
+          accent="camel"
         />
         <StatCard
           label="Best subject"
           value={data.best ? `${data.best.pct}%` : '—'}
           icon={TrendingUp}
           hint={data.best ? data.best.name : 'No sessions yet'}
-          accent="emerald"
+          accent="ink"
           delay={0.05}
         />
         <StatCard
@@ -89,7 +89,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
           value={`${data.streakDays} days`}
           icon={ArrowUpRight}
           hint="Without a missed lecture"
-          accent="cyan"
+          accent="stone"
           delay={0.15}
         />
       </div>
@@ -100,9 +100,9 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
         >
-          <GlassCard className="border-rose-400/30 bg-rose-500/[0.04] p-5">
+          <Panel className="border-rose-500/25 bg-rose-500/[0.04] p-5">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400">
+              <span className="tint-rose mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
                 <AlertTriangle className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
@@ -129,7 +129,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                     <Badge
                       key={s.code}
                       variant="secondary"
-                      className="border-rose-400/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                      className="tint-rose border-rose-500/20"
                     >
                       {s.name} · {s.pct}%
                     </Badge>
@@ -137,7 +137,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                 </div>
               </div>
             </div>
-          </GlassCard>
+          </Panel>
         </motion.div>
       ) : null}
 
@@ -163,7 +163,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: i * 0.04 }}
             >
-              <GlassCard className="p-5">
+              <Panel className="p-5">
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
@@ -176,7 +176,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                     <p
                       className={cn(
                         'text-2xl font-semibold tabular-nums',
-                        danger ? 'text-rose-500' : 'text-emerald-500',
+                        danger ? 'text-rose-600 dark:text-rose-400' : 'text-foreground',
                       )}
                     >
                       {s.pct}%
@@ -190,7 +190,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                 <div className="mt-3">
                   <Progress
                     value={s.pct}
-                    className={cn('h-1.5', danger && '[&>div]:bg-rose-500')}
+                    className={cn('h-1.5', danger && '[&>div]:bg-rose-600')}
                   />
                 </div>
 
@@ -206,7 +206,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                       <polyline
                         points={points}
                         fill="none"
-                        className="stroke-blue-500"
+                        className="stroke-primary"
                         strokeWidth="2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -219,16 +219,16 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                   <div className="text-muted-foreground flex items-center gap-1 text-[11px]">
                     <span className="inline-flex items-center gap-1">
                       {trendingUp ? (
-                        <ArrowUpRight className="h-3 w-3 text-emerald-500" />
+                        <ArrowUpRight className="text-primary h-3 w-3" />
                       ) : (
-                        <ArrowDownRight className="h-3 w-3 text-rose-500" />
+                        <ArrowDownRight className="h-3 w-3 text-rose-600 dark:text-rose-400" />
                       )}
                       Trailing 12 fortnights
                     </span>
                     <ChevronRight className="h-3 w-3" />
                   </div>
                 </div>
-              </GlassCard>
+              </Panel>
             </motion.div>
           )
         })}
@@ -240,7 +240,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, delay: 0.15 }}
       >
-        <GlassCard className="overflow-hidden">
+        <Panel className="overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4">
             <div>
               <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
@@ -296,7 +296,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
               </table>
             </div>
           )}
-        </GlassCard>
+        </Panel>
       </motion.div>
     </div>
   )

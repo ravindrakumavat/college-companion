@@ -22,7 +22,7 @@ import type { AssignmentListItem } from '@/lib/student-data'
 import { submitAssignment } from '@/lib/actions/student'
 import { useFilterParams } from '@/components/shared/use-filter-params'
 import { PageHeader } from '@/components/shared/page-header'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { StatCard } from '@/components/shared/stat-card'
 import { Pagination } from '@/components/shared/pagination'
 import { Button } from '@/components/ui/button'
@@ -67,10 +67,10 @@ const STATUS_FILTERS = [
 type StatusKey = (typeof STATUS_FILTERS)[number]['key']
 
 const statusStyle: Record<AssignmentListItem['status'], string> = {
-  pending: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20',
-  submitted: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
-  graded: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-  overdue: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20',
+  pending: 'tint-amber border-amber-500/20',
+  submitted: 'tint-camel border-primary/25',
+  graded: 'tint-ink border-foreground/20',
+  overdue: 'tint-rose border-rose-500/20',
 }
 
 function daysFromNow(iso: string) {
@@ -170,14 +170,14 @@ export function AssignmentsView({
           label="Submitted"
           value={counts.submitted}
           icon={Upload}
-          accent="cyan"
+          accent="camel"
           delay={0.05}
         />
         <StatCard
           label="Graded"
           value={counts.graded}
           icon={CheckCircle2}
-          accent="emerald"
+          accent="ink"
           delay={0.1}
         />
         <StatCard
@@ -190,7 +190,7 @@ export function AssignmentsView({
       </div>
 
       {/* Toolbar */}
-      <GlassCard className="flex flex-wrap items-center gap-3 p-3">
+      <Panel className="flex flex-wrap items-center gap-3 p-3">
         <div className="bg-muted/60 flex flex-1 items-center gap-2 rounded-lg px-3">
           <Search className="text-muted-foreground h-4 w-4" />
           <input
@@ -241,7 +241,7 @@ export function AssignmentsView({
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-      </GlassCard>
+      </Panel>
 
       {/* List */}
       <div className="grid gap-4 lg:grid-cols-2">
@@ -254,7 +254,7 @@ export function AssignmentsView({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.32, delay: i * 0.04 }}
             >
-              <GlassCard interactive className="p-5">
+              <Panel interactive className="p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-primary text-xs font-medium">{a.subject}</p>
@@ -302,7 +302,9 @@ export function AssignmentsView({
                         Resubmit
                       </Button>
                     ) : a.status === 'overdue' ? (
-                      <span className="text-xs font-medium text-rose-500">Past due</span>
+                      <span className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                        Past due
+                      </span>
                     ) : (
                       <Button
                         size="sm"
@@ -315,15 +317,15 @@ export function AssignmentsView({
                     )}
                   </div>
                 </div>
-              </GlassCard>
+              </Panel>
             </motion.div>
           )
         })}
 
         {data.items.length === 0 ? (
-          <GlassCard className="col-span-full p-10 text-center">
+          <Panel className="col-span-full p-10 text-center">
             <p className="text-muted-foreground text-sm">No assignments match this filter.</p>
-          </GlassCard>
+          </Panel>
         ) : null}
       </div>
 

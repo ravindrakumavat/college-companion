@@ -13,7 +13,7 @@ export function LandingFaq({ items }: { items: FaqItem[] }) {
   const [open, setOpen] = useState<number | null>(0)
 
   return (
-    <ul className="border-border/60 bg-card/60 divide-border/60 divide-y rounded-2xl border shadow-sm backdrop-blur-sm">
+    <ul className="bg-card divide-border/60 divide-y rounded-2xl border shadow-none">
       {items.map((item, i) => {
         const isOpen = open === i
         return (

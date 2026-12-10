@@ -25,7 +25,7 @@ import type { NoteListItem } from '@/lib/student-data'
 import { deleteNote, uploadNote } from '@/lib/actions/student'
 import { useFilterParams } from '@/components/shared/use-filter-params'
 import { PageHeader } from '@/components/shared/page-header'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { StatCard } from '@/components/shared/stat-card'
 import { Pagination } from '@/components/shared/pagination'
 import { Button } from '@/components/ui/button'
@@ -65,9 +65,9 @@ const typeIcon: Record<string, React.ElementType> = {
 }
 
 const typeTint: Record<string, string> = {
-  PDF: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  DOC: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  SLIDES: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  PDF: 'tint-rose',
+  DOC: 'tint-camel',
+  SLIDES: 'tint-amber',
 }
 
 // Honest scan label for every non-clean status. CLEAN shows no label.
@@ -185,26 +185,26 @@ export function NotesView({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total notes" value={data.total} icon={Layers} accent="blue" />
+        <StatCard label="Total notes" value={data.total} icon={Layers} accent="camel" />
         <StatCard
           label="Subjects"
           value={subjects.length}
           icon={FolderOpen}
-          accent="cyan"
+          accent="stone"
           delay={0.05}
         />
         <StatCard
           label="Uploaded by you"
           value={data.ownCount}
           icon={Upload}
-          accent="emerald"
+          accent="ink"
           delay={0.1}
         />
         <StatCard
           label="This week"
           value={data.weekCount}
           icon={Plus}
-          accent="violet"
+          accent="umber"
           delay={0.15}
           hint="New notes added"
         />
@@ -240,7 +240,7 @@ export function NotesView({
       </div>
 
       {/* Search */}
-      <GlassCard className="flex items-center gap-2 p-2">
+      <Panel className="flex items-center gap-2 p-2">
         <div className="bg-muted/60 flex flex-1 items-center gap-2 rounded-lg px-3">
           <Search className="text-muted-foreground h-4 w-4" />
           <input
@@ -272,7 +272,7 @@ export function NotesView({
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-      </GlassCard>
+      </Panel>
 
       {/* Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -285,7 +285,7 @@ export function NotesView({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.32, delay: i * 0.03 }}
             >
-              <GlassCard interactive className="group flex h-full flex-col p-5">
+              <Panel interactive className="group flex h-full flex-col p-5">
                 <div className="flex items-start justify-between gap-3">
                   <span
                     className={cn(
@@ -321,7 +321,7 @@ export function NotesView({
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="text-muted-foreground h-7 gap-1 px-2 text-xs hover:text-rose-500"
+                        className="text-muted-foreground h-7 gap-1 px-2 text-xs hover:text-rose-600"
                         onClick={() => confirmDelete(n)}
                         disabled={isPending}
                         aria-label={`Delete “${n.title}”`}
@@ -340,14 +340,14 @@ export function NotesView({
                     </Button>
                   </div>
                 </div>
-              </GlassCard>
+              </Panel>
             </motion.div>
           )
         })}
         {data.items.length === 0 ? (
-          <GlassCard className="col-span-full p-10 text-center">
+          <Panel className="col-span-full p-10 text-center">
             <p className="text-muted-foreground text-sm">No notes match your search.</p>
-          </GlassCard>
+          </Panel>
         ) : null}
       </div>
 

@@ -32,12 +32,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <CompanionProvider>
       <TwoFactorGate needsSetup={requiresTwoFactor(ctx)} />
       <div className="relative flex min-h-screen w-full">
-        {/* Ambient backdrop tint */}
-        <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-          <div className="absolute -top-40 -left-40 h-[420px] w-[420px] rounded-full bg-blue-500/10 blur-3xl" />
-          <div className="absolute -right-40 -bottom-40 h-[480px] w-[480px] rounded-full bg-cyan-500/10 blur-3xl" />
-        </div>
-
         <AppSidebar shell={shell} className="sticky top-0 hidden h-screen lg:flex" />
 
         <div className="flex min-w-0 flex-1 flex-col">
