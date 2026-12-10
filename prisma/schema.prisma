@@ -298,6 +298,10 @@ model User {
   importJobs         ImportJob[]         @relation("ImportCreator")
 
   @@unique([collegeId, email])
+  // Roll numbers are unique per college (backstop for the import
+  // duplicate rule). rollNumber is nullable and Postgres treats NULLs
+  // as distinct, so users without a roll number are unaffected.
+  @@unique([collegeId, rollNumber])
   @@index([collegeId])
   @@index([departmentId])
   @@map("users")
@@ -983,6 +987,10 @@ model ImportJob {
   college        College      @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   type           ImportType
   fileName       String
+  // SHA-256 of the exact file text at preview, so commit can tell a
+  // changed file from the previewed one even when the name and row
+  // count are the same.
+  contentHash    String?
   storageKey     String?
   status         ImportStatus @default(PENDING)
   totalRows      Int          @default(0)
