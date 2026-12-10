@@ -38,6 +38,16 @@ const collegeSettingsSchema = z.object({
     .int()
     .min(0)
     .default(500 * 1024 * 1024),
+  // Attendance edit window (F1): hours after a session's heldAt during
+  // which the marking faculty member may edit a record, reason
+  // required. After the window, editing is refused.
+  attendanceEditWindowHours: z.number().int().min(0).max(720).default(48),
+  // Attendance lock (F1): hours after a session's heldAt after which
+  // no edit is possible at all — the sheet is read-only and the lock
+  // is absolute, with no admin override. Disputes are resolved from
+  // the audit log. Keep the lock >= the edit window: when the lock is
+  // shorter, it wins (the window check runs after the lock check).
+  attendanceLockHours: z.number().int().min(0).max(720).default(168),
 })
 
 export type CollegeSettings = z.infer<typeof collegeSettingsSchema>

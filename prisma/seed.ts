@@ -854,6 +854,31 @@ async function seedUsers(ctx: SeedCtx, passwordHash: string) {
     create: { collegeId: ctx.collegeId, userId: admin.id, role: Role.COLLEGE_ADMIN },
   })
 
+  // Head of Department for COMP (Phase 2, F1): HOD role only, no
+  // faculty assignments of their own — HoD scope is the department's
+  // assignments (view-only for other faculty's sessions), so the
+  // HoD views are exercisable live without a teaching load.
+  const hod = await prisma.user.upsert({
+    where: { collegeId_email: { collegeId: ctx.collegeId, email: 'hod@vesit.edu.in' } },
+    update: { name: 'Dr. Kavita Deshmukh', passwordHash, isActive: true },
+    create: {
+      collegeId: ctx.collegeId,
+      email: 'hod@vesit.edu.in',
+      passwordHash,
+      name: 'Dr. Kavita Deshmukh',
+      departmentId: ctx.departmentId,
+      emailVerified: true,
+    },
+  })
+  await upsertCredentialAccount(hod.id, passwordHash)
+  await prisma.userRole.upsert({
+    where: {
+      userId_role_collegeId: { userId: hod.id, role: Role.HOD, collegeId: ctx.collegeId },
+    },
+    update: {},
+    create: { collegeId: ctx.collegeId, userId: hod.id, role: Role.HOD },
+  })
+
   // Platform super-admin belongs to no college (collegeId null).
   let superAdmin = await prisma.user.findFirst({
     where: { email: 'platform@collegecompanion.app', collegeId: null },

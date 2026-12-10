@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { GraduationCap } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { primaryNav, secondaryNav } from '@/lib/nav'
+import { primaryNav, facultyNav, secondaryNav } from '@/lib/nav'
 import type { ShellData } from '@/lib/student-data'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
@@ -18,6 +18,10 @@ type AppSidebarProps = {
 
 export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
   const pathname = usePathname()
+  // Faculty and HoD see the faculty nav instead of the student nav;
+  // everyone else keeps the student nav (admin nav arrives with A1).
+  const nav = shell.isFaculty ? facultyNav : primaryNav
+  const homeHref = shell.isFaculty ? '/faculty' : '/dashboard'
 
   return (
     <aside
@@ -27,7 +31,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
       )}
     >
       <Link
-        href="/dashboard"
+        href={homeHref}
         onClick={onNavigate}
         className="flex items-center gap-2.5 px-5 pt-5 pb-4"
       >
@@ -45,8 +49,10 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
           Workspace
         </div>
         <nav className="flex flex-col gap-0.5">
-          {primaryNav.map((item) => {
-            const active = pathname === item.href || pathname?.startsWith(item.href + '/')
+          {nav.map((item) => {
+            const active = item.exact
+              ? pathname === item.href
+              : pathname === item.href || pathname?.startsWith(item.href + '/')
             const Icon = item.icon
             const badgeCount = item.badgeKey ? shell[item.badgeKey] : 0
             return (

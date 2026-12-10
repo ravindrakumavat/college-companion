@@ -7,6 +7,7 @@ import type { NotificationType, Prisma, Role } from '@prisma/client'
 import { prisma } from './prisma'
 import type { AuthContext } from './auth-server'
 import { getCollegeSettings, lateGraceMs } from './college-settings'
+import { getFacultyScope, getFacultyShellCounts } from './faculty-data'
 import { computeGpa, type GradeInput } from './grading'
 import { initialsOf } from './utils'
 import {
@@ -1498,7 +1499,11 @@ export type ShellData = {
   rank: number | null
   pendingAssignments: number
   unreadNotifications: number
+  /** Today's lectures in the caller's own classes that are not yet
+   * marked — the badge on the faculty Attendance nav item. */
+  lecturesToMark: number
   isStudent: boolean
+  isFaculty: boolean
 }
 
 /** Human label for a role — the shell card shows this, never the raw enum. */
@@ -1550,7 +1555,30 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       rank,
       pendingAssignments,
       unreadNotifications,
+      lecturesToMark: 0,
       isStudent: true,
+      isFaculty: false,
+    }
+  }
+
+  // Faculty / HoD: the card shows their department and class counts
+  // (Phase 2 spec — the shell becomes role-aware for faculty). The
+  // Attendance nav badge is today's lectures still to mark.
+  const facultyScope = await getFacultyScope(ctx)
+  if (facultyScope) {
+    const counts = await getFacultyShellCounts(ctx, facultyScope)
+    return {
+      name: ctx.user.name,
+      initials,
+      email: ctx.user.email,
+      cardLine1: facultyScope.department?.name ?? 'Faculty',
+      cardLine2: `${counts.classCount} classes · ${counts.studentCount} students`,
+      rank: null,
+      pendingAssignments: 0,
+      unreadNotifications,
+      lecturesToMark: counts.lecturesToMark,
+      isStudent: false,
+      isFaculty: true,
     }
   }
 
@@ -1563,6 +1591,8 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
     rank: null,
     pendingAssignments: 0,
     unreadNotifications,
+    lecturesToMark: 0,
     isStudent: false,
+    isFaculty: false,
   }
 }
