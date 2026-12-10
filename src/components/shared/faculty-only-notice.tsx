@@ -24,14 +24,21 @@ const COPY: Record<FacultyNoticeReason, { title: string; body: string }> = {
   },
 }
 
-export function FacultyOnlyNotice({ reason }: { reason: FacultyNoticeReason }) {
+export function FacultyOnlyNotice({
+  reason,
+  description,
+}: {
+  reason: FacultyNoticeReason
+  /** Page-specific scope line; defaults to the attendance wording. */
+  description?: string
+}) {
   const copy = COPY[reason]
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Faculty"
         title={copy.title}
-        description="Attendance marking is scoped to your assigned classes."
+        description={description ?? 'Attendance marking is scoped to your assigned classes.'}
       />
       <GlassCard className="p-6">
         <p className="text-sm leading-relaxed">{copy.body}</p>

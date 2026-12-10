@@ -17,7 +17,7 @@ import {
   Upload,
 } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn, formatBytes } from '@/lib/utils'
 import type { AssignmentListItem } from '@/lib/student-data'
 import { submitAssignment } from '@/lib/actions/student'
 import { runAction } from '@/lib/run-action'
@@ -282,6 +282,9 @@ export function AssignmentsView({
                     {a.grade ? (
                       <span className="text-foreground font-semibold">
                         Grade · {a.grade.letter ?? '—'}
+                        {a.grade.marks !== null
+                          ? ` · ${a.grade.marks}/${a.grade.totalMarks ?? '—'}`
+                          : ''}
                       </span>
                     ) : null}
                     {a.canSubmit ? (
@@ -431,6 +434,30 @@ export function AssignmentsView({
             <p className="text-muted-foreground leading-relaxed">
               {detail?.description ?? 'No description.'}
             </p>
+            {detail?.rubric ? (
+              <p className="leading-relaxed">
+                <span className="font-medium">Rubric: </span>
+                <span className="text-muted-foreground">{detail.rubric}</span>
+              </p>
+            ) : null}
+            {detail && detail.files.length > 0 ? (
+              <div>
+                <p className="font-medium">Attached files</p>
+                <ul className="mt-1 space-y-1">
+                  {detail.files.map((f) => (
+                    <li key={f.id} className="flex items-center gap-1.5">
+                      <Paperclip className="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+                      <a href={`/api/files/${f.id}`} className="truncate hover:underline">
+                        {f.fileName}
+                      </a>
+                      <span className="text-muted-foreground shrink-0">
+                        · {formatBytes(f.sizeBytes)} · Not scanned for viruses yet
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             {detail?.submittedAt ? (
               <p>
                 Submitted{' '}
@@ -444,7 +471,12 @@ export function AssignmentsView({
             ) : null}
             {detail?.grade ? (
               <div className="border-border/60 rounded-xl border p-3">
-                <p className="font-semibold">Grade · {detail.grade.letter ?? '—'}</p>
+                <p className="font-semibold">
+                  Grade · {detail.grade.letter ?? '—'}
+                  {detail.grade.marks !== null
+                    ? ` · ${detail.grade.marks}/${detail.grade.totalMarks ?? '—'}`
+                    : ''}
+                </p>
                 {detail.grade.feedback ? (
                   <p className="text-muted-foreground mt-1">{detail.grade.feedback}</p>
                 ) : null}

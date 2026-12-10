@@ -57,10 +57,19 @@ export async function GET(
   } else {
     const scope = await getStudentScope(ctx)
     if (scope) {
+      // SECTION files need the exact (subject, section) pair the
+      // student is enrolled in — section alone would let a student
+      // in section B of any subject download a section-B file from
+      // a subject they do not take. SECTION files always carry both
+      // ids (note uploads and assignment attachments set them), so
+      // a missing id fails closed.
       if (
         file.visibility === 'SECTION' &&
+        file.subjectId &&
         file.sectionId &&
-        scope.sectionIds.includes(file.sectionId)
+        scope.enrolmentPairs.some(
+          (p) => p.subjectId === file.subjectId && p.sectionId === file.sectionId,
+        )
       )
         allowed = true
       if (

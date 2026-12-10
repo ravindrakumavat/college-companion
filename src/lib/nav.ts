@@ -96,4 +96,10 @@ export const facultyNav: NavItem[] = [
     badgeKey: 'lecturesToMark',
     description: 'Mark and edit sessions',
   },
+  {
+    title: 'Assignments',
+    href: '/faculty/assignments',
+    icon: ClipboardList,
+    description: 'Create, grade and release',
+  },
 ]

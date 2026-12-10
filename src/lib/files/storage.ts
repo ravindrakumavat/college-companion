@@ -37,14 +37,27 @@ export class StorageNotConfiguredError extends Error {
   }
 }
 
-/** Which per-college prefix a stored file lives under. */
-export type StorageKind = 'notes' | 'submissions'
+/**
+ * Which per-college prefix a stored file lives under. Assignment
+ * attachments (Phase 2, F2) live under `assignments/<assignmentId>/`
+ * — the assignment id IS the linkage: the File model has no
+ * assignmentId column and Phase 2 adds no schema changes, so the
+ * storage key carries it (see assignmentFileKeyPrefix below). The
+ * prefix is exact and unambiguous — no other kind writes under it —
+ * and the per-assignment grouping keeps one class's attachments from
+ * ever appearing on another assignment. If a File.assignmentId
+ * column is ever added, the prefix becomes redundant, not wrong.
+ */
+export type StorageKind = 'notes' | 'submissions' | 'assignments'
 
 export type UploadInput = {
   collegeId: string
   ownerId: string
   /** Which per-college prefix the file lives under. */
   kind: StorageKind
+  /** Required when kind is 'assignments': the assignment the file
+   * belongs to. It becomes part of the storage key (see above). */
+  assignmentId?: string
   fileName: string
   mimeType: string
   sizeBytes: number
@@ -115,7 +128,7 @@ const SIGNED_URL_TTL_MS = 5 * 60 * 1000
  */
 class VercelBlobStorage implements FileStorage {
   async upload(input: UploadInput): Promise<StoredFileRef> {
-    const key = buildStorageKey(input.collegeId, input.kind, input.fileName)
+    const key = buildStorageKey(input.collegeId, input.kind, input.fileName, input.assignmentId)
     const blob = await put(key, input.file, {
       access: 'private',
       contentType: input.mimeType || mimeFromFileName(input.fileName),
@@ -239,7 +252,31 @@ export function validateUploadFile(file: File, allowedMimeTypes: readonly string
 }
 
 /** Storage key with the per-college prefix (no slug lookup needed). */
-export function buildStorageKey(collegeId: string, kind: StorageKind, fileName: string): string {
+export function buildStorageKey(
+  collegeId: string,
+  kind: StorageKind,
+  fileName: string,
+  assignmentId?: string,
+): string {
   const safe = fileName.replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 120) || 'file'
+  if (kind === 'assignments' && assignmentId) {
+    return `college-${collegeId}/assignments/${assignmentId}/${crypto.randomUUID()}/${safe}`
+  }
   return `college-${collegeId}/${kind}/${crypto.randomUUID()}/${safe}`
+}
+
+/** Prefix of every file attached to one assignment (see the
+ * StorageKind note above). A File row belongs to the assignment
+ * exactly when its storageKey starts with this prefix. */
+export function assignmentFileKeyPrefix(collegeId: string, assignmentId: string): string {
+  return `college-${collegeId}/assignments/${assignmentId}/`
+}
+
+/** The assignment id a stored file belongs to, or null when the key
+ * is not an assignment-attachment key. The id is the third path
+ * segment: college-<id>/assignments/<assignmentId>/<uuid>/<name>. */
+export function assignmentIdFromStorageKey(key: string): string | null {
+  const parts = key.split('/')
+  if (parts.length < 4 || parts[1] !== 'assignments') return null
+  return parts[2] ?? null
 }
