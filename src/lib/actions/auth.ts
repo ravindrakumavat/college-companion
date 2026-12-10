@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { BCRYPT_COST, auth } from '@/lib/auth'
 import { writeAudit } from '@/lib/auth-lockout'
+import { createInvitedUser, sendInviteEmail } from '@/lib/invite'
 import { prisma } from '@/lib/prisma'
 import { requireAuth, requireRole } from '@/lib/auth-server'
 
@@ -47,53 +48,19 @@ async function checkCollegeEmailDomain(collegeId: string, email: string): Promis
   return null
 }
 
-async function checkNoExistingUser(collegeId: string, email: string): Promise<string | null> {
+async function checkNoExistingUser(
+  collegeId: string,
+  email: string,
+): Promise<
+  | { exists: false; pendingActivation: false; id: null }
+  | { exists: true; pendingActivation: boolean; id: string }
+> {
   const existing = await prisma.user.findUnique({
     where: { collegeId_email: { collegeId, email } },
-    select: { id: true },
+    select: { id: true, mustSetPassword: true },
   })
-  return existing ? 'An account with this email already exists at your college.' : null
-}
-
-// Creates the user, role and credential account atomically. Random,
-// unusable password until activation — the invitee sets their real
-// password on /activate after verifying the emailed link.
-async function createInvitedUser(collegeId: string, input: InviteInput) {
-  const placeholderHash = await bcrypt.hash(crypto.randomUUID(), BCRYPT_COST)
-  return prisma.$transaction(async (tx) => {
-    const user = await tx.user.create({
-      data: {
-        collegeId,
-        email: input.email,
-        passwordHash: placeholderHash,
-        name: input.name,
-        emailVerified: false,
-        mustSetPassword: true,
-        isActive: true,
-      },
-    })
-    await tx.userRole.create({
-      data: { collegeId, userId: user.id, role: input.role },
-    })
-    await tx.account.create({
-      data: {
-        accountId: user.id,
-        providerId: 'credential',
-        userId: user.id,
-        password: placeholderHash,
-      },
-    })
-    return user
-  })
-}
-
-async function sendInviteEmail(email: string): Promise<void> {
-  // The verification email is the activation link: clicking it verifies
-  // the email, signs the user in, and lands them on /activate to set
-  // their password.
-  await auth.api.sendVerificationEmail({
-    body: { email, callbackURL: '/activate' },
-  })
+  if (!existing) return { exists: false, pendingActivation: false, id: null }
+  return { exists: true, pendingActivation: existing.mustSetPassword, id: existing.id }
 }
 
 export async function inviteUser(formData: FormData): Promise<InviteResult> {
@@ -107,18 +74,66 @@ export async function inviteUser(formData: FormData): Promise<InviteResult> {
   }
   const domainError = await checkCollegeEmailDomain(ctx.collegeId, input.email)
   if (domainError) return { ok: false, message: domainError }
-  const duplicateError = await checkNoExistingUser(ctx.collegeId, input.email)
-  if (duplicateError) return { ok: false, message: duplicateError }
+  const existing = await checkNoExistingUser(ctx.collegeId, input.email)
+  if (existing.exists && !existing.pendingActivation) {
+    return { ok: false, message: 'An account with this email already exists at your college.' }
+  }
+  if (existing.exists && existing.pendingActivation) {
+    // The account was created (invite or CSV import) but never
+    // activated — re-send the activation email instead of failing.
+    // The user row already exists, so nothing is created here.
+    // Sending throws when email is not configured (no RESEND_API_KEY
+    // in production) — catch it and say so instead of crashing.
+    try {
+      await sendInviteEmail(input.email)
+    } catch {
+      return {
+        ok: false,
+        message: `Could not send the activation email to ${input.email} — try again.`,
+      }
+    }
+    // The audit must not fail an invite that already went out: if
+    // it throws, log it and still report the re-send as sent.
+    try {
+      await writeAudit({
+        collegeId: ctx.collegeId,
+        actorId: ctx.user.id,
+        action: 'USER_INVITED',
+        entityType: 'User',
+        entityId: existing.id,
+        newValue: { email: input.email, role: input.role, resent: true },
+      })
+    } catch (error) {
+      console.error('Failed to write USER_INVITED audit entry', error)
+    }
+    return { ok: true, message: `Invitation re-sent to ${input.email}.` }
+  }
   const user = await createInvitedUser(ctx.collegeId, input)
-  await writeAudit({
-    collegeId: ctx.collegeId,
-    actorId: ctx.user.id,
-    action: 'USER_INVITED',
-    entityType: 'User',
-    entityId: user.id,
-    newValue: { email: input.email, role: input.role },
-  })
-  await sendInviteEmail(input.email)
+  // Same throw as the re-send branch: the account is created, but the
+  // invite has not gone out until the email succeeds, so the audit
+  // entry (USER_INVITED) is written only after the send.
+  try {
+    await sendInviteEmail(input.email)
+  } catch {
+    return {
+      ok: true,
+      message: `Account created for ${input.email}, but the activation email could not be sent — re-send the invite from the Invite page.`,
+    }
+  }
+  // The audit must not fail an invite that already went out: if
+  // it throws, log it and still report the send as sent.
+  try {
+    await writeAudit({
+      collegeId: ctx.collegeId,
+      actorId: ctx.user.id,
+      action: 'USER_INVITED',
+      entityType: 'User',
+      entityId: user.id,
+      newValue: { email: input.email, role: input.role },
+    })
+  } catch (error) {
+    console.error('Failed to write USER_INVITED audit entry', error)
+  }
   return { ok: true, message: `Invitation sent to ${input.email}.` }
 }
 

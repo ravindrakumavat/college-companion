@@ -88,6 +88,106 @@ explaining why; never silently rewrite an entry.
   Free tier. `RESEND_API_KEY` required before staging verification of email
   flows.
 
+## CSV import — T4 implementation (2026-12-10)
+
+- Parser: `papaparse` pinned to exactly `5.7.1` (stable), `@types/papaparse`
+  `5.5.2` (dev). Chosen because the spec names it, it runs on the server
+  (no client-side parsing — the CSV is parsed from memory in the Server
+  Action and discarded), and it handles quoted fields and line endings
+  the way spreadsheets produce them. No other CSV library.
+- Four types, columns derived from the schema + seed (no invented
+  columns): students (`name, email, rollNumber, phone, departmentCode`),
+  faculty (`name, email, phone, departmentCode`), subjects (`code, name,
+departmentCode, termName, credits, color`), enrolments (`studentEmail,
+subjectCode, sectionName, batchName, termName`). Templates are
+  generated from the same column spec, so the template can never drift
+  from the validator.
+- Dry-run vs commit: preview parses + validates every row and writes
+  NOTHING except the ImportJob record itself (status PENDING — the
+  dry-run state), and only when at least one row is valid: a
+  fully-invalid preview creates no job. Commit re-sends the same file
+  and the server re-parses + re-validates it; the preview's verdict is
+  never trusted for the write. The file is rejected on commit unless
+  its SHA-256 matches the hash stored at preview (same name and row
+  count is not enough — an edited value would otherwise commit data
+  the preview never showed). The job is claimed atomically
+  (PENDING → PROCESSING in one conditional update) so two concurrent
+  commits cannot both run.
+- Duplicates are ROW ERRORS, never silent overwrites and never silent
+  skips — one rule, applied to existing records and to duplicates
+  within the same file. Same email for users, same roll number for
+  students, same subject code within a term, same enrolment. The
+  duplicate check runs against ALL users of the college — every role,
+  including soft-deleted accounts — because the DB unique is
+  @@unique([collegeId, email]) regardless of role and a soft-deleted
+  account still blocks its email at the DB level. Roll numbers have a
+  per-college unique index as the backstop (migration
+  `20261210100000_phase1_import_fixes`, with `contentHash`); roll
+  numbers are nullable and Postgres treats NULLs as distinct, so
+  users without one are unaffected.
+- Matching is case-insensitive for codes and names (department and
+  subject codes, term / section / batch names, emails, roll numbers):
+  `comp` or `semester 6` resolves instead of erroring. Stored values
+  keep their original case; only the comparison is lowered.
+- References are resolved once, at validation, and the ids are
+  carried into apply time — the import re-queries nothing per row
+  (previously up to ~4 extra queries per row). A batch name that
+  exists in more than one programme is a row error even when
+  batchName was given, because the enrolment's batch cannot be picked
+  between them; rename one of them before importing.
+- Rows are applied one transaction per row: a whole-file transaction
+  would roll back every good row because of one bad one. A row that
+  fails at write time (e.g. a race duplicate) becomes a row error,
+  never a crashed import.
+- Imported users are created exactly like an admin invite: no password
+  in the CSV, no auto-activation, no invented credentials. The account
+  is invite-pending (`mustSetPassword`) and the activation email is
+  sent with the same flow as /admin/invite; if the email fails, the
+  row carries a warning and the admin can re-send the invite from the
+  Invite page (which now re-sends to an account that never activated
+  instead of failing on the duplicate email). Imported emails must be
+  college-domain emails, same rule as invites.
+- Structure is resolved, not created: departments, terms, sections and
+  batches must already exist — the import resolves them by code/name
+  and reports an unknown one as a row error. Creating structure is
+  Phase 2 admin work. A subject's term must exist; an enrolment's
+  section is disambiguated by batchName when the same section name
+  exists in more than one batch.
+- Templates use generic placeholder examples (`priya.sharma@example.edu`,
+  `DEPT`, `Term 1`) — never demo-college data — and the import page
+  tells the admin to replace the example row with their own data.
+  The import page also says to import students and subjects before
+  enrolments, and that error reports live only on the page (past jobs
+  show counts only).
+- Limits: CSV only, 5 MB max, 1000 rows max per file. The limits and
+  the import-type list live in one shared module
+  (`src/lib/imports/report.ts`) so the form copy, the file checks and
+  the template route cannot drift from each other.
+- Error report: built in the browser from the preview/commit result
+  (row number + the row's original values + the error per row) — the
+  uploaded CSV is never stored, and `ImportJob.errorReportKey` is left
+  null in Phase 1 by design. Past jobs show counts only. The report
+  adds `row` and `error` columns, which the parser accepts and
+  ignores, so a downloaded report can be fixed and re-uploaded as-is.
+- Audit: one `CSV_IMPORT` AuditLog entry per completed import (who,
+  college, type, counts). An audit failure is logged and tolerated —
+  it never flips a successful import to FAILED.
+- Security fix (review round, 2026-12-10): `createInvitedUser` and
+  `sendInviteEmail` used to be exported from the `'use server'` file
+  `src/lib/actions/auth.ts`, where every export is a live callable
+  endpoint with no session/role/college check — any signed-in student
+  could have minted accounts. They now live in the plain
+  `import 'server-only'` module `src/lib/invite.ts`, which does no
+  auth checks of its own (every caller already verified COLLEGE_ADMIN)
+  and returns only id/email/role, never the password hash. The invite
+  re-send path also no longer throws when email is unconfigured: the
+  send is caught, and the `USER_INVITED` audit entry is written only
+  after a successful send (same for the create path).
+- Migration `20261210100000_phase1_import_fixes`: `ImportJob.contentHash`
+  (nullable) + per-college unique index on `User.rollNumber`. The
+  schema's `ImportType` enum already covers all four types and
+  `ImportStatus` already has PENDING (the dry-run state).
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma
