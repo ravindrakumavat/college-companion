@@ -13,7 +13,7 @@
 
 export type AttendanceStatusValue = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'
 
-export function isAttended(status: AttendanceStatusValue): boolean {
+function isAttended(status: AttendanceStatusValue): boolean {
   return status === 'PRESENT' || status === 'LATE'
 }
 

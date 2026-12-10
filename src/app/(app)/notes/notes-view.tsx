@@ -23,6 +23,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { NoteListItem } from '@/lib/student-data'
 import { deleteNote, uploadNote } from '@/lib/actions/student'
+import { runAction } from '@/lib/run-action'
 import { useFilterParams } from '@/components/shared/use-filter-params'
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
@@ -142,18 +143,18 @@ export function NotesView({
     fd.set('visibility', uploadVisibility)
     fd.set('file', uploadFile)
     startTransition(async () => {
-      const res = await uploadNote(fd)
-      if (res.ok) {
-        toast.success(res.message)
-        setUploadOpen(false)
-        setUploadTitle('')
-        setUploadSubject('')
-        setUploadVisibility('SECTION')
-        setUploadFile(null)
-        router.refresh()
-      } else {
-        toast.error(res.message)
-      }
+      await runAction(
+        () => uploadNote(fd),
+        (res) => {
+          toast.success(res.message)
+          setUploadOpen(false)
+          setUploadTitle('')
+          setUploadSubject('')
+          setUploadVisibility('SECTION')
+          setUploadFile(null)
+          router.refresh()
+        },
+      )
     })
   }
 
@@ -161,13 +162,13 @@ export function NotesView({
     const fd = new FormData()
     fd.set('noteId', n.id)
     startTransition(async () => {
-      const res = await deleteNote(fd)
-      if (res.ok) {
-        toast.success(res.message)
-        router.refresh()
-      } else {
-        toast.error(res.message)
-      }
+      await runAction(
+        () => deleteNote(fd),
+        (res) => {
+          toast.success(res.message)
+          router.refresh()
+        },
+      )
     })
   }
 

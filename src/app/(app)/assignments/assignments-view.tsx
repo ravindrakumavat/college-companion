@@ -20,6 +20,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { AssignmentListItem } from '@/lib/student-data'
 import { submitAssignment } from '@/lib/actions/student'
+import { runAction } from '@/lib/run-action'
 import { useFilterParams } from '@/components/shared/use-filter-params'
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
@@ -140,14 +141,14 @@ export function AssignmentsView({
     fd.set('note', submitNote)
     fd.set('file', submitFile)
     startTransition(async () => {
-      const res = await submitAssignment(fd)
-      if (res.ok) {
-        toast.success(res.message)
-        setSubmitOpen(false)
-        router.refresh()
-      } else {
-        toast.error(res.message)
-      }
+      await runAction(
+        () => submitAssignment(fd),
+        (res) => {
+          toast.success(res.message)
+          setSubmitOpen(false)
+          router.refresh()
+        },
+      )
     })
   }
 

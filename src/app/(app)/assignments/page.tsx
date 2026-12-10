@@ -3,10 +3,11 @@ import {
   getAssignmentCounts,
   getAssignmentsData,
   getStudentScope,
+  parseEnumParam,
   parsePageParam,
   type AssignmentStatusView,
 } from '@/lib/student-data'
-import { StudentOnlyNotice } from '@/components/shared/student-only-notice'
+import { StudentOnlyNotice, studentNoticeReason } from '@/components/shared/student-only-notice'
 import { AssignmentsView } from './assignments-view'
 
 type SearchParams = Promise<{ q?: string; status?: string; subject?: string; page?: string }>
@@ -17,14 +18,10 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
   const ctx = await requireAuth()
   const scope = await getStudentScope(ctx)
   if (!scope) {
-    return (
-      <StudentOnlyNotice reason={ctx.roles.includes('STUDENT') ? 'no-enrolment' : 'not-student'} />
-    )
+    return <StudentOnlyNotice reason={studentNoticeReason(ctx)} />
   }
   const sp = await searchParams
-  const status = STATUSES.includes(sp.status as AssignmentStatusView)
-    ? (sp.status as AssignmentStatusView)
-    : undefined
+  const status = parseEnumParam(sp.status, STATUSES, undefined)
   const subjectId = sp.subject && scope.subjectIds.includes(sp.subject) ? sp.subject : undefined
   const [data, counts] = await Promise.all([
     getAssignmentsData(ctx, scope, {

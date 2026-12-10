@@ -8,7 +8,10 @@ import { BCRYPT_COST, auth } from '@/lib/auth'
 import { writeAudit } from '@/lib/auth-lockout'
 import { createInvitedUser, sendInviteEmail } from '@/lib/invite'
 import { prisma } from '@/lib/prisma'
-import { requireAuth, requireRole } from '@/lib/auth-server'
+import { bestEffort } from '@/lib/action-result'
+import { requireAuth, requireCollegeAdmin } from '@/lib/auth-server'
+
+import type { ActionResult } from '@/lib/action-result'
 
 // Auth Server Actions (Phase 1). Every action re-verifies the session and
 // the caller's role against the database — the client is never trusted.
@@ -26,7 +29,6 @@ const inviteSchema = z.object({
 })
 
 type InviteInput = z.infer<typeof inviteSchema>
-type InviteResult = { ok: boolean; message: string }
 
 function parseInviteForm(formData: FormData): InviteInput | null {
   const parsed = inviteSchema.safeParse({
@@ -63,78 +65,83 @@ async function checkNoExistingUser(
   return { exists: true, pendingActivation: existing.mustSetPassword, id: existing.id }
 }
 
-export async function inviteUser(formData: FormData): Promise<InviteResult> {
-  const ctx = await requireRole(['COLLEGE_ADMIN'])
-  if (!ctx.collegeId) {
+export async function inviteUser(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireCollegeAdmin()
+  if (!ctx) {
     return { ok: false, message: 'Your account belongs to no college.' }
   }
-  const input = parseInviteForm(formData)
-  if (!input) {
-    return { ok: false, message: 'Check the name, email and role and try again.' }
-  }
-  const domainError = await checkCollegeEmailDomain(ctx.collegeId, input.email)
-  if (domainError) return { ok: false, message: domainError }
-  const existing = await checkNoExistingUser(ctx.collegeId, input.email)
-  if (existing.exists && !existing.pendingActivation) {
-    return { ok: false, message: 'An account with this email already exists at your college.' }
-  }
-  if (existing.exists && existing.pendingActivation) {
-    // The account was created (invite or CSV import) but never
-    // activated — re-send the activation email instead of failing.
-    // The user row already exists, so nothing is created here.
-    // Sending throws when email is not configured (no RESEND_API_KEY
-    // in production) — catch it and say so instead of crashing.
+  try {
+    const input = parseInviteForm(formData)
+    if (!input) {
+      return { ok: false, message: 'Check the name, email and role and try again.' }
+    }
+    const domainError = await checkCollegeEmailDomain(ctx.collegeId, input.email)
+    if (domainError) return { ok: false, message: domainError }
+    const existing = await checkNoExistingUser(ctx.collegeId, input.email)
+    if (existing.exists && !existing.pendingActivation) {
+      return { ok: false, message: 'An account with this email already exists at your college.' }
+    }
+    if (existing.exists && existing.pendingActivation) {
+      // The account was created (invite or CSV import) but never
+      // activated — re-send the activation email instead of failing.
+      // The user row already exists, so nothing is created here.
+      // Sending throws when email is not configured (no RESEND_API_KEY
+      // in production) — catch it and say so instead of crashing.
+      try {
+        await sendInviteEmail(input.email)
+      } catch {
+        return {
+          ok: false,
+          message: `Could not send the activation email to ${input.email} — try again.`,
+        }
+      }
+      // The audit must not fail an invite that already went out: if
+      // it throws, log it and still report the re-send as sent.
+      try {
+        await writeAudit({
+          collegeId: ctx.collegeId,
+          actorId: ctx.user.id,
+          action: 'USER_INVITED',
+          entityType: 'User',
+          entityId: existing.id,
+          newValue: { email: input.email, role: input.role, resent: true },
+        })
+      } catch (error) {
+        console.error('Failed to write USER_INVITED audit entry', error)
+      }
+      return { ok: true, message: `Invitation re-sent to ${input.email}.` }
+    }
+    const user = await createInvitedUser(ctx.collegeId, input)
+    // Same throw as the re-send branch: the account is created, but the
+    // invite has not gone out until the email succeeds, so the audit
+    // entry (USER_INVITED) is written only after the send.
     try {
       await sendInviteEmail(input.email)
     } catch {
       return {
-        ok: false,
-        message: `Could not send the activation email to ${input.email} — try again.`,
+        ok: true,
+        message: `Account created for ${input.email}, but the activation email could not be sent — re-send the invite from the Invite page.`,
       }
     }
     // The audit must not fail an invite that already went out: if
-    // it throws, log it and still report the re-send as sent.
+    // it throws, log it and still report the send as sent.
     try {
       await writeAudit({
         collegeId: ctx.collegeId,
         actorId: ctx.user.id,
         action: 'USER_INVITED',
         entityType: 'User',
-        entityId: existing.id,
-        newValue: { email: input.email, role: input.role, resent: true },
+        entityId: user.id,
+        newValue: { email: input.email, role: input.role },
       })
     } catch (error) {
       console.error('Failed to write USER_INVITED audit entry', error)
     }
-    return { ok: true, message: `Invitation re-sent to ${input.email}.` }
-  }
-  const user = await createInvitedUser(ctx.collegeId, input)
-  // Same throw as the re-send branch: the account is created, but the
-  // invite has not gone out until the email succeeds, so the audit
-  // entry (USER_INVITED) is written only after the send.
-  try {
-    await sendInviteEmail(input.email)
-  } catch {
-    return {
-      ok: true,
-      message: `Account created for ${input.email}, but the activation email could not be sent — re-send the invite from the Invite page.`,
-    }
-  }
-  // The audit must not fail an invite that already went out: if
-  // it throws, log it and still report the send as sent.
-  try {
-    await writeAudit({
-      collegeId: ctx.collegeId,
-      actorId: ctx.user.id,
-      action: 'USER_INVITED',
-      entityType: 'User',
-      entityId: user.id,
-      newValue: { email: input.email, role: input.role },
-    })
+    return { ok: true, message: `Invitation sent to ${input.email}.` }
   } catch (error) {
-    console.error('Failed to write USER_INVITED audit entry', error)
+    console.error('Invitation failed:', error)
+    return { ok: false, message: 'Could not create the invitation — try again.' }
   }
-  return { ok: true, message: `Invitation sent to ${input.email}.` }
 }
 
 // ---------------------------------------------------------------------------
@@ -153,10 +160,7 @@ const setPasswordSchema = z
     path: ['confirm'],
   })
 
-export async function setInitialPassword(formData: FormData): Promise<{
-  ok: boolean
-  message: string
-}> {
+export async function setInitialPassword(formData: FormData): Promise<ActionResult> {
   const ctx = await requireAuth()
   const parsed = setPasswordSchema.safeParse({
     password: formData.get('password'),
@@ -165,34 +169,44 @@ export async function setInitialPassword(formData: FormData): Promise<{
   if (!parsed.success) {
     return { ok: false, message: parsed.error.issues[0]?.message ?? 'Invalid password.' }
   }
-  const user = await prisma.user.findUnique({
-    where: { id: ctx.user.id },
-    select: { mustSetPassword: true, collegeId: true },
-  })
-  if (!user?.mustSetPassword) {
-    return { ok: false, message: 'Your password is already set. Use Change password in Settings.' }
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: ctx.user.id },
+      select: { mustSetPassword: true, collegeId: true },
+    })
+    if (!user?.mustSetPassword) {
+      return {
+        ok: false,
+        message: 'Your password is already set. Use Change password in Settings.',
+      }
+    }
+    const hash = await bcrypt.hash(parsed.data.password, BCRYPT_COST)
+    const account = await prisma.account.findFirst({
+      where: { providerId: 'credential', userId: ctx.user.id },
+      select: { id: true },
+    })
+    if (!account) {
+      return { ok: false, message: 'No credential account found. Contact your college admin.' }
+    }
+    await prisma.account.update({ where: { id: account.id }, data: { password: hash } })
+    await prisma.user.update({
+      where: { id: ctx.user.id },
+      data: { passwordHash: hash, mustSetPassword: false },
+    })
+    await bestEffort('Password-set audit', () =>
+      writeAudit({
+        collegeId: user.collegeId,
+        actorId: ctx.user.id,
+        action: 'PASSWORD_SET',
+        entityType: 'User',
+        entityId: ctx.user.id,
+      }),
+    )
+    return { ok: true, message: 'Password set — welcome to Companion.' }
+  } catch (error) {
+    console.error('Setting initial password failed:', error)
+    return { ok: false, message: 'Could not set the password — try again.' }
   }
-  const hash = await bcrypt.hash(parsed.data.password, BCRYPT_COST)
-  const account = await prisma.account.findFirst({
-    where: { providerId: 'credential', userId: ctx.user.id },
-    select: { id: true },
-  })
-  if (!account) {
-    return { ok: false, message: 'No credential account found. Contact your college admin.' }
-  }
-  await prisma.account.update({ where: { id: account.id }, data: { password: hash } })
-  await prisma.user.update({
-    where: { id: ctx.user.id },
-    data: { passwordHash: hash, mustSetPassword: false },
-  })
-  await writeAudit({
-    collegeId: user.collegeId,
-    actorId: ctx.user.id,
-    action: 'PASSWORD_SET',
-    entityType: 'User',
-    entityId: ctx.user.id,
-  })
-  return { ok: true, message: 'Password set — welcome to Companion.' }
 }
 
 // ---------------------------------------------------------------------------
@@ -217,17 +231,24 @@ export async function getSecurityStatus(): Promise<{ twoFactorEnabled: boolean }
 // to /login, and the user is stuck in that loop on a blank page.
 // ---------------------------------------------------------------------------
 
-export async function revokeAllSessions(): Promise<{ ok: boolean; message: string }> {
+export async function revokeAllSessions(): Promise<ActionResult> {
   const ctx = await requireAuth()
-  await auth.api.revokeSessions({ headers: await headers() })
-  await writeAudit({
-    collegeId: ctx.collegeId,
-    actorId: ctx.user.id,
-    action: 'SESSIONS_REVOKED',
-    entityType: 'User',
-    entityId: ctx.user.id,
-  })
-  return { ok: true, message: 'Signed out on all devices.' }
+  try {
+    await auth.api.revokeSessions({ headers: await headers() })
+    await bestEffort('Session revocation audit', () =>
+      writeAudit({
+        collegeId: ctx.collegeId,
+        actorId: ctx.user.id,
+        action: 'SESSIONS_REVOKED',
+        entityType: 'User',
+        entityId: ctx.user.id,
+      }),
+    )
+    return { ok: true, message: 'Signed out on all devices.' }
+  } catch (error) {
+    console.error('Revoking sessions failed:', error)
+    return { ok: false, message: 'Could not sign out everywhere — try again.' }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -252,15 +273,20 @@ export async function getNotificationPrefs(): Promise<{ push: boolean; dailySumm
 export async function updateNotificationPrefs(prefs: {
   push: boolean
   dailySummary: boolean
-}): Promise<{ ok: boolean }> {
+}): Promise<ActionResult> {
   const ctx = await requireAuth()
   const parsed = prefsSchema.safeParse(prefs)
-  if (!parsed.success) return { ok: false }
-  await prisma.user.update({
-    where: { id: ctx.user.id },
-    data: { notificationPrefs: parsed.data },
-  })
-  return { ok: true }
+  if (!parsed.success) return { ok: false, message: 'Those preferences look invalid.' }
+  try {
+    await prisma.user.update({
+      where: { id: ctx.user.id },
+      data: { notificationPrefs: parsed.data },
+    })
+  } catch (error) {
+    console.error('Saving notification preferences failed:', error)
+    return { ok: false, message: 'Could not save that preference. Try again.' }
+  }
+  return { ok: true, message: 'Preferences saved.' }
 }
 
 // ---------------------------------------------------------------------------
@@ -270,40 +296,48 @@ export async function updateNotificationPrefs(prefs: {
 // deleted by this flow.
 // ---------------------------------------------------------------------------
 
-export async function requestAccountDeletion(): Promise<{ ok: boolean; message: string }> {
+export async function requestAccountDeletion(): Promise<ActionResult> {
   const ctx = await requireAuth()
-  await writeAudit({
-    collegeId: ctx.collegeId,
-    actorId: ctx.user.id,
-    action: 'ACCOUNT_DELETION_REQUESTED',
-    entityType: 'User',
-    entityId: ctx.user.id,
-    newValue: { requestedAt: new Date().toISOString() },
-  })
-  if (ctx.collegeId) {
-    const admins = await prisma.user.findMany({
-      where: {
-        collegeId: ctx.collegeId,
-        isActive: true,
-        roles: { some: { role: 'COLLEGE_ADMIN' } },
-      },
-      select: { id: true },
+  try {
+    await writeAudit({
+      collegeId: ctx.collegeId,
+      actorId: ctx.user.id,
+      action: 'ACCOUNT_DELETION_REQUESTED',
+      entityType: 'User',
+      entityId: ctx.user.id,
+      newValue: { requestedAt: new Date().toISOString() },
     })
-    if (admins.length > 0) {
-      await prisma.notification.createMany({
-        data: admins.map((a) => ({
-          collegeId: ctx.collegeId as string,
-          userId: a.id,
-          title: 'Account deletion requested',
-          body: `${ctx.user.name} (${ctx.user.email}) asked for their account to be deleted. Review it before acting — academic records held by the college are not affected.`,
-          type: 'SYSTEM' as const,
-        })),
+    if (ctx.collegeId) {
+      const collegeId = ctx.collegeId
+      await bestEffort('Deletion-request notification', async () => {
+        const admins = await prisma.user.findMany({
+          where: {
+            collegeId,
+            isActive: true,
+            roles: { some: { role: 'COLLEGE_ADMIN' } },
+          },
+          select: { id: true },
+        })
+        if (admins.length > 0) {
+          await prisma.notification.createMany({
+            data: admins.map((a) => ({
+              collegeId,
+              userId: a.id,
+              title: 'Account deletion requested',
+              body: `${ctx.user.name} (${ctx.user.email}) asked for their account to be deleted. Review it before acting — academic records held by the college are not affected.`,
+              type: 'SYSTEM' as const,
+            })),
+          })
+        }
       })
     }
-  }
-  return {
-    ok: true,
-    message:
-      'Request recorded. A college admin will review it and contact you — nothing is deleted yet.',
+    return {
+      ok: true,
+      message:
+        'Request recorded. A college admin will review it and contact you — nothing is deleted yet.',
+    }
+  } catch (error) {
+    console.error('Account deletion request failed:', error)
+    return { ok: false, message: 'Could not send the request — try again.' }
   }
 }

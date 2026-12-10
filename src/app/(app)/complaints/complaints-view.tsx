@@ -22,6 +22,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { ComplaintDetail, ComplaintHistoryItem } from '@/lib/student-data'
 import { addComplaintReply, fileComplaint } from '@/lib/actions/student'
+import { runAction } from '@/lib/run-action'
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
 import { StatCard } from '@/components/shared/stat-card'
@@ -142,14 +143,14 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
     fd.set('complaintId', active.id)
     fd.set('body', text)
     startTransition(async () => {
-      const res = await addComplaintReply(fd)
-      if (res.ok) {
-        setReply('')
-        toast.success(res.message)
-        router.refresh()
-      } else {
-        toast.error(res.message)
-      }
+      await runAction(
+        () => addComplaintReply(fd),
+        (res) => {
+          setReply('')
+          toast.success(res.message)
+          router.refresh()
+        },
+      )
     })
   }
 
@@ -164,15 +165,15 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
     fd.set('priority', draft.priority)
     fd.set('description', draft.description.trim())
     startTransition(async () => {
-      const res = await fileComplaint(fd)
-      if (res.ok) {
-        setNewOpen(false)
-        setDraft({ subject: '', category: 'INFRASTRUCTURE', priority: 'MEDIUM', description: '' })
-        toast.success(res.message)
-        router.refresh()
-      } else {
-        toast.error(res.message)
-      }
+      await runAction(
+        () => fileComplaint(fd),
+        (res) => {
+          setNewOpen(false)
+          setDraft({ subject: '', category: 'INFRASTRUCTURE', priority: 'MEDIUM', description: '' })
+          toast.success(res.message)
+          router.refresh()
+        },
+      )
     })
   }
 

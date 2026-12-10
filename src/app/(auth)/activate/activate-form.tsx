@@ -18,15 +18,20 @@ export default function ActivateForm({ name }: { name: string }) {
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true)
-    const result = await setInitialPassword(new FormData(e.currentTarget))
-    setLoading(false)
-    if (!result.ok) {
-      toast.error(result.message)
-      return
+    try {
+      const result = await setInitialPassword(new FormData(e.currentTarget))
+      if (!result.ok) {
+        toast.error(result.message)
+        return
+      }
+      toast.success(result.message)
+      router.push('/dashboard')
+      router.refresh()
+    } catch {
+      toast.error('Something went wrong — try again.')
+    } finally {
+      setLoading(false)
     }
-    toast.success(result.message)
-    router.push('/dashboard')
-    router.refresh()
   }
 
   return (

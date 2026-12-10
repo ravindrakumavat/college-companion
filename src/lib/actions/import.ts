@@ -3,8 +3,9 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
-import { requireRole } from '@/lib/auth-server'
+import { requireCollegeAdmin } from '@/lib/auth-server'
 import { prisma } from '@/lib/prisma'
+import { fileFrom } from '@/lib/form-data'
 import { MAX_CSV_BYTES, parseCsvFile, validateRowShape } from '@/lib/imports/csv'
 import { applyRows, auditImport, validateReferences } from '@/lib/imports/apply'
 
@@ -41,11 +42,6 @@ import type { ResolvedRow } from '@/lib/imports/apply'
 // be left stuck on a spinner.
 
 const typeSchema = z.enum(['STUDENTS', 'FACULTY', 'SUBJECTS', 'ENROLMENTS'])
-
-function fileFrom(formData: FormData, name: string): File | null {
-  const value = formData.get(name)
-  return value instanceof File && value.size > 0 ? value : null
-}
 
 function checkCsvFile(file: File): string | null {
   if (!file.name.toLowerCase().endsWith('.csv')) {
@@ -104,8 +100,8 @@ async function validateAll<T extends ImportType>(
 }
 
 export async function previewImport(formData: FormData): Promise<PreviewResult> {
-  const ctx = await requireRole(['COLLEGE_ADMIN'])
-  if (!ctx.collegeId) {
+  const ctx = await requireCollegeAdmin()
+  if (!ctx) {
     return { ok: false, message: 'Your account belongs to no college.' }
   }
   try {
@@ -161,8 +157,8 @@ export async function previewImport(formData: FormData): Promise<PreviewResult> 
 }
 
 export async function commitImport(formData: FormData): Promise<CommitResult> {
-  const ctx = await requireRole(['COLLEGE_ADMIN'])
-  if (!ctx.collegeId) {
+  const ctx = await requireCollegeAdmin()
+  if (!ctx) {
     return { ok: false, message: 'Your account belongs to no college.' }
   }
   try {
@@ -296,8 +292,8 @@ export type ImportJobSummary = {
 }
 
 export async function getImportJobs(): Promise<ImportJobSummary[]> {
-  const ctx = await requireRole(['COLLEGE_ADMIN'])
-  if (!ctx.collegeId) return []
+  const ctx = await requireCollegeAdmin()
+  if (!ctx) return []
   const jobs = await prisma.importJob.findMany({
     where: { collegeId: ctx.collegeId },
     orderBy: { createdAt: 'desc' },

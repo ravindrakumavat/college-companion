@@ -1,6 +1,6 @@
 import { requireAuth } from '@/lib/auth-server'
-import { getNotesData, getStudentScope, parsePageParam } from '@/lib/student-data'
-import { StudentOnlyNotice } from '@/components/shared/student-only-notice'
+import { getNotesData, getStudentScope, parseEnumParam, parsePageParam } from '@/lib/student-data'
+import { StudentOnlyNotice, studentNoticeReason } from '@/components/shared/student-only-notice'
 import { NotesView } from './notes-view'
 
 type SearchParams = Promise<{ q?: string; subject?: string; sort?: string; page?: string }>
@@ -12,12 +12,10 @@ export default async function NotesPage({ searchParams }: { searchParams: Search
   const ctx = await requireAuth()
   const scope = await getStudentScope(ctx)
   if (!scope) {
-    return (
-      <StudentOnlyNotice reason={ctx.roles.includes('STUDENT') ? 'no-enrolment' : 'not-student'} />
-    )
+    return <StudentOnlyNotice reason={studentNoticeReason(ctx)} />
   }
   const sp = await searchParams
-  const sort: SortKey = SORTS.includes(sp.sort as SortKey) ? (sp.sort as SortKey) : 'recent'
+  const sort: SortKey = parseEnumParam(sp.sort, SORTS, 'recent')
   const subjectId = sp.subject && scope.subjectIds.includes(sp.subject) ? sp.subject : undefined
   const data = await getNotesData(ctx, scope, {
     q: sp.q?.trim() || undefined,

@@ -174,10 +174,13 @@ export default function SettingsPage() {
   }
 
   const confirmDeleteRequest = async () => {
-    const result = await requestAccountDeletion()
+    const result = await requestAccountDeletion().catch(() => ({
+      ok: false,
+      message: 'Could not send the request. Try again later.',
+    }))
     setDeleteOpen(false)
     if (!result.ok) {
-      toast.error('Could not send the request. Try again later.')
+      toast.error(result.message)
       return
     }
     toast.success(result.message)
