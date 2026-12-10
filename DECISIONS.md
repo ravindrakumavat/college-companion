@@ -289,6 +289,87 @@ subjectCode, sectionName, batchName, termName`). Templates are
   only, no faculty assignments). No other seed user changes; no schema
   changes, no migration.
 
+## Phase 2, F2 — Faculty assignments (2026-12-10)
+
+- **Lifecycle:** draft → published → closed. Create/edit/grade/
+  publish/close/release all need the exact (subject, section) pair in
+  the caller's ownKeys; HoD sees department assignments view-only
+  (plus marks CSV export) and may not write for another faculty
+  member. A published assignment freezes title, subject, section and
+  total marks; description and due date stay editable (a due-date
+  change notifies every enrolled student). Rubric, allowLate and
+  resubmissionAllowed are frozen too — beyond the spec's letter,
+  deliberately: the rubric is the marking criteria and must not
+  change after students start, and the late/resubmission policy is
+  part of the published contract. Closing stops new submissions;
+  grading continues. No assignment delete in this slice.
+- **Grading:** marks (0–totalMarks, validated server-side) + optional
+  letter (O / A+ / A / B / C / D / E / P / F) + feedback. At least one
+  of marks/letter is required. Marks may be fractional (halves are
+  real grading); the marks/totalMarks ratio feeds GPA the same way.
+  Marks need the assignment to have total marks; without them it is letter-only. One grade per
+  submission (`@@unique([submissionId])`); an unreleased grade is
+  updated in place (`GRADE_SAVED`, previous value recorded), a
+  released grade is edited only as a correction (`GRADE_CORRECTED`,
+  stays released, students see the new value with no special flag).
+  A grade soft-deleted by a resubmission is resurrected by the next
+  save (the upsert sets `deletedAt: null`) — the old marks were for
+  the superseded file, so no previous value is recorded for that save.
+- **Release:** bulk per assignment, one atomic updateMany setting
+  `released = true` on the unreleased, not-soft-deleted grades only
+  (the deletedAt guard stops a grade soft-deleted by a resubmission
+  mid-release from being released and later resurrected as released);
+  one `GRADE_RELEASED` audit entry per assignment listing the grade ids;
+  each graded student is notified (type GRADE). Releasing with zero
+  graded submissions is refused ("Nothing to release yet.").
+- **Attached files:** the File model has no assignmentId column and
+  Phase 2 adds no schema changes, so the linkage is the storage key:
+  assignment attachments upload to
+  `college-<id>/assignments/<assignmentId>/<uuid>/<name>` and a file
+  belongs to the assignment exactly when its storage key starts with
+  that prefix (see `assignmentFileKeyPrefix` /
+  `assignmentIdFromStorageKey` in files/storage.ts). The assignment id
+  is minted up front (crypto.randomUUID) so the key can be built
+  before the create transaction; the File row is created inside the
+  transaction, so a failed save leaves only an orphaned blob, never
+  an orphaned row (the Phase 1 pattern). Same 10 MB / note-type
+  limits as notes, same per-college quota, same UNSCANNED labelling.
+  Files are SECTION-visible, so enrolled students of the section can
+  download them through the existing /api/files/[id] route once the
+  assignment is published. If a File.assignmentId column is ever
+  added, the prefix becomes redundant, not wrong.
+- **HoD downloads:** the shared /api/files/[id] route grants
+  SECTION/SUBJECT downloads through the _student_ scope only, so an
+  HoD viewing another faculty member's assignment sees the attached
+  file names but no download link (the route would 403). Owners and
+  enrolled students get links. College admins hit the same 403 on
+  files they do not own (they are not students). Widening the route
+  for staff viewers is deferred — it changes a shared permission
+  check; revisit when staff file access is next touched (e.g. A1).
+- **Due dates:** the form's `datetime-local` value is parsed as a UTC
+  wall-clock date (same convention as F1's heldAtFor and the seed),
+  so a 23:59 deadline stays 23:59 wherever the server runs.
+- **Audit:** `ASSIGNMENT_CREATED`, `ASSIGNMENT_PUBLISHED`,
+  `ASSIGNMENT_CLOSED` (title/subject/due date in newValue, per the
+  spec); `ASSIGNMENT_UPDATED` for description/due-date/file edits —
+  the spec does not name an update action, but every sensitive staff
+  action must be audited, so edits write one with previous/new values.
+  `GRADE_SAVED`, `GRADE_RELEASED` (one entry per assignment, grade
+  ids listed), `GRADE_CORRECTED`.
+- **Students:** the released-grade payload now carries marks +
+  totalMarks (released only — unreleased grades stay invisible and
+  never count toward GPA, per Phase 1) and the assignment's rubric
+  and attached files, shown in the assignment detail dialog. The
+  Phase 1 visibility rule (PUBLISHED + enrolled) is unchanged.
+- **Marks CSV:** GET /api/faculty/assignments/[id]/marks.csv, one row
+  per submission (name, roll, submitted at, late, marks, total marks,
+  letter, feedback, released), Papa.unparse escaping, UTF-8 BOM for
+  Excel. Faculty export their own assignments, HoD their
+  department's, college admins their college's. No submissions means
+  headers only, not an error. Admin export has no UI yet — A1 wires
+  it; the route already allows it.
+- **No seed changes, no schema changes, no migration** in this slice.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

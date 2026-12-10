@@ -9,7 +9,8 @@ import type { AuthContext } from './auth-server'
 import { getCollegeSettings, lateGraceMs } from './college-settings'
 import { getFacultyScope, getFacultyShellCounts } from './faculty-data'
 import { computeGpa, type GradeInput } from './grading'
-import { initialsOf } from './utils'
+import { assignmentIdFromStorageKey } from './files/storage'
+import { formatBytes, initialsOf } from './utils'
 import {
   countAttendance,
   fortnightlySeries,
@@ -57,6 +58,12 @@ export type StudentScope = {
    * `sectionId` are the primary (first) section, used for display and
    * for section-scoped uploads. */
   sectionIds: string[]
+  /** Exact (subject, section) pairs the student is enrolled in this
+   * term. Any query that joins subject and section must filter by
+   * these pairs, never by the independent subjectIds/sectionIds sets
+   * — the cross product would match another section's class (a student
+   * in (CSC601, A) + (CSC602, B) must not see CSC601/B). */
+  enrolmentPairs: { subjectId: string; sectionId: string }[]
   batchId: string
   departmentId: string
 }
@@ -125,6 +132,12 @@ export const getStudentScope = cache(async (ctx: AuthContext): Promise<StudentSc
 
   const subjectIds = [...new Set(enrolments.map((e) => e.subjectId))]
   const sectionIds = [...new Set(enrolments.map((e) => e.sectionId))]
+  // One enrolment per (student, subject, term), so the pairs are
+  // already unique — no dedupe needed.
+  const enrolmentPairs = enrolments.map((e) => ({
+    subjectId: e.subjectId,
+    sectionId: e.sectionId,
+  }))
   const facultyAssignments = await prisma.facultyAssignment.findMany({
     where: {
       collegeId,
@@ -177,6 +190,7 @@ export const getStudentScope = cache(async (ctx: AuthContext): Promise<StudentSc
     subjectIds,
     sectionId: section.id,
     sectionIds,
+    enrolmentPairs,
     batchId: batch.id,
     departmentId: department.id,
   }
@@ -223,12 +237,6 @@ export function paginate(
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
   const safePage = Math.min(page, totalPages)
   return { totalPages, safePage, skip: (safePage - 1) * pageSize, take: pageSize }
-}
-
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 /**
@@ -285,15 +293,24 @@ export function assignmentStatusOf(
   return dueDate < now ? 'overdue' : 'pending'
 }
 
-/** Base filter for assignments visible to this student (any section). */
+/** Base filter for assignments visible to this student. Sectioned
+ * assignments match only the student's exact (subject, section)
+ * enrolment pairs — never the cross product of the two id sets, which
+ * would show another section's class. College-wide assignments
+ * (sectionId null) match on the subject alone. */
 function assignmentBaseWhere(scope: StudentScope): Prisma.AssignmentWhereInput {
   return {
     collegeId: scope.collegeId,
     termId: scope.term.id,
-    subjectId: { in: scope.subjectIds },
     status: { in: ['PUBLISHED', 'CLOSED'] },
     deletedAt: null,
-    OR: [{ sectionId: null }, { sectionId: { in: scope.sectionIds } }],
+    OR: [
+      { sectionId: null, subjectId: { in: scope.subjectIds } },
+      ...scope.enrolmentPairs.map((p) => ({
+        subjectId: p.subjectId,
+        sectionId: p.sectionId,
+      })),
+    ],
   }
 }
 
@@ -714,6 +731,8 @@ export type AssignmentListItem = {
   subject: string
   subjectId: string
   description: string | null
+  /** Free-text rubric (F2) — shown to students with the assignment. */
+  rubric: string | null
   dueDate: string
   totalMarks: number | null
   allowLate: boolean
@@ -722,7 +741,16 @@ export type AssignmentListItem = {
   /** The assignment itself is CLOSED: it shows its derived status in
    * the list, but the server rejects new submissions to it. */
   isClosed: boolean
-  grade: { letter: string | null; feedback: string | null } | null
+  grade: {
+    letter: string | null
+    feedback: string | null
+    marks: number | null
+    totalMarks: number | null
+  } | null
+  /** Files the faculty attached to the assignment (F2) — downloadable
+   * from the detail dialog. Only ever listed on published assignments
+   * the student is enrolled in, like everything else here. */
+  files: { id: string; fileName: string; sizeBytes: number }[]
   submittedAt: string | null
   isLate: boolean
   /** The server would accept a first submission for this item right
@@ -808,6 +836,7 @@ export async function getAssignmentsData(
     id: true,
     title: true,
     description: true,
+    rubric: true,
     dueDate: true,
     totalMarks: true,
     allowLate: true,
@@ -822,7 +851,13 @@ export async function getAssignmentsData(
         // A soft-deleted grade is not a released grade: match the
         // SQL definition in assignmentStatusWhere('graded').
         grade: {
-          select: { gradeLetter: true, feedback: true, released: true },
+          select: {
+            gradeLetter: true,
+            feedback: true,
+            released: true,
+            marks: true,
+            totalMarks: true,
+          },
           where: { deletedAt: null },
         },
       },
@@ -837,7 +872,7 @@ export async function getAssignmentsData(
     getCollegeSettings(scope.collegeId),
   ])
   const { totalPages, safePage, skip, take } = paginate(total, page, pageSize)
-  const [rows, submittableRows] = await prisma.$transaction([
+  const [rows, submittableRows, attachmentRows] = await prisma.$transaction([
     prisma.assignment.findMany({
       where,
       select: rowSelect,
@@ -853,7 +888,30 @@ export async function getAssignmentsData(
       // so the page never pulls the whole term for it.
       take: 100,
     }),
+    // Attached files (F2) for the student's subjects, grouped by
+    // assignment below. The storage-key prefix is the linkage (see
+    // StorageKind in files/storage.ts). The subject filter is only a
+    // coarse pre-filter — the real gate is the grouping: a file
+    // surfaces only on an assignment in this student's (exact-pair
+    // scoped) list, so another section's attachments never appear.
+    prisma.file.findMany({
+      where: {
+        collegeId: scope.collegeId,
+        deletedAt: null,
+        subjectId: { in: scope.subjectIds },
+        storageKey: { startsWith: `college-${scope.collegeId}/assignments/` },
+      },
+      select: { id: true, fileName: true, sizeBytes: true, storageKey: true },
+    }),
   ])
+  const filesByAssignment = new Map<string, { id: string; fileName: string; sizeBytes: number }[]>()
+  for (const f of attachmentRows) {
+    const assignmentId = assignmentIdFromStorageKey(f.storageKey)
+    if (!assignmentId) continue
+    const list = filesByAssignment.get(assignmentId) ?? []
+    list.push({ id: f.id, fileName: f.fileName, sizeBytes: f.sizeBytes })
+    filesByAssignment.set(assignmentId, list)
+  }
 
   // The server's deadline rule (see submitAssignment) applies the
   // college's late-grace window to every submission, resubmissions
@@ -887,13 +945,25 @@ export async function getAssignmentsData(
       subject: a.subject.name,
       subjectId: a.subject.id,
       description: a.description,
+      rubric: a.rubric,
       dueDate: a.dueDate.toISOString(),
       totalMarks: a.totalMarks === null ? null : Number(a.totalMarks),
       allowLate: a.allowLate,
       resubmissionAllowed: a.resubmissionAllowed,
       status,
       isClosed: a.status === 'CLOSED',
-      grade: grade?.released ? { letter: grade.gradeLetter, feedback: grade.feedback } : null,
+      grade: grade?.released
+        ? {
+            letter: grade.gradeLetter,
+            feedback: grade.feedback,
+            marks: grade.marks === null || grade.marks === undefined ? null : Number(grade.marks),
+            totalMarks:
+              grade.totalMarks === null || grade.totalMarks === undefined
+                ? null
+                : Number(grade.totalMarks),
+          }
+        : null,
+      files: filesByAssignment.get(a.id) ?? [],
       submittedAt: sub ? sub.submittedAt.toISOString() : null,
       isLate: sub?.isLate ?? false,
       canSubmit,

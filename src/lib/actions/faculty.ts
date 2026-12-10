@@ -7,6 +7,17 @@ import { requireRole } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import { getCollegeSettings } from '@/lib/college-settings'
 import { prisma } from '@/lib/prisma'
+import { notify } from '@/lib/notifications'
+import {
+  assignmentFileKeyPrefix,
+  deleteBlobBestEffort,
+  FILE_LIMITS,
+  getFileStorage,
+  StorageNotConfiguredError,
+  validateUploadFile,
+} from '@/lib/files/storage'
+import { checkCollegeStorageQuota } from '@/lib/files/quota'
+import { fileFrom } from '@/lib/form-data'
 import {
   assignmentKey,
   canEditSession,
@@ -502,5 +513,909 @@ export async function deleteAttendanceSession(formData: FormData): Promise<Actio
   } catch (error) {
     console.error('deleteAttendanceSession failed:', error)
     return { ok: false, message: 'Could not delete the session — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Assignments (Phase 2, F2) — create / edit / publish / close / grade /
+// release. The same scope rules as F1: every write needs the exact
+// (subject, section) pair in the caller's ownKeys. HoD sees department
+// assignments view-only and may export marks, but may not create,
+// edit, grade, publish, close or release for another faculty member.
+// ---------------------------------------------------------------------------
+
+const GRADE_LETTERS = ['O', 'A+', 'A', 'B', 'C', 'D', 'E', 'P', 'F'] as const
+
+/** `datetime-local` value ("YYYY-MM-DDTHH:MM") as a UTC wall-clock
+ * Date — the same convention as F1's heldAtFor and the seed's due
+ * dates, so a 23:59 deadline stays 23:59 wherever the server runs. */
+function parseDueDate(value: unknown): Date | null {
+  if (typeof value !== 'string') return null
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null
+  const d = new Date(`${value}:00.000Z`)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+/** Total-marks field: empty means "grade by letter only", otherwise a
+ * whole number from 1 to 10000. Returns 'invalid' for a bad value so
+ * the caller can refuse with a clear message. */
+function parseTotalMarks(raw: FormDataEntryValue | null): number | null | 'invalid' {
+  if (raw === null || raw === '') return null
+  const n = Number(raw)
+  if (!Number.isInteger(n) || n < 1 || n > 10000) return 'invalid'
+  return n
+}
+
+function parseCheckbox(raw: FormDataEntryValue | null): boolean {
+  return raw === 'on'
+}
+
+/** ACTIVE-enrolled student ids for one class — the recipients of
+ * publish / due-date notifications. */
+async function enrolledStudentIds(
+  collegeId: string,
+  termId: string,
+  subjectId: string,
+  sectionId: string | null,
+): Promise<string[]> {
+  const rows = await prisma.enrolment.findMany({
+    where: {
+      collegeId,
+      termId,
+      subjectId,
+      ...(sectionId ? { sectionId } : {}),
+      status: 'ACTIVE',
+    },
+    select: { studentId: true },
+  })
+  return rows.map((r) => r.studentId)
+}
+
+/** The assignment a write action is about, with the caller's write
+ * permission already decided. Returns the row or the refusal message
+ * — the caller never trusts the id alone. */
+async function loadAssignmentForWrite(
+  scope: { collegeId: string; term: { id: string }; ownKeys: string[] },
+  assignmentId: string,
+): Promise<
+  { assignment: NonNullable<Awaited<ReturnType<typeof loadAssignmentRow>>> } | { error: string }
+> {
+  const assignment = await loadAssignmentRow(scope.collegeId, scope.term.id, assignmentId)
+  if (!assignment) return { error: 'That assignment is not available to you.' }
+  if (!scope.ownKeys.includes(assignmentKey(assignment.subjectId, assignment.sectionId ?? ''))) {
+    return { error: 'That assignment is not one of yours.' }
+  }
+  return { assignment }
+}
+
+async function loadAssignmentRow(collegeId: string, termId: string, assignmentId: string) {
+  return prisma.assignment.findFirst({
+    where: { id: assignmentId, collegeId, termId, deletedAt: null },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      dueDate: true,
+      totalMarks: true,
+      rubric: true,
+      allowLate: true,
+      resubmissionAllowed: true,
+      status: true,
+      subjectId: true,
+      sectionId: true,
+      createdById: true,
+    },
+  })
+}
+
+/** Upload one attached file to Blob and return its storage key. The
+ * File row is created by the caller inside its transaction — a failed
+ * transaction leaves only an orphaned blob, never an orphaned row
+ * (the Phase 1 pattern). Returns the key or the refusal message. */
+async function uploadAssignmentFile(
+  scope: { collegeId: string },
+  assignmentId: string,
+  file: File,
+  ownerId: string,
+): Promise<{ key: string } | { error: string }> {
+  const fileError = validateUploadFile(file, FILE_LIMITS.noteMimeTypes)
+  if (fileError) return { error: fileError }
+  const quotaError = await checkCollegeStorageQuota(scope.collegeId, file.size)
+  if (quotaError) return { error: quotaError }
+  const storage = getFileStorage()
+  try {
+    const ref = await storage.upload({
+      collegeId: scope.collegeId,
+      ownerId,
+      kind: 'assignments',
+      assignmentId,
+      fileName: file.name,
+      mimeType: file.type,
+      sizeBytes: file.size,
+      file,
+    })
+    return { key: ref.key }
+  } catch (error) {
+    if (error instanceof StorageNotConfiguredError) {
+      return {
+        error:
+          'File upload is not available yet — the college has not set up file storage. The assignment was not saved.',
+      }
+    }
+    return { error: 'File upload failed — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Create an assignment (saved as DRAFT).
+// ---------------------------------------------------------------------------
+
+const createAssignmentSchema = z.object({
+  title: z.string().trim().min(1, 'Give the assignment a title.').max(200),
+  description: z.string().trim().min(1, 'Give the assignment a description.').max(5000),
+  subjectId: z.string().min(1),
+  sectionId: z.string().min(1),
+  rubric: z.string().trim().max(5000).optional(),
+})
+
+export async function createAssignment(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD'])
+  try {
+    const parsed = createAssignmentSchema.safeParse({
+      title: formData.get('title'),
+      description: formData.get('description'),
+      subjectId: formData.get('subjectId'),
+      sectionId: formData.get('sectionId'),
+      rubric: formData.get('rubric') ?? undefined,
+    })
+    if (!parsed.success)
+      return { ok: false, message: 'Check the assignment details and try again.' }
+    const dueDate = parseDueDate(formData.get('dueDate'))
+    if (!dueDate) return { ok: false, message: 'Pick a due date for the assignment.' }
+    const totalMarks = parseTotalMarks(formData.get('totalMarks'))
+    if (totalMarks === 'invalid') {
+      return { ok: false, message: 'Total marks must be a whole number from 1 to 10000, or empty.' }
+    }
+
+    const scope = await getFacultyScope(ctx)
+    if (!scope) return { ok: false, message: 'Your faculty assignment could not be found.' }
+    if (!scope.ownKeys.includes(assignmentKey(parsed.data.subjectId, parsed.data.sectionId))) {
+      return { ok: false, message: 'You are not assigned to this class.' }
+    }
+
+    // The id is minted up front so the attached file's storage key can
+    // carry it (the key IS the assignment linkage — see StorageKind).
+    const assignmentId = crypto.randomUUID()
+    const file = fileFrom(formData, 'file')
+    let fileRef: { key: string; fileName: string; mimeType: string; sizeBytes: number } | null =
+      null
+    if (file) {
+      const uploaded = await uploadAssignmentFile(scope, assignmentId, file, ctx.user.id)
+      if ('error' in uploaded) return { ok: false, message: uploaded.error }
+      fileRef = {
+        key: uploaded.key,
+        fileName: file.name,
+        mimeType: file.type,
+        sizeBytes: file.size,
+      }
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.assignment.create({
+        data: {
+          id: assignmentId,
+          collegeId: scope.collegeId,
+          subjectId: parsed.data.subjectId,
+          sectionId: parsed.data.sectionId,
+          termId: scope.term.id,
+          title: parsed.data.title,
+          description: parsed.data.description,
+          dueDate,
+          totalMarks,
+          rubric: parsed.data.rubric ? parsed.data.rubric : null,
+          allowLate: parseCheckbox(formData.get('allowLate')),
+          resubmissionAllowed: parseCheckbox(formData.get('resubmissionAllowed')),
+          status: 'DRAFT',
+          createdById: ctx.user.id,
+        },
+      })
+      if (fileRef) {
+        await tx.file.create({
+          data: {
+            collegeId: scope.collegeId,
+            ownerId: ctx.user.id,
+            storageKey: fileRef.key,
+            fileName: fileRef.fileName,
+            mimeType: fileRef.mimeType,
+            sizeBytes: fileRef.sizeBytes,
+            visibility: 'SECTION',
+            subjectId: parsed.data.subjectId,
+            sectionId: parsed.data.sectionId,
+          },
+        })
+      }
+    })
+
+    await bestEffort('ASSIGNMENT_CREATED audit', () =>
+      writeAudit({
+        collegeId: scope.collegeId,
+        actorId: ctx.user.id,
+        action: 'ASSIGNMENT_CREATED',
+        entityType: 'Assignment',
+        entityId: assignmentId,
+        newValue: {
+          title: parsed.data.title,
+          subjectId: parsed.data.subjectId,
+          sectionId: parsed.data.sectionId,
+          dueDate: dueDate.toISOString(),
+          totalMarks,
+        },
+      }),
+    )
+
+    revalidatePath('/faculty/assignments')
+    revalidatePath('/faculty')
+    return { ok: true, message: 'Assignment saved as a draft.' }
+  } catch (error) {
+    console.error('createAssignment failed:', error)
+    return { ok: false, message: 'Could not save the assignment — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Edit an assignment. Drafts may change anything (still only within
+// the caller's own classes); published assignments freeze title,
+// subject, section and total marks — only the description, due date
+// and attached files may change.
+// ---------------------------------------------------------------------------
+
+const updateAssignmentSchema = z.object({
+  assignmentId: z.string().min(1),
+  title: z.string().trim().min(1, 'Give the assignment a title.').max(200),
+  description: z.string().trim().min(1, 'Give the assignment a description.').max(5000),
+  subjectId: z.string().min(1),
+  sectionId: z.string().min(1),
+  rubric: z.string().trim().max(5000).optional(),
+})
+
+export async function updateAssignment(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD'])
+  try {
+    const parsed = updateAssignmentSchema.safeParse({
+      assignmentId: formData.get('assignmentId'),
+      title: formData.get('title'),
+      description: formData.get('description'),
+      subjectId: formData.get('subjectId'),
+      sectionId: formData.get('sectionId'),
+      rubric: formData.get('rubric') ?? undefined,
+    })
+    if (!parsed.success)
+      return { ok: false, message: 'Check the assignment details and try again.' }
+    const dueDate = parseDueDate(formData.get('dueDate'))
+    if (!dueDate) return { ok: false, message: 'Pick a due date for the assignment.' }
+    const totalMarks = parseTotalMarks(formData.get('totalMarks'))
+    if (totalMarks === 'invalid') {
+      return { ok: false, message: 'Total marks must be a whole number from 1 to 10000, or empty.' }
+    }
+
+    const scope = await getFacultyScope(ctx)
+    if (!scope) return { ok: false, message: 'Your faculty assignment could not be found.' }
+    const loaded = await loadAssignmentForWrite(scope, parsed.data.assignmentId)
+    if ('error' in loaded) return { ok: false, message: loaded.error }
+    const assignment = loaded.assignment
+    const isDraft = assignment.status === 'DRAFT'
+
+    // A published (or closed) assignment freezes title, subject,
+    // section and total marks. The form does not send them, but a
+    // forged request must not silently change them either.
+    if (
+      !isDraft &&
+      (parsed.data.title !== assignment.title ||
+        parsed.data.subjectId !== assignment.subjectId ||
+        parsed.data.sectionId !== (assignment.sectionId ?? '') ||
+        totalMarks !== assignment.totalMarks ||
+        (parsed.data.rubric ?? '') !== (assignment.rubric ?? ''))
+    ) {
+      return {
+        ok: false,
+        message: 'That assignment is published — only the description and due date can be changed.',
+      }
+    }
+    if (
+      !isDraft &&
+      (parseCheckbox(formData.get('allowLate')) !== assignment.allowLate ||
+        parseCheckbox(formData.get('resubmissionAllowed')) !== assignment.resubmissionAllowed)
+    ) {
+      return {
+        ok: false,
+        message: 'That assignment is published — only the description and due date can be changed.',
+      }
+    }
+
+    // The new (subject, section) pair must be one of the caller's own
+    // classes. loadAssignmentForWrite checked only the assignment's
+    // current pair — a draft may move, so a forged request could
+    // otherwise move it into another faculty member's class. For a
+    // published assignment the frozen-field check above already pins
+    // the pair to its stored value; the check is harmless there.
+    if (!scope.ownKeys.includes(assignmentKey(parsed.data.subjectId, parsed.data.sectionId))) {
+      return { ok: false, message: 'You are not assigned to this class.' }
+    }
+
+    const next = {
+      title: parsed.data.title,
+      description: parsed.data.description,
+      subjectId: parsed.data.subjectId,
+      sectionId: parsed.data.sectionId,
+      dueDate,
+      totalMarks,
+      rubric: parsed.data.rubric ? parsed.data.rubric : null,
+      allowLate: parseCheckbox(formData.get('allowLate')),
+      resubmissionAllowed: parseCheckbox(formData.get('resubmissionAllowed')),
+    }
+    // For a published assignment only the description, due date and
+    // files change — the frozen fields keep their stored values even
+    // if the form sent them.
+    const updateData = isDraft
+      ? next
+      : {
+          description: next.description,
+          dueDate: next.dueDate,
+        }
+
+    const file = fileFrom(formData, 'file')
+    let fileRef: { key: string; fileName: string; mimeType: string; sizeBytes: number } | null =
+      null
+    if (file) {
+      const uploaded = await uploadAssignmentFile(scope, assignment.id, file, ctx.user.id)
+      if ('error' in uploaded) return { ok: false, message: uploaded.error }
+      fileRef = {
+        key: uploaded.key,
+        fileName: file.name,
+        mimeType: file.type,
+        sizeBytes: file.size,
+      }
+    }
+
+    const dueDateChanged = dueDate.getTime() !== assignment.dueDate.getTime()
+    await prisma.$transaction(async (tx) => {
+      await tx.assignment.update({
+        where: { id: assignment.id },
+        data: updateData,
+      })
+      if (fileRef) {
+        await tx.file.create({
+          data: {
+            collegeId: scope.collegeId,
+            ownerId: ctx.user.id,
+            storageKey: fileRef.key,
+            fileName: fileRef.fileName,
+            mimeType: fileRef.mimeType,
+            sizeBytes: fileRef.sizeBytes,
+            visibility: 'SECTION',
+            subjectId: assignment.subjectId,
+            sectionId: assignment.sectionId,
+          },
+        })
+      }
+    })
+
+    // A due-date change on a published assignment tells every enrolled
+    // student — the deadline they see has moved.
+    if (!isDraft && dueDateChanged) {
+      const studentIds = await enrolledStudentIds(
+        scope.collegeId,
+        scope.term.id,
+        assignment.subjectId,
+        assignment.sectionId,
+      )
+      for (const studentId of studentIds) {
+        await bestEffort('due-date notification', () =>
+          notify({
+            collegeId: scope.collegeId,
+            userId: studentId,
+            title: `Due date changed: ${assignment.title}`,
+            body: `The due date is now ${dueDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
+            type: 'ASSIGNMENT',
+            relatedId: assignment.id,
+          }),
+        )
+      }
+    }
+
+    await bestEffort('ASSIGNMENT_UPDATED audit', () =>
+      writeAudit({
+        collegeId: scope.collegeId,
+        actorId: ctx.user.id,
+        action: 'ASSIGNMENT_UPDATED',
+        entityType: 'Assignment',
+        entityId: assignment.id,
+        previousValue: {
+          title: assignment.title,
+          description: assignment.description,
+          dueDate: assignment.dueDate.toISOString(),
+          totalMarks: assignment.totalMarks,
+        },
+        newValue: {
+          title: isDraft ? next.title : assignment.title,
+          description: updateData.description,
+          dueDate: updateData.dueDate.toISOString(),
+          totalMarks: isDraft ? next.totalMarks : assignment.totalMarks,
+          fileAdded: fileRef ? fileRef.fileName : undefined,
+        },
+      }),
+    )
+
+    revalidatePath('/faculty/assignments')
+    revalidatePath(`/faculty/assignments/${assignment.id}/edit`)
+    revalidatePath(`/faculty/assignments/${assignment.id}/grade`)
+    revalidatePath('/assignments')
+    return { ok: true, message: 'Assignment updated.' }
+  } catch (error) {
+    console.error('updateAssignment failed:', error)
+    return { ok: false, message: 'Could not save the assignment — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Remove one attached file from an assignment.
+// ---------------------------------------------------------------------------
+
+const removeFileSchema = z.object({
+  assignmentId: z.string().min(1),
+  fileId: z.string().min(1),
+})
+
+export async function removeAssignmentFile(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD'])
+  try {
+    const parsed = removeFileSchema.safeParse({
+      assignmentId: formData.get('assignmentId'),
+      fileId: formData.get('fileId'),
+    })
+    if (!parsed.success) return { ok: false, message: 'That file looks incomplete.' }
+
+    const scope = await getFacultyScope(ctx)
+    if (!scope) return { ok: false, message: 'Your faculty assignment could not be found.' }
+    const loaded = await loadAssignmentForWrite(scope, parsed.data.assignmentId)
+    if ('error' in loaded) return { ok: false, message: loaded.error }
+    const assignment = loaded.assignment
+
+    const file = await prisma.file.findFirst({
+      where: { id: parsed.data.fileId, collegeId: scope.collegeId, deletedAt: null },
+      select: { id: true, fileName: true, storageKey: true },
+    })
+    // The storage-key prefix is the linkage: only a file attached to
+    // THIS assignment may be removed through it.
+    if (
+      !file ||
+      !file.storageKey.startsWith(assignmentFileKeyPrefix(scope.collegeId, assignment.id))
+    ) {
+      return { ok: false, message: 'That file is not attached to this assignment.' }
+    }
+
+    await prisma.file.update({ where: { id: file.id }, data: { deletedAt: new Date() } })
+    await deleteBlobBestEffort(getFileStorage(), file.storageKey)
+
+    await bestEffort('ASSIGNMENT_UPDATED audit', () =>
+      writeAudit({
+        collegeId: scope.collegeId,
+        actorId: ctx.user.id,
+        action: 'ASSIGNMENT_UPDATED',
+        entityType: 'Assignment',
+        entityId: assignment.id,
+        newValue: { removedFile: file.fileName },
+      }),
+    )
+
+    revalidatePath(`/faculty/assignments/${assignment.id}/edit`)
+    revalidatePath(`/faculty/assignments/${assignment.id}/grade`)
+    return { ok: true, message: 'File removed.' }
+  } catch (error) {
+    console.error('removeAssignmentFile failed:', error)
+    return { ok: false, message: 'Could not remove the file — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Publish: DRAFT → PUBLISHED, notifying every enrolled student.
+// ---------------------------------------------------------------------------
+
+const publishSchema = z.object({ assignmentId: z.string().min(1) })
+
+export async function publishAssignment(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD'])
+  try {
+    const parsed = publishSchema.safeParse({ assignmentId: formData.get('assignmentId') })
+    if (!parsed.success) return { ok: false, message: 'That assignment looks incomplete.' }
+
+    const scope = await getFacultyScope(ctx)
+    if (!scope) return { ok: false, message: 'Your faculty assignment could not be found.' }
+    const loaded = await loadAssignmentForWrite(scope, parsed.data.assignmentId)
+    if ('error' in loaded) return { ok: false, message: loaded.error }
+    const assignment = loaded.assignment
+    if (assignment.status !== 'DRAFT') {
+      return {
+        ok: false,
+        message:
+          assignment.status === 'PUBLISHED'
+            ? 'That assignment is already published.'
+            : 'That assignment is closed.',
+      }
+    }
+    // The spec's error state: publishing needs a due date and a
+    // subject. Both are required at create, so this is a re-check —
+    // a row that somehow lacks them must never go live.
+    if (!assignment.dueDate || !assignment.subjectId) {
+      return {
+        ok: false,
+        message: 'Give the assignment a due date and a subject before publishing.',
+      }
+    }
+
+    await prisma.assignment.update({
+      where: { id: assignment.id },
+      data: { status: 'PUBLISHED' },
+    })
+
+    const studentIds = await enrolledStudentIds(
+      scope.collegeId,
+      scope.term.id,
+      assignment.subjectId,
+      assignment.sectionId,
+    )
+    for (const studentId of studentIds) {
+      await bestEffort('publish notification', () =>
+        notify({
+          collegeId: scope.collegeId,
+          userId: studentId,
+          title: `New assignment: ${assignment.title}`,
+          body: `Due ${assignment.dueDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
+          type: 'ASSIGNMENT',
+          relatedId: assignment.id,
+        }),
+      )
+    }
+
+    await bestEffort('ASSIGNMENT_PUBLISHED audit', () =>
+      writeAudit({
+        collegeId: scope.collegeId,
+        actorId: ctx.user.id,
+        action: 'ASSIGNMENT_PUBLISHED',
+        entityType: 'Assignment',
+        entityId: assignment.id,
+        newValue: {
+          title: assignment.title,
+          subjectId: assignment.subjectId,
+          sectionId: assignment.sectionId,
+          dueDate: assignment.dueDate.toISOString(),
+        },
+      }),
+    )
+
+    revalidatePath('/faculty/assignments')
+    revalidatePath(`/faculty/assignments/${assignment.id}/grade`)
+    revalidatePath('/assignments')
+    return { ok: true, message: 'Assignment published — enrolled students have been notified.' }
+  } catch (error) {
+    console.error('publishAssignment failed:', error)
+    return { ok: false, message: 'Could not publish the assignment — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Close: PUBLISHED → CLOSED (no new submissions; grading continues).
+// ---------------------------------------------------------------------------
+
+const closeSchema = z.object({ assignmentId: z.string().min(1) })
+
+export async function closeAssignment(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD'])
+  try {
+    const parsed = closeSchema.safeParse({ assignmentId: formData.get('assignmentId') })
+    if (!parsed.success) return { ok: false, message: 'That assignment looks incomplete.' }
+
+    const scope = await getFacultyScope(ctx)
+    if (!scope) return { ok: false, message: 'Your faculty assignment could not be found.' }
+    const loaded = await loadAssignmentForWrite(scope, parsed.data.assignmentId)
+    if ('error' in loaded) return { ok: false, message: loaded.error }
+    const assignment = loaded.assignment
+    if (assignment.status !== 'PUBLISHED') {
+      return {
+        ok: false,
+        message:
+          assignment.status === 'DRAFT'
+            ? 'That assignment is still a draft — publish it before closing it.'
+            : 'That assignment is already closed.',
+      }
+    }
+
+    await prisma.assignment.update({
+      where: { id: assignment.id },
+      data: { status: 'CLOSED' },
+    })
+
+    await bestEffort('ASSIGNMENT_CLOSED audit', () =>
+      writeAudit({
+        collegeId: scope.collegeId,
+        actorId: ctx.user.id,
+        action: 'ASSIGNMENT_CLOSED',
+        entityType: 'Assignment',
+        entityId: assignment.id,
+        newValue: {
+          title: assignment.title,
+          subjectId: assignment.subjectId,
+          sectionId: assignment.sectionId,
+          dueDate: assignment.dueDate.toISOString(),
+        },
+      }),
+    )
+
+    revalidatePath('/faculty/assignments')
+    revalidatePath(`/faculty/assignments/${assignment.id}/grade`)
+    revalidatePath('/assignments')
+    return { ok: true, message: 'Assignment closed — no new submissions.' }
+  } catch (error) {
+    console.error('closeAssignment failed:', error)
+    return { ok: false, message: 'Could not close the assignment — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Grade one submission: marks + letter + feedback. One grade per
+// submission (@@unique([submissionId])) — an unreleased grade is
+// updated in place, a released grade is a correction (GRADE_CORRECTED,
+// never a silent overwrite), and a grade soft-deleted by a
+// resubmission is resurrected with the new marks (the old marks were
+// for the superseded file).
+// ---------------------------------------------------------------------------
+
+const saveGradeSchema = z.object({
+  submissionId: z.string().min(1),
+  marks: z.string().trim().optional(),
+  gradeLetter: z.string().trim().optional(),
+  feedback: z.string().trim().max(2000).optional(),
+})
+
+export async function saveGrade(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD'])
+  try {
+    const parsed = saveGradeSchema.safeParse({
+      submissionId: formData.get('submissionId'),
+      marks: formData.get('marks') ?? undefined,
+      gradeLetter: formData.get('gradeLetter') ?? undefined,
+      feedback: formData.get('feedback') ?? undefined,
+    })
+    if (!parsed.success) return { ok: false, message: 'Check the grade and try again.' }
+
+    const scope = await getFacultyScope(ctx)
+    if (!scope) return { ok: false, message: 'Your faculty assignment could not be found.' }
+
+    const submission = await prisma.submission.findFirst({
+      where: { id: parsed.data.submissionId, collegeId: scope.collegeId, deletedAt: null },
+      select: {
+        id: true,
+        studentId: true,
+        assignment: {
+          select: {
+            id: true,
+            title: true,
+            subjectId: true,
+            sectionId: true,
+            termId: true,
+            totalMarks: true,
+            status: true,
+          },
+        },
+        grade: {
+          select: {
+            id: true,
+            marks: true,
+            totalMarks: true,
+            gradeLetter: true,
+            feedback: true,
+            released: true,
+            deletedAt: true,
+          },
+        },
+      },
+    })
+    if (!submission || !submission.assignment) {
+      return { ok: false, message: 'That submission is not available to you.' }
+    }
+    const assignment = submission.assignment
+    if (assignment.termId !== scope.term.id) {
+      return { ok: false, message: 'That submission is not available to you.' }
+    }
+    if (!scope.ownKeys.includes(assignmentKey(assignment.subjectId, assignment.sectionId ?? ''))) {
+      return { ok: false, message: 'That submission is not one of yours.' }
+    }
+    // The student must still be enrolled in the class.
+    const enrolment = await prisma.enrolment.findFirst({
+      where: {
+        collegeId: scope.collegeId,
+        studentId: submission.studentId,
+        subjectId: assignment.subjectId,
+        ...(assignment.sectionId ? { sectionId: assignment.sectionId } : {}),
+        termId: scope.term.id,
+        status: 'ACTIVE',
+      },
+      select: { id: true },
+    })
+    if (!enrolment) {
+      return { ok: false, message: 'That student is not enrolled in this class.' }
+    }
+
+    // Marks and letter, validated against the assignment.
+    const marksRaw =
+      parsed.data.marks === undefined || parsed.data.marks === '' ? null : parsed.data.marks
+    let marks: number | null = null
+    if (marksRaw !== null) {
+      const n = Number(marksRaw)
+      if (!Number.isFinite(n) || n < 0) {
+        return { ok: false, message: 'Marks must be zero or more.' }
+      }
+      if (assignment.totalMarks === null) {
+        return {
+          ok: false,
+          message: 'This assignment has no total marks — grade it with a letter instead.',
+        }
+      }
+      if (n > assignment.totalMarks) {
+        return {
+          ok: false,
+          message: `Marks cannot be more than the total (${assignment.totalMarks}).`,
+        }
+      }
+      marks = n
+    }
+    const letterRaw = parsed.data.gradeLetter ? parsed.data.gradeLetter.toUpperCase() : null
+    if (letterRaw !== null && !(GRADE_LETTERS as readonly string[]).includes(letterRaw)) {
+      return { ok: false, message: 'Pick a letter grade from O, A+, A, B, C, D, E, P or F.' }
+    }
+    const feedback = parsed.data.feedback ? parsed.data.feedback : null
+    if (marks === null && letterRaw === null) {
+      return { ok: false, message: 'Give marks or a letter grade.' }
+    }
+
+    const existing = submission.grade
+    const isCorrection = Boolean(existing && !existing.deletedAt && existing.released)
+
+    const grade = await prisma.grade.upsert({
+      where: { submissionId: submission.id },
+      update: {
+        marks,
+        totalMarks: assignment.totalMarks,
+        gradeLetter: letterRaw,
+        feedback,
+        gradedById: ctx.user.id,
+        // A grade soft-deleted by a resubmission comes back with the
+        // new marks — the old marks were for the superseded file.
+        // `released` is deliberately untouched: a correction stays
+        // released, an unreleased grade stays unreleased.
+        deletedAt: null,
+      },
+      create: {
+        collegeId: scope.collegeId,
+        submissionId: submission.id,
+        marks,
+        totalMarks: assignment.totalMarks,
+        gradeLetter: letterRaw,
+        feedback,
+        released: false,
+        gradedById: ctx.user.id,
+      },
+    })
+
+    await bestEffort(isCorrection ? 'GRADE_CORRECTED audit' : 'GRADE_SAVED audit', () =>
+      writeAudit({
+        collegeId: scope.collegeId,
+        actorId: ctx.user.id,
+        action: isCorrection ? 'GRADE_CORRECTED' : 'GRADE_SAVED',
+        entityType: 'Grade',
+        entityId: grade.id,
+        previousValue:
+          existing && !existing.deletedAt
+            ? {
+                marks:
+                  existing.marks === null || existing.marks === undefined
+                    ? null
+                    : Number(existing.marks),
+                gradeLetter: existing.gradeLetter ?? null,
+                feedback: existing.feedback ?? null,
+              }
+            : undefined,
+        newValue: { marks, gradeLetter: letterRaw, feedback },
+      }),
+    )
+
+    revalidatePath(`/faculty/assignments/${assignment.id}/grade`)
+    revalidatePath('/faculty/assignments')
+    revalidatePath('/faculty')
+    revalidatePath('/assignments')
+    return { ok: true, message: isCorrection ? 'Grade corrected.' : 'Grade saved.' }
+  } catch (error) {
+    console.error('saveGrade failed:', error)
+    return { ok: false, message: 'Could not save the grade — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Release: bulk-release every unreleased grade on one assignment with a
+// single atomic updateMany, notifying each graded student. One
+// GRADE_RELEASED audit entry per assignment, listing the grade ids.
+// ---------------------------------------------------------------------------
+
+const releaseSchema = z.object({ assignmentId: z.string().min(1) })
+
+export async function releaseGrades(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD'])
+  try {
+    const parsed = releaseSchema.safeParse({ assignmentId: formData.get('assignmentId') })
+    if (!parsed.success) return { ok: false, message: 'That assignment looks incomplete.' }
+
+    const scope = await getFacultyScope(ctx)
+    if (!scope) return { ok: false, message: 'Your faculty assignment could not be found.' }
+    const loaded = await loadAssignmentForWrite(scope, parsed.data.assignmentId)
+    if ('error' in loaded) return { ok: false, message: loaded.error }
+    const assignment = loaded.assignment
+
+    const grades = await prisma.grade.findMany({
+      where: {
+        collegeId: scope.collegeId,
+        released: false,
+        deletedAt: null,
+        submission: { assignmentId: assignment.id, deletedAt: null },
+      },
+      select: { id: true, submission: { select: { studentId: true } } },
+    })
+    if (grades.length === 0) return { ok: false, message: 'Nothing to release yet.' }
+
+    const gradeIds = grades.map((g) => g.id)
+    // The deletedAt guard matters: a student resubmitting between the
+    // findMany above and this update soft-deletes their grade, and
+    // releasing it would let the next saveGrade resurrect it as
+    // released. The single statement is the atomicity — there is no
+    // surrounding transaction, by design.
+    await prisma.grade.updateMany({
+      where: { id: { in: gradeIds }, deletedAt: null },
+      data: { released: true },
+    })
+
+    for (const grade of grades) {
+      await bestEffort('grade-released notification', () =>
+        notify({
+          collegeId: scope.collegeId,
+          userId: grade.submission.studentId,
+          title: `Grade released: ${assignment.title}`,
+          body: 'Your grade is out — open the assignment to see it.',
+          type: 'GRADE',
+          relatedId: assignment.id,
+        }),
+      )
+    }
+
+    await bestEffort('GRADE_RELEASED audit', () =>
+      writeAudit({
+        collegeId: scope.collegeId,
+        actorId: ctx.user.id,
+        action: 'GRADE_RELEASED',
+        entityType: 'Assignment',
+        entityId: assignment.id,
+        newValue: { assignmentId: assignment.id, gradeIds },
+      }),
+    )
+
+    revalidatePath(`/faculty/assignments/${assignment.id}/grade`)
+    revalidatePath('/faculty/assignments')
+    revalidatePath('/faculty')
+    revalidatePath('/assignments')
+    return {
+      ok: true,
+      message: `Released ${grades.length} grade${grades.length === 1 ? '' : 's'}.`,
+    }
+  } catch (error) {
+    console.error('releaseGrades failed:', error)
+    return { ok: false, message: 'Could not release the grades — try again.' }
   }
 }
