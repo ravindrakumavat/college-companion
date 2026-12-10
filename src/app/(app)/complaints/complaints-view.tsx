@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils'
 import type { ComplaintDetail, ComplaintHistoryItem } from '@/lib/student-data'
 import { addComplaintReply, fileComplaint } from '@/lib/actions/student'
 import { PageHeader } from '@/components/shared/page-header'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { StatCard } from '@/components/shared/stat-card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -56,9 +56,9 @@ const categoryIcon: Record<string, React.ElementType> = {
 }
 
 const statusBadge: Record<string, string> = {
-  OPEN: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20',
-  IN_PROGRESS: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20',
-  RESOLVED: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+  OPEN: 'tint-amber border-amber-500/20',
+  IN_PROGRESS: 'tint-camel border-primary/25',
+  RESOLVED: 'tint-ink border-foreground/20',
   CLOSED: 'bg-muted text-muted-foreground',
 }
 
@@ -70,9 +70,9 @@ const statusIcon: Record<string, React.ElementType> = {
 }
 
 const priorityTint: Record<string, string> = {
-  LOW: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
-  MEDIUM: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-  HIGH: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+  LOW: 'tint-stone',
+  MEDIUM: 'tint-amber',
+  HIGH: 'tint-rose',
 }
 
 function statusLabel(status: string) {
@@ -100,8 +100,8 @@ const historyDot: Record<string, string> = {
   FILED: 'bg-primary',
   STATUS_CHANGED: 'bg-amber-500',
   ASSIGNED: 'bg-amber-500',
-  REPLY_ADDED: 'bg-cyan-500',
-  REOPENED: 'bg-violet-500',
+  REPLY_ADDED: 'bg-stone-500',
+  REOPENED: 'bg-foreground',
 }
 
 type ComplaintsData = {
@@ -195,32 +195,32 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
           label="In progress"
           value={counts.inProgress}
           icon={CircleDot}
-          accent="blue"
+          accent="camel"
           delay={0.05}
         />
         <StatCard
           label="Resolved"
           value={counts.resolved}
           icon={CheckCircle2}
-          accent="emerald"
+          accent="ink"
           delay={0.1}
         />
         <StatCard
           label="Avg. response time"
           value={data.avgResponseHours !== null ? `${Math.round(data.avgResponseHours)}h` : '—'}
           icon={Clock}
-          accent="cyan"
+          accent="stone"
           delay={0.15}
           hint="First admin response"
         />
       </div>
 
       {data.items.length === 0 ? (
-        <GlassCard className="p-10 text-center">
+        <Panel className="p-10 text-center">
           <p className="text-muted-foreground text-sm">
             No complaints yet. Raise one and it will show up here.
           </p>
-        </GlassCard>
+        </Panel>
       ) : (
         <div className="grid gap-4 lg:grid-cols-5">
           {/* List */}
@@ -300,7 +300,7 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
               transition={{ duration: 0.35 }}
               className="lg:col-span-3"
             >
-              <GlassCard className="overflow-hidden">
+              <Panel className="overflow-hidden">
                 <div className="border-b p-5">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-muted-foreground font-mono text-xs">{active.number}</p>
@@ -441,7 +441,7 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
                     )}
                   </div>
                 </div>
-              </GlassCard>
+              </Panel>
             </motion.div>
           ) : null}
         </div>

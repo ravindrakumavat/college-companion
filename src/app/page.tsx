@@ -137,18 +137,11 @@ export default function LandingPage() {
 
   return (
     <div className="relative flex flex-1 flex-col">
-      {/* Backdrop glow */}
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-32 left-1/2 h-[480px] w-[680px] -translate-x-1/2 rounded-full bg-blue-500/15 blur-3xl" />
-        <div className="absolute top-[60vh] -right-40 h-[420px] w-[420px] rounded-full bg-cyan-500/10 blur-3xl" />
-        <div className="absolute top-[120vh] -left-40 h-[420px] w-[420px] rounded-full bg-violet-500/10 blur-3xl" />
-      </div>
-
       {/* Floating navbar */}
       <header className="sticky top-3 z-40 mx-auto mt-3 w-full max-w-6xl px-3 sm:px-6">
-        <div className="border-border/60 bg-background/70 supports-[backdrop-filter]:bg-background/60 flex h-14 items-center justify-between rounded-2xl border px-3 shadow-sm backdrop-blur-xl sm:px-5">
+        <div className="bg-card flex h-14 items-center justify-between rounded-2xl border px-3 shadow-none sm:px-5">
           <Link href="/" className="flex items-center gap-2">
-            <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-xl shadow-sm shadow-blue-500/20">
+            <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-xl">
               <GraduationCap className="h-4 w-4" strokeWidth={2.4} />
             </span>
             <span className="text-sm font-semibold tracking-tight">College Companion</span>
@@ -194,7 +187,7 @@ export default function LandingPage() {
           >
             <Sparkles className="mr-1.5 h-3 w-3" /> New: AI study companion
           </Badge>
-          <h1 className="from-foreground via-foreground to-foreground/70 max-w-4xl bg-gradient-to-br bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl md:text-6xl lg:text-7xl">
+          <h1 className="font-display max-w-4xl text-5xl font-semibold tracking-wide uppercase sm:text-6xl md:text-7xl lg:text-8xl">
             Your campus, beautifully organised.
           </h1>
           <p className="text-muted-foreground max-w-2xl text-base sm:text-lg">
@@ -202,10 +195,7 @@ export default function LandingPage() {
             one calm, modern workspace. Built for the way you actually study.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href="/dashboard"
-              className={cn(buttonVariants({ size: 'lg' }), 'shadow-primary/30 gap-1.5 shadow-lg')}
-            >
+            <Link href="/dashboard" className={cn(buttonVariants({ size: 'lg' }), 'gap-1.5')}>
               Open the dashboard <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
@@ -217,14 +207,14 @@ export default function LandingPage() {
           </div>
           <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-4 text-xs">
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> No setup required
+              <CheckCircle2 className="text-primary h-3.5 w-3.5" /> No setup required
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Works on phone, tablet and
+              <CheckCircle2 className="text-primary h-3.5 w-3.5" /> Works on phone, tablet and
               laptop
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Light & dark mode
+              <CheckCircle2 className="text-primary h-3.5 w-3.5" /> Light & dark mode
             </span>
           </div>
         </div>
@@ -242,7 +232,7 @@ export default function LandingPage() {
             <p className="text-primary text-xs font-semibold tracking-widest uppercase">
               Everything you need
             </p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h2 className="font-display mt-2 text-4xl font-semibold tracking-wide uppercase sm:text-5xl">
               One companion. Every part of campus life.
             </h2>
             <p className="text-muted-foreground mt-3 text-base">
@@ -254,9 +244,8 @@ export default function LandingPage() {
             {features.map(({ icon: Icon, title, description }) => (
               <div
                 key={title}
-                className="group border-border/60 bg-card hover:border-primary/30 hover:shadow-primary/5 relative overflow-hidden rounded-2xl border p-6 transition-all hover:-translate-y-0.5 hover:shadow-xl"
+                className="group bg-card hover:border-primary/40 relative overflow-hidden rounded-2xl border p-6 transition-colors"
               >
-                <div className="from-primary/10 absolute -top-12 -right-12 h-28 w-28 rounded-full bg-gradient-to-br to-transparent opacity-0 blur-2xl transition-opacity group-hover:opacity-100" />
                 <div className="bg-primary/10 text-primary ring-primary/15 relative flex h-11 w-11 items-center justify-center rounded-xl ring-1">
                   <Icon className="h-5 w-5" />
                 </div>
@@ -277,7 +266,7 @@ export default function LandingPage() {
             <p className="text-primary text-xs font-semibold tracking-widest uppercase">
               Why it works
             </p>
-            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+            <h2 className="font-display mt-2 text-4xl font-semibold tracking-wide uppercase sm:text-5xl">
               The calm campus tool you wish you had in first year.
             </h2>
             <p className="text-muted-foreground mt-3 max-w-xl text-base">
@@ -299,9 +288,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="border-border/60 bg-card relative overflow-hidden rounded-3xl border p-6 shadow-xl">
-            <div className="absolute -top-20 -right-16 h-48 w-48 rounded-full bg-blue-500/15 blur-3xl" />
-            <div className="absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-cyan-500/10 blur-3xl" />
+          <div className="bg-card relative overflow-hidden rounded-2xl border p-6 shadow-none">
             <div className="relative">
               <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
                 Built for students, with students
@@ -351,7 +338,7 @@ export default function LandingPage() {
       <section id="faq" className="mx-auto w-full max-w-3xl px-4 py-20 sm:px-6">
         <div className="text-center">
           <p className="text-primary text-xs font-semibold tracking-widest uppercase">FAQ</p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h2 className="font-display mt-2 text-4xl font-semibold tracking-wide uppercase sm:text-5xl">
             Quick answers, before you sign up.
           </h2>
         </div>
@@ -368,7 +355,7 @@ export default function LandingPage() {
               <p className="text-primary text-xs font-semibold tracking-widest uppercase">
                 Get in touch
               </p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+              <h2 className="font-display mt-2 text-4xl font-semibold tracking-wide uppercase sm:text-5xl">
                 Bring College Companion to your campus.
               </h2>
               <p className="text-muted-foreground mt-3 max-w-lg text-base">

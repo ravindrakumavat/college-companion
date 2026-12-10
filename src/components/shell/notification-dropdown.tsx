@@ -30,13 +30,13 @@ const iconMap: Record<string, React.ElementType> = {
 }
 
 const tintMap: Record<string, string> = {
-  ATTENDANCE: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-  ASSIGNMENT: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-  EXAM: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  ANNOUNCEMENT: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  COMPLAINT: 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
-  GRADE: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
-  SYSTEM: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
+  ATTENDANCE: 'tint-amber',
+  ASSIGNMENT: 'tint-ink',
+  EXAM: 'tint-rose',
+  ANNOUNCEMENT: 'tint-camel',
+  COMPLAINT: 'tint-stone',
+  GRADE: 'tint-umber',
+  SYSTEM: 'tint-stone',
 }
 
 function timeAgo(iso: string) {
@@ -67,7 +67,7 @@ export function NotificationDropdown({
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
-              className="bg-primary absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold text-white shadow-sm"
+              className="bg-primary text-primary-foreground absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold shadow-sm"
             >
               {unreadCount}
             </motion.span>

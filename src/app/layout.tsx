@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
+import { Barlow_Condensed, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
@@ -7,6 +7,14 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 
 const jakarta = Plus_Jakarta_Sans({
   variable: '--font-sans',
+  subsets: ['latin'],
+  display: 'swap',
+})
+
+// Big condensed editorial headings (Barlow Condensed, as in FlexShala).
+const barlowCondensed = Barlow_Condensed({
+  variable: '--font-display',
+  weight: ['500', '600', '700'],
   subsets: ['latin'],
   display: 'swap',
 })
@@ -47,7 +55,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${jakarta.variable} ${jetbrains.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${barlowCondensed.variable} ${jetbrains.variable} h-full antialiased`}
     >
       <body className="bg-background text-foreground flex min-h-full flex-col">
         <ThemeProvider
@@ -58,7 +66,7 @@ export default function RootLayout({
         >
           <TooltipProvider delay={150}>
             {children}
-            <Toaster richColors closeButton position="top-right" />
+            <Toaster closeButton position="top-right" />
           </TooltipProvider>
         </ThemeProvider>
       </body>

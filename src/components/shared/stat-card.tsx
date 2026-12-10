@@ -5,7 +5,7 @@ import { motion } from 'framer-motion'
 import { ArrowDownRight, ArrowUpRight, type LucideIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { GlassCard } from './glass-card'
+import { Panel } from './panel'
 
 type StatCardProps = {
   label: string
@@ -14,16 +14,16 @@ type StatCardProps = {
   trend?: { value: string; positive?: boolean }
   hint?: string
   delay?: number
-  accent?: 'blue' | 'cyan' | 'emerald' | 'amber' | 'rose' | 'violet'
+  accent?: 'ink' | 'camel' | 'amber' | 'rose' | 'stone' | 'umber'
 }
 
 const accentMap: Record<NonNullable<StatCardProps['accent']>, string> = {
-  blue: 'from-blue-500/20 to-blue-500/0 text-blue-600 dark:text-blue-400',
-  cyan: 'from-cyan-500/20 to-cyan-500/0 text-cyan-600 dark:text-cyan-400',
-  emerald: 'from-emerald-500/20 to-emerald-500/0 text-emerald-600 dark:text-emerald-400',
-  amber: 'from-amber-500/20 to-amber-500/0 text-amber-600 dark:text-amber-400',
-  rose: 'from-rose-500/20 to-rose-500/0 text-rose-600 dark:text-rose-400',
-  violet: 'from-violet-500/20 to-violet-500/0 text-violet-600 dark:text-violet-400',
+  ink: 'tint-ink',
+  camel: 'tint-camel',
+  amber: 'tint-amber',
+  rose: 'tint-rose',
+  stone: 'tint-stone',
+  umber: 'tint-umber',
 }
 
 export function StatCard({
@@ -33,7 +33,7 @@ export function StatCard({
   trend,
   hint,
   delay = 0,
-  accent = 'blue',
+  accent = 'camel',
 }: StatCardProps) {
   return (
     <motion.div
@@ -41,24 +41,16 @@ export function StatCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
     >
-      <GlassCard className="relative overflow-hidden p-5">
-        <div
-          className={cn(
-            'pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full bg-gradient-to-br opacity-70 blur-2xl',
-            accentMap[accent],
-          )}
-        />
+      <Panel className="relative overflow-hidden p-5">
         <div className="relative flex items-start justify-between gap-3">
           <div className="space-y-1.5">
             <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               {label}
             </p>
-            <p className="text-2xl font-semibold tracking-tight sm:text-3xl">{value}</p>
+            <p className="font-display text-4xl font-semibold tracking-wide sm:text-5xl">{value}</p>
             {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
           </div>
-          <div
-            className={cn('rounded-xl p-2.5 ring-1', 'bg-primary/10 text-primary ring-primary/15')}
-          >
+          <div className={cn('rounded-xl p-2.5', accentMap[accent])}>
             <Icon className="h-5 w-5" />
           </div>
         </div>
@@ -67,9 +59,7 @@ export function StatCard({
             <span
               className={cn(
                 'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5',
-                trend.positive
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                trend.positive ? 'tint-ink' : 'tint-rose',
               )}
             >
               {trend.positive ? (
@@ -82,7 +72,7 @@ export function StatCard({
             <span className="text-muted-foreground">vs last fortnight</span>
           </div>
         ) : null}
-      </GlassCard>
+      </Panel>
     </motion.div>
   )
 }

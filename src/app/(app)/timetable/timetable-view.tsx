@@ -8,7 +8,7 @@ import { CalendarRange, Coffee, FlaskConical, GraduationCap, MapPin, Users } fro
 import { cn } from '@/lib/utils'
 import type { TimetableData, TimetableSlotView } from '@/lib/student-data'
 import { PageHeader } from '@/components/shared/page-header'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { buttonVariants } from '@/components/ui/button'
 
 const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
@@ -24,10 +24,10 @@ const dayLabels: Record<DayKey, string> = {
 
 type SlotType = 'lecture' | 'lab' | 'tutorial' | 'break'
 const typeStyle: Record<SlotType, string> = {
-  lecture: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300',
-  lab: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
-  tutorial: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  break: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  lecture: 'tint-ink border-foreground/20',
+  lab: 'tint-stone border-stone-500/30',
+  tutorial: 'tint-camel border-primary/30',
+  break: 'tint-amber border-amber-500/30',
 }
 
 const typeIcon: Record<SlotType, React.ElementType> = {
@@ -107,7 +107,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
       {/* Mobile day list */}
       <div className="space-y-4 lg:hidden">
         {days.map((d) => (
-          <GlassCard key={d} className="overflow-hidden">
+          <Panel key={d} className="overflow-hidden">
             <div className="flex items-center justify-between border-b px-4 py-3">
               <p className="text-sm font-semibold">{dayLabels[d]}</p>
               {d === today ? (
@@ -145,7 +145,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
                 })}
               </ul>
             )}
-          </GlassCard>
+          </Panel>
         ))}
       </div>
 
@@ -156,7 +156,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
         transition={{ duration: 0.4 }}
         className="hidden lg:block"
       >
-        <GlassCard className="overflow-hidden">
+        <Panel className="overflow-hidden">
           <div className="grid grid-cols-[64px_repeat(6,minmax(0,1fr))] border-b text-xs">
             <div className="text-muted-foreground border-r p-3 font-medium">Time</div>
             {days.map((d) => (
@@ -236,7 +236,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
               </div>
             ))}
           </div>
-        </GlassCard>
+        </Panel>
       </motion.div>
 
       {/* Legend */}
@@ -251,7 +251,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
 
       {/* Exam schedule + holidays */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <GlassCard className="p-5">
+        <Panel className="p-5">
           <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
             Exam schedule
           </p>
@@ -278,8 +278,8 @@ export function TimetableView({ data }: { data: TimetableData }) {
               ))}
             </ul>
           )}
-        </GlassCard>
-        <GlassCard className="p-5">
+        </Panel>
+        <Panel className="p-5">
           <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
             Holidays
           </p>
@@ -304,7 +304,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
               ))}
             </ul>
           )}
-        </GlassCard>
+        </Panel>
       </div>
     </div>
   )

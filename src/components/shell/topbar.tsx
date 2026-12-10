@@ -42,7 +42,7 @@ export function Topbar({
 
   return (
     <>
-      <header className="border-border/60 bg-background/80 sticky top-0 z-30 border-b backdrop-blur-xl">
+      <header className="bg-background sticky top-0 z-30 border-b">
         <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
           <Button
             variant="ghost"
@@ -122,10 +122,7 @@ export function Topbar({
       {/* Mobile drawer */}
       {open ? (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => setOpen(false)}
-          />
+          <div className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
           <div className="bg-sidebar absolute inset-y-0 left-0 flex w-72 flex-col shadow-2xl">
             <button
               onClick={() => setOpen(false)}

@@ -9,7 +9,8 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-display: var(--font-display);
+  --font-heading: var(--font-display);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -48,73 +49,84 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/*
+ * Editorial theme — black + cream + skin tone (camel).
+ * Warm cream paper, near-black ink, deep camel accent (#7A5A36,
+ * OKLCH hue 68.5 — a clear skin-tone tan, not orange, not olive).
+ * The camel passes WCAG AA as text on cream (5.82:1) and as a
+ * button fill with cream text (5.82:1). No green anywhere in this
+ * palette; no gradients, no glassmorphism. Flat surfaces, solid
+ * colours, clear borders, typographic hierarchy.
+ * Status semantics without green: done/ok = ink, warning = amber,
+ * error = rose. All status text colours pass AA on cream.
+ */
 :root {
-  --background: oklch(0.985 0.003 247);
-  --foreground: oklch(0.18 0.04 263);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.18 0.04 263);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.18 0.04 263);
-  --primary: oklch(0.55 0.21 263);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.96 0.01 247);
-  --secondary-foreground: oklch(0.25 0.06 263);
-  --muted: oklch(0.96 0.01 247);
-  --muted-foreground: oklch(0.5 0.03 255);
-  --accent: oklch(0.95 0.04 245);
-  --accent-foreground: oklch(0.4 0.18 263);
-  --destructive: oklch(0.6 0.22 27);
-  --border: oklch(0.91 0.01 247);
-  --input: oklch(0.91 0.01 247);
-  --ring: oklch(0.55 0.21 263);
-  --chart-1: oklch(0.55 0.21 263);
-  --chart-2: oklch(0.7 0.15 195);
-  --chart-3: oklch(0.7 0.18 145);
-  --chart-4: oklch(0.78 0.16 80);
-  --chart-5: oklch(0.65 0.22 30);
-  --radius: 0.75rem;
-  --sidebar: oklch(0.99 0.003 247);
-  --sidebar-foreground: oklch(0.25 0.04 263);
-  --sidebar-primary: oklch(0.55 0.21 263);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.95 0.02 247);
-  --sidebar-accent-foreground: oklch(0.4 0.18 263);
-  --sidebar-border: oklch(0.91 0.01 247);
-  --sidebar-ring: oklch(0.55 0.21 263);
+  --background: oklch(0.974 0.014 88.7);
+  --foreground: oklch(0.216 0.006 56);
+  --card: oklch(0.994 0.009 93.6);
+  --card-foreground: oklch(0.216 0.006 56);
+  --popover: oklch(0.994 0.009 93.6);
+  --popover-foreground: oklch(0.216 0.006 56);
+  --primary: oklch(0.493 0.066 68.5);
+  --primary-foreground: oklch(0.974 0.014 88.7);
+  --secondary: oklch(0.934 0.026 92.4);
+  --secondary-foreground: oklch(0.216 0.006 56);
+  --muted: oklch(0.934 0.026 92.4);
+  --muted-foreground: oklch(0.511 0.011 62.4);
+  --accent: oklch(0.919 0.028 83.5);
+  --accent-foreground: oklch(0.452 0.064 64.1);
+  --destructive: oklch(0.514 0.198 16.9);
+  --border: oklch(0.913 0.018 89.4);
+  --input: oklch(0.913 0.018 89.4);
+  --ring: oklch(0.493 0.066 68.5);
+  --chart-1: oklch(0.493 0.066 68.5);
+  --chart-2: oklch(0.555 0.146 49);
+  --chart-3: oklch(0.514 0.198 16.9);
+  --chart-4: oklch(0.553 0.012 58.1);
+  --chart-5: oklch(0.412 0.043 63.4);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.946 0.023 90.8);
+  --sidebar-foreground: oklch(0.25 0.006 56);
+  --sidebar-primary: oklch(0.493 0.066 68.5);
+  --sidebar-primary-foreground: oklch(0.974 0.014 88.7);
+  --sidebar-accent: oklch(0.913 0.031 90.3);
+  --sidebar-accent-foreground: oklch(0.216 0.006 56);
+  --sidebar-border: oklch(0.913 0.018 89.4);
+  --sidebar-ring: oklch(0.493 0.066 68.5);
 }
 
 .dark {
-  --background: oklch(0.16 0.03 263);
-  --foreground: oklch(0.96 0.005 247);
-  --card: oklch(0.22 0.04 263 / 0.6);
-  --card-foreground: oklch(0.96 0.005 247);
-  --popover: oklch(0.2 0.04 263);
-  --popover-foreground: oklch(0.96 0.005 247);
-  --primary: oklch(0.65 0.2 263);
-  --primary-foreground: oklch(0.12 0.04 263);
-  --secondary: oklch(0.28 0.05 263);
-  --secondary-foreground: oklch(0.96 0.005 247);
-  --muted: oklch(0.26 0.04 263);
-  --muted-foreground: oklch(0.7 0.02 247);
-  --accent: oklch(0.3 0.08 263);
-  --accent-foreground: oklch(0.92 0.08 247);
-  --destructive: oklch(0.7 0.19 22);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.65 0.2 263);
-  --chart-1: oklch(0.7 0.2 263);
-  --chart-2: oklch(0.75 0.15 195);
-  --chart-3: oklch(0.75 0.18 145);
-  --chart-4: oklch(0.8 0.16 80);
-  --chart-5: oklch(0.7 0.22 30);
-  --sidebar: oklch(0.18 0.04 263);
-  --sidebar-foreground: oklch(0.92 0.005 247);
-  --sidebar-primary: oklch(0.65 0.2 263);
-  --sidebar-primary-foreground: oklch(0.12 0.04 263);
-  --sidebar-accent: oklch(0.26 0.05 263);
-  --sidebar-accent-foreground: oklch(0.92 0.08 247);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.65 0.2 263);
+  --background: oklch(0.197 0.007 78.2);
+  --foreground: oklch(0.953 0.021 88.7);
+  --card: oklch(0.237 0.009 75.2);
+  --card-foreground: oklch(0.953 0.021 88.7);
+  --popover: oklch(0.237 0.009 75.2);
+  --popover-foreground: oklch(0.953 0.021 88.7);
+  --primary: oklch(0.792 0.07 70.1);
+  --primary-foreground: oklch(0.25 0.03 62);
+  --secondary: oklch(0.271 0.012 78.1);
+  --secondary-foreground: oklch(0.953 0.021 88.7);
+  --muted: oklch(0.271 0.012 78.1);
+  --muted-foreground: oklch(0.716 0.009 56.3);
+  --accent: oklch(0.29 0.02 70);
+  --accent-foreground: oklch(0.792 0.07 70.1);
+  --destructive: oklch(0.719 0.169 13.4);
+  --border: oklch(0.953 0.021 88.7 / 12%);
+  --input: oklch(0.953 0.021 88.7 / 14%);
+  --ring: oklch(0.792 0.07 70.1);
+  --chart-1: oklch(0.792 0.07 70.1);
+  --chart-2: oklch(0.837 0.164 84.4);
+  --chart-3: oklch(0.719 0.169 13.4);
+  --chart-4: oklch(0.716 0.009 56.3);
+  --chart-5: oklch(0.72 0.06 65);
+  --sidebar: oklch(0.211 0.007 67.4);
+  --sidebar-foreground: oklch(0.953 0.021 88.7);
+  --sidebar-primary: oklch(0.792 0.07 70.1);
+  --sidebar-primary-foreground: oklch(0.25 0.03 62);
+  --sidebar-accent: oklch(0.271 0.012 78.1);
+  --sidebar-accent-foreground: oklch(0.953 0.021 88.7);
+  --sidebar-border: oklch(0.953 0.021 88.7 / 10%);
+  --sidebar-ring: oklch(0.792 0.07 70.1);
 }
 
 @layer base {
@@ -126,5 +138,55 @@
   }
   html {
     @apply font-sans;
+  }
+  /* Page titles are big condensed editorial headings. */
+  h1 {
+    @apply font-display;
+  }
+}
+
+/*
+ * Categorical tints — flat, muted, no gradients. Used for status
+ * badges, timetable types, notification types and file-type chips.
+ * The label text next to each chip carries the meaning; colour is
+ * secondary, so two categories may share a tone only where the
+ * label differs. Dark-mode text colours are the lighter variants.
+ */
+@layer components {
+  .tint-camel {
+    background-color: color-mix(in oklab, var(--primary) 14%, transparent);
+    color: var(--primary);
+  }
+  .tint-ink {
+    background-color: color-mix(in oklab, var(--foreground) 8%, transparent);
+    color: var(--foreground);
+  }
+  .tint-amber {
+    background-color: color-mix(in oklab, #b45309 12%, transparent);
+    color: #b45309;
+  }
+  .tint-rose {
+    background-color: color-mix(in oklab, #be123c 12%, transparent);
+    color: #be123c;
+  }
+  .tint-stone {
+    background-color: color-mix(in oklab, #78716c 14%, transparent);
+    color: #57534e;
+  }
+  .tint-umber {
+    background-color: color-mix(in oklab, #5c4632 12%, transparent);
+    color: #5c4632;
+  }
+  .dark .tint-amber {
+    color: #fbbf24;
+  }
+  .dark .tint-rose {
+    color: #fb7185;
+  }
+  .dark .tint-stone {
+    color: #a8a29e;
+  }
+  .dark .tint-umber {
+    color: #d9b48a;
   }
 }

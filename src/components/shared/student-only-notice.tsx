@@ -1,4 +1,4 @@
-import { GlassCard } from './glass-card'
+import { Panel } from './panel'
 import { PageHeader } from './page-header'
 
 // Shown on student pages when the signed-in user cannot use them:
@@ -13,13 +13,13 @@ export function StudentOnlyNotice({ reason }: { reason: 'not-student' | 'no-enro
         title="This page is for students"
         description="Everything here is scoped to a student's own enrolment."
       />
-      <GlassCard className="p-6">
+      <Panel className="p-6">
         <p className="text-sm leading-relaxed">
           {reason === 'not-student'
             ? 'You are signed in with a staff or admin account. Faculty and admin tools arrive in Phase 2 — for now, the student pages are the only ones live.'
             : 'No enrolment was found for you in the active term. Ask your college admin to enrol you, then refresh this page.'}
         </p>
-      </GlassCard>
+      </Panel>
     </div>
   )
 }

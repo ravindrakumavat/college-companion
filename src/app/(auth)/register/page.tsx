@@ -18,8 +18,7 @@ export default function RegisterPage() {
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className="w-full max-w-md"
     >
-      <div className="border-border/60 bg-background/70 supports-[backdrop-filter]:bg-background/60 relative overflow-hidden rounded-3xl border p-7 shadow-2xl backdrop-blur-2xl sm:p-8">
-        <div className="from-primary/15 absolute -top-24 -right-24 h-48 w-48 rounded-full bg-gradient-to-br to-transparent blur-3xl" />
+      <div className="bg-card relative overflow-hidden rounded-2xl border p-7 shadow-none sm:p-8">
         <div className="relative">
           <div className="space-y-1.5">
             <p className="text-primary text-xs font-semibold tracking-widest uppercase">

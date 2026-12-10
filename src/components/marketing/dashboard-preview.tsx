@@ -28,14 +28,12 @@ export function DashboardPreview() {
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       className="relative"
     >
-      <div className="from-primary/30 absolute -inset-x-8 -inset-y-8 -z-10 rounded-[40px] bg-gradient-to-br via-cyan-500/10 to-transparent blur-2xl" />
-
-      <div className="border-border/60 bg-card/80 supports-[backdrop-filter]:bg-card/70 relative overflow-hidden rounded-3xl border shadow-2xl backdrop-blur-xl">
+      <div className="bg-card relative overflow-hidden rounded-2xl border shadow-none">
         {/* Window chrome */}
         <div className="border-border/60 flex items-center gap-2 border-b px-4 py-3">
           <span className="h-2.5 w-2.5 rounded-full bg-rose-400/80" />
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
+          <span className="bg-primary/80 h-2.5 w-2.5 rounded-full" />
           <span className="text-muted-foreground ml-3 hidden font-mono text-xs sm:inline">
             collegecompanion.app/dashboard
           </span>
@@ -101,42 +99,44 @@ export function DashboardPreview() {
                 {
                   label: 'Attendance',
                   value: '83%',
-                  tint: 'from-blue-500/20 text-blue-600 dark:text-blue-400',
+                  tint: 'tint-camel',
                   delta: '+3%',
                 },
                 {
                   label: 'GPA',
                   value: '8.74',
-                  tint: 'from-cyan-500/20 text-cyan-600 dark:text-cyan-400',
+                  tint: 'tint-stone',
                   delta: '+0.18',
                 },
                 {
                   label: 'Pending',
                   value: '3',
-                  tint: 'from-amber-500/20 text-amber-600 dark:text-amber-400',
+                  tint: 'tint-amber',
                   delta: '1 overdue',
                 },
                 {
                   label: 'Days to exam',
                   value: '4',
-                  tint: 'from-rose-500/20 text-rose-600 dark:text-rose-400',
+                  tint: 'tint-rose',
                   delta: 'Sys. Prog.',
                 },
               ].map((s) => (
                 <div
                   key={s.label}
-                  className="border-border/60 bg-background/40 relative overflow-hidden rounded-xl border p-3"
+                  className="bg-card relative overflow-hidden rounded-xl border p-3"
                 >
-                  <div
-                    className={cn(
-                      'absolute -top-6 -right-6 h-16 w-16 rounded-full bg-gradient-to-br opacity-70 blur-xl',
-                      s.tint,
-                    )}
-                  />
                   <p className="text-muted-foreground relative text-[10px] font-medium tracking-wide uppercase">
                     {s.label}
                   </p>
-                  <p className="relative mt-1 text-xl font-semibold tracking-tight">{s.value}</p>
+                  <p
+                    className={cn(
+                      'font-display relative mt-1 text-2xl font-semibold tracking-wide',
+                      s.tint,
+                      'bg-transparent',
+                    )}
+                  >
+                    {s.value}
+                  </p>
                   <p className="text-muted-foreground relative mt-1 text-[10px]">{s.delta}</p>
                 </div>
               ))}
@@ -145,7 +145,7 @@ export function DashboardPreview() {
             {/* Two-column lower row */}
             <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-3">
               {/* Performance chart placeholder */}
-              <div className="border-border/60 bg-background/40 col-span-1 rounded-xl border p-4 lg:col-span-2">
+              <div className="bg-card col-span-1 rounded-xl border p-4 lg:col-span-2">
                 <div className="flex items-center justify-between text-xs">
                   <p className="font-semibold">Performance overview</p>
                   <span className="text-muted-foreground">Last 8 weeks</span>
@@ -153,8 +153,8 @@ export function DashboardPreview() {
                 <svg viewBox="0 0 320 110" className="mt-3 h-24 w-full">
                   <defs>
                     <linearGradient id="dpGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="oklch(0.55 0.21 263)" stopOpacity="0.4" />
-                      <stop offset="100%" stopColor="oklch(0.55 0.21 263)" stopOpacity="0" />
+                      <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   <path
@@ -163,7 +163,7 @@ export function DashboardPreview() {
                   />
                   <path
                     d="M0,80 L40,72 L80,76 L120,60 L160,50 L200,55 L240,40 L280,32 L320,28"
-                    className="stroke-blue-500"
+                    className="stroke-primary"
                     strokeWidth="2.2"
                     fill="none"
                     strokeLinecap="round"
@@ -171,7 +171,7 @@ export function DashboardPreview() {
                   />
                   <path
                     d="M0,90 L40,86 L80,82 L120,78 L160,72 L200,66 L240,62 L280,56 L320,50"
-                    className="stroke-cyan-500"
+                    className="stroke-muted-foreground"
                     strokeWidth="2"
                     strokeDasharray="3 3"
                     fill="none"
@@ -182,7 +182,7 @@ export function DashboardPreview() {
               </div>
 
               {/* Today list */}
-              <div className="border-border/60 bg-background/40 rounded-xl border p-4">
+              <div className="bg-card rounded-xl border p-4">
                 <p className="text-xs font-semibold">Today’s tasks</p>
                 <ul className="mt-3 space-y-2 text-xs">
                   {[
@@ -199,9 +199,8 @@ export function DashboardPreview() {
                       <span
                         className={cn(
                           'rounded-full px-1.5 py-0.5 text-[9px] font-semibold capitalize',
-                          task.tone === 'rose' && 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-                          task.tone === 'amber' &&
-                            'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+                          task.tone === 'rose' && 'tint-rose',
+                          task.tone === 'amber' && 'tint-amber',
                         )}
                       >
                         {task.tone === 'rose' ? 'high' : 'med'}

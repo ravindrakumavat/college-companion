@@ -18,7 +18,7 @@ import {
 } from '@/lib/actions/auth'
 
 import { PageHeader } from '@/components/shared/page-header'
-import { GlassCard } from '@/components/shared/glass-card'
+import { Panel } from '@/components/shared/panel'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import {
@@ -220,7 +220,7 @@ export default function SettingsPage() {
           transition={{ duration: 0.4 }}
           className="lg:col-span-1"
         >
-          <GlassCard className="p-3">
+          <Panel className="p-3">
             <nav className="text-sm">
               {[
                 { icon: Palette, label: 'Appearance', active: true },
@@ -242,7 +242,7 @@ export default function SettingsPage() {
                 </button>
               ))}
             </nav>
-          </GlassCard>
+          </Panel>
         </motion.aside>
 
         {/* Settings panel */}
@@ -252,7 +252,7 @@ export default function SettingsPage() {
           transition={{ duration: 0.4, delay: 0.1 }}
           className="lg:col-span-2"
         >
-          <GlassCard className="divide-border/60 divide-y px-5 py-2 sm:px-6">
+          <Panel className="divide-border/60 divide-y px-5 py-2 sm:px-6">
             <Row
               icon={Monitor}
               title="Theme"
@@ -385,10 +385,10 @@ export default function SettingsPage() {
                 Sign out everywhere
               </Button>
             </Row>
-          </GlassCard>
+          </Panel>
 
           <div className="mt-4">
-            <GlassCard className="border-rose-400/30 bg-rose-500/[0.04] p-5">
+            <Panel className="border-rose-400/30 bg-rose-500/[0.04] p-5">
               <p className="text-xs font-semibold tracking-wide text-rose-600 uppercase dark:text-rose-400">
                 Danger zone
               </p>
@@ -402,7 +402,7 @@ export default function SettingsPage() {
               <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
                 Request account deletion
               </Button>
-            </GlassCard>
+            </Panel>
           </div>
         </motion.div>
       </div>
