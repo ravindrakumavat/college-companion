@@ -27,6 +27,7 @@ export async function writeAudit({
   entityType,
   entityId,
   ipAddress,
+  previousValue,
   newValue,
 }: {
   collegeId: string | null
@@ -35,6 +36,7 @@ export async function writeAudit({
   entityType: string
   entityId: string
   ipAddress?: string | null
+  previousValue?: Prisma.InputJsonValue
   newValue?: Prisma.InputJsonValue
 }): Promise<void> {
   // collegeId is nullable: platform super-admins belong to no college,
@@ -47,6 +49,7 @@ export async function writeAudit({
       entityType,
       entityId,
       ipAddress: ipAddress ?? null,
+      previousValue: previousValue ?? undefined,
       newValue: newValue ?? undefined,
     },
   })

@@ -228,6 +228,67 @@ subjectCode, sectionName, batchName, termName`). Templates are
   error boundary to non-admins, the same defect PR #10 fixed for
   `/admin/import` — it now renders the polite `AdminOnlyNotice`.
 
+## Phase 2 F1 — Faculty attendance marking (2026-12-10)
+
+- Routes `/faculty`, `/faculty/attendance`, `/faculty/attendance/new`,
+  `/faculty/attendance/[sessionId]`, behind `requireRole(['FACULTY',
+'HOD'])` + `getFacultyScope(ctx)` (`src/lib/faculty-data.ts`,
+  mirroring `getStudentScope`). Student pages are unchanged.
+- **Scope:** FACULTY sees their own `FacultyAssignment` rows for the
+  active term. HoD sees their department's assignments (view-only for
+  other faculty's sessions) plus their own assignments, if any. A
+  faculty member with a scope but no assignments gets the dashboard
+  empty state ("No classes assigned yet"), not an error.
+- **Settings:** `attendanceEditWindowHours` (default 48) and
+  `attendanceLockHours` (default 168) in `College.settings`
+  (Zod-typed, same module as the Phase 1 keys). The lock is absolute:
+  no admin override; disputes are resolved from the audit log. When
+  the lock is shorter than the window, the lock wins.
+- **Marking:** sheet lists every ACTIVE-enrolled student PRESENT by
+  default; exceptions are tapped to ABSENT / LATE / EXCUSED. Submit
+  creates the session + all records in one transaction; `markedById`
+  is the caller. A missing row for a roster student is filled in as
+  PRESENT server-side (the documented default), never refused.
+- **Duplicate guard:** same subject + section + date + start time as
+  an existing non-deleted session is refused with "That lecture
+  already has a session." Enforced in the action (the schema has no
+  unique on sessions); the new page also links to the existing
+  session instead of offering a second sheet.
+- **Editing:** only the marking faculty member, only inside the edit
+  window, reason required (min 3 chars). After the window: "The edit
+  window for this session has closed." After the lock: "This session is
+  locked — attendance can no longer be changed." Deleting follows the
+  same rule as editing (marker, inside the window); sessions and
+  records are soft-deleted together, never hard-deleted.
+- **Audit:** `ATTENDANCE_MARKED` (session + counts),
+  `ATTENDANCE_EDITED` (one per changed record, previous value +
+  reason), `ATTENDANCE_SESSION_DELETED` (previous counts). `writeAudit`
+  gained an optional `previousValue` parameter for these entries; all
+  existing callers are unaffected.
+- **Dates:** wall-clock UTC throughout — a lecture's date is the
+  YYYY-MM-DD part of its `heldAt` ISO string and its start time the
+  HH:MM part, matching how the seed and the student pages treat
+  `heldAt`. "Today" is the server's calendar day. The lecture list
+  covers 7 days back through the end of the current week (the 7-day
+  look-back matches the default 168h lock), plus any marked sessions
+  outside that window. Mark links carry `?slotId=…&date=…` so a
+  past-this-week occurrence opens the right date (a slot alone would
+  only identify next week's occurrence); a `?date` whose weekday does
+  not match the slot is ignored. The session detail formats the edit
+  window end from the ISO string's parts, never converting zones, so
+  it shows the stored wall-clock time.
+- **Shell/nav:** the sidebar is role-aware — faculty/HoD see the
+  faculty nav (Dashboard, Attendance) and the sidebar card shows
+  department + class/student counts; the Attendance badge is today's
+  lectures still to mark. `/faculty` was added to the proxy's
+  protected prefixes. The `StudentOnlyNotice` "not-student" copy was
+  updated (faculty tools now exist). Admin/super-admin nav is
+  unchanged (admin nav arrives with A1).
+- **Seed:** one HoD user added for the demo college
+  (`hod@vesit.edu.in`, Dr. Kavita Deshmukh, department COMP, HOD role
+  only, no faculty assignments). No other seed user changes; no schema
+  changes, no migration.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

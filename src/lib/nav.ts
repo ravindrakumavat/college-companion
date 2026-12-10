@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export type NavBadgeKey = 'pendingAssignments' | 'unreadNotifications'
+export type NavBadgeKey = 'pendingAssignments' | 'unreadNotifications' | 'lecturesToMark'
 
 export type NavItem = {
   title: string
@@ -20,6 +20,9 @@ export type NavItem = {
   /** Resolved from live shell data by the layout — never hardcoded. */
   badgeKey?: NavBadgeKey
   description?: string
+  /** When true, only an exact path match counts as active (needed
+   * for /faculty: every faculty page starts with /faculty/). */
+  exact?: boolean
 }
 
 export const primaryNav: NavItem[] = [
@@ -72,4 +75,25 @@ export const primaryNav: NavItem[] = [
 export const secondaryNav: NavItem[] = [
   { title: 'Profile', href: '/profile', icon: User },
   { title: 'Settings', href: '/settings', icon: Settings },
+]
+
+// Faculty nav (Phase 2, F1). Shown instead of the student nav when
+// the signed-in user is faculty or HoD (see AppSidebar). Admin and
+// platform nav arrive with their slices; until then admins keep the
+// student nav, as before.
+export const facultyNav: NavItem[] = [
+  {
+    title: 'Dashboard',
+    href: '/faculty',
+    icon: LayoutDashboard,
+    description: "Today's lectures",
+    exact: true,
+  },
+  {
+    title: 'Attendance',
+    href: '/faculty/attendance',
+    icon: CalendarCheck,
+    badgeKey: 'lecturesToMark',
+    description: 'Mark and edit sessions',
+  },
 ]

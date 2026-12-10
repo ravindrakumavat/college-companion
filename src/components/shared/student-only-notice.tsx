@@ -21,7 +21,7 @@ export function StudentOnlyNotice({ reason }: { reason: 'not-student' | 'no-enro
       <GlassCard className="p-6">
         <p className="text-sm leading-relaxed">
           {reason === 'not-student'
-            ? 'You are signed in with a staff or admin account. Faculty and admin tools arrive in Phase 2 — for now, the student pages are the only ones live.'
+            ? "You are signed in with a staff or admin account. This page is for students — it is scoped to a student's own enrolment, so it is not available to you."
             : 'No enrolment was found for you in the active term. Ask your college admin to enrol you, then refresh this page.'}
         </p>
       </GlassCard>

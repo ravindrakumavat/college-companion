@@ -24,6 +24,7 @@ const PROTECTED_PREFIXES = [
   '/profile',
   '/settings',
   '/admin',
+  '/faculty',
 ]
 
 const AUTH_PAGES = ['/login', '/register', '/forgot-password', '/reset-password']
