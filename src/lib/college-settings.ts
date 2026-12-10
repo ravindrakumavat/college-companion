@@ -59,12 +59,3 @@ export async function getCollegeSettings(collegeId: string): Promise<CollegeSett
   if (parsed.success) return parsed.data
   return collegeSettingsSchema.parse({})
 }
-
-/** Attendance threshold (%) from the College row — drives at-risk flags. */
-export async function getAttendanceThreshold(collegeId: string): Promise<number> {
-  const college = await prisma.college.findUnique({
-    where: { id: collegeId },
-    select: { attendanceThreshold: true },
-  })
-  return college?.attendanceThreshold ?? 75
-}

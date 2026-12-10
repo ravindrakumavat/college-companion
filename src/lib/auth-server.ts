@@ -115,22 +115,45 @@ export async function requireRole(roles: Role[], next?: string): Promise<AuthCon
   return ctx
 }
 
-/** True when the signed-in user may act on this student's records. */
-export function canAccessStudent(ctx: AuthContext, studentId: string): boolean {
+/** Require the COLLEGE_ADMIN role AND a college. Returns null when the
+ * admin account belongs to no college instead of throwing, so
+ * data-returning callers (getImportJobs) can answer with an empty list
+ * rather than crash the page. */
+export type CollegeAdminContext = AuthContext & { collegeId: string }
+
+export async function requireCollegeAdmin(): Promise<CollegeAdminContext | null> {
+  const ctx = await requireRole(['COLLEGE_ADMIN'])
+  if (!ctx.collegeId) return null
+  return { ...ctx, collegeId: ctx.collegeId }
+}
+
+/** True when the signed-in user may act on this student's records.
+ * Students may act on their own record; staff and admins only on
+ * students of their own college (Phase 2 refines this to assigned
+ * classes / departments). The college match itself is enforced by the
+ * query in getStudentForViewer — this predicate only gates on the
+ * caller having a college at all. Not exported: its only caller is
+ * getStudentForViewer in this file, so no other code should rely on
+ * it alone. */
+function canAccessStudent(ctx: AuthContext, studentId: string): boolean {
   if (ctx.user.id === studentId) return true
-  // Staff and admins act on students in their college (Phase 2 refines
-  // this to assigned classes / departments; students stay own-only).
   if (ctx.roles.some((r) => r !== 'STUDENT') && ctx.collegeId !== null) return true
   return false
 }
 
-/** Load a student record, scoped to the caller's college and enrolment. */
+/** Load a student record, scoped to the caller's college and enrolment.
+ * A college-less viewer (the platform super-admin) reads NO student
+ * records: the permissions matrix allows super-admin access only
+ * through logged, time-boxed impersonation for support, which Phase 1
+ * has no mechanism for — so the college filter is unconditional here,
+ * never dropped when collegeId is null. */
 export async function getStudentForViewer(ctx: AuthContext, studentId: string) {
   if (!canAccessStudent(ctx, studentId)) return null
+  if (!ctx.collegeId) return null
   return prisma.user.findFirst({
     where: {
       id: studentId,
-      ...(ctx.collegeId ? { collegeId: ctx.collegeId } : {}),
+      collegeId: ctx.collegeId,
       roles: { some: { role: 'STUDENT' } },
     },
     select: {

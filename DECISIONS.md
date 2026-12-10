@@ -188,6 +188,46 @@ subjectCode, sectionName, batchName, termName`). Templates are
   schema's `ImportType` enum already covers all four types and
   `ImportStatus` already has PENDING (the dry-run state).
 
+## Phase 1 T5 review fixes (2026-12-10)
+
+- **Super-admin isolation hole (spec review, fixed):** `getStudentForViewer`
+  used to drop the college filter entirely when the viewer's `collegeId`
+  was null (`...(ctx.collegeId ? { collegeId } : {})`), so the seeded
+  platform super-admin (`platform@collegecompanion.app`, no college)
+  could read ANY student's record via `GET /api/students/[id]` once 2FA
+  was set up — violating the permissions matrix ("Super-Admin never sees
+  student academic data except through logged, time-boxed impersonation
+  for support"). Fixed: a college-less viewer now reads no student
+  records (`getStudentForViewer` returns null when `collegeId` is null),
+  and the college filter in the query is unconditional. `canAccessStudent`
+  already gated on the caller having a college; the query is what
+  enforces the match.
+- **Seeded super-admin account (demo-only):** the seed creates
+  `platform@collegecompanion.app` with a credential account using the
+  shared demo password. It exists so the super-admin role can be
+  exercised in staging; it must never be used in production, and the
+  demo password must be rotated before any real use (same rule as the
+  other seeded demo accounts).
+- **Error contract finished (standards review):** the student and auth
+  actions now honour the documented `{ ok, message }` contract on every
+  path — post-auth bodies are wrapped in try/catch (auth checks stay
+  outside, so redirects and role rejections still propagate), and
+  post-commit audit/notification steps are best-effort (logged, never
+  flipping a landed write into a failure). Client handlers use the
+  shared `runAction` helper so a throw becomes an error toast instead
+  of a stuck spinner or silent no-op; the two forms reset loading in
+  `finally`.
+- **DRY cleanups:** `requireCollegeAdmin()` (role + college, null when
+  the admin has no college); shared `fileFrom` (`src/lib/form-data.ts`),
+  shared `ActionResult` type and `bestEffort` (`src/lib/action-result.ts`),
+  `paginate()` and `parseEnumParam()` (`src/lib/student-data.ts`),
+  `studentNoticeReason()` next to `StudentOnlyNotice`; dead
+  `getAttendanceThreshold` deleted; `noteTypeFromMime` unified on
+  `mimeFromFileName`; `isAttended`/`gradePoints` no longer exported.
+- **Crash screen, second instance:** `/admin/invite` showed the generic
+  error boundary to non-admins, the same defect PR #10 fixed for
+  `/admin/import` — it now renders the polite `AdminOnlyNotice`.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

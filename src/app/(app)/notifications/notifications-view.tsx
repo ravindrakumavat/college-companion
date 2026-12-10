@@ -20,6 +20,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { AnnouncementItem, NotificationListItem } from '@/lib/student-data'
 import { markAllNotificationsRead, markNotificationRead } from '@/lib/actions/student'
+import { runAction } from '@/lib/run-action'
 import { useFilterParams } from '@/components/shared/use-filter-params'
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
@@ -90,13 +91,13 @@ export function NotificationsView({
 
   const markAllRead = () => {
     startTransition(async () => {
-      const res = await markAllNotificationsRead()
-      if (res.ok) {
-        toast.success(res.message)
-        router.refresh()
-      } else {
-        toast.error(res.message)
-      }
+      await runAction(
+        () => markAllNotificationsRead(),
+        (res) => {
+          toast.success(res.message)
+          router.refresh()
+        },
+      )
     })
   }
 
@@ -104,9 +105,10 @@ export function NotificationsView({
     const fd = new FormData()
     fd.set('notificationId', id)
     startTransition(async () => {
-      const res = await markNotificationRead(fd)
-      if (res.ok) router.refresh()
-      else toast.error(res.message)
+      await runAction(
+        () => markNotificationRead(fd),
+        () => router.refresh(),
+      )
     })
   }
 

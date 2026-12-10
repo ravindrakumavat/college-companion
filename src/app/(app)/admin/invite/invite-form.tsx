@@ -30,16 +30,21 @@ export default function InviteForm() {
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setLoading(true)
-    const formData = new FormData(e.currentTarget)
-    formData.set('role', role)
-    const result = await inviteUser(formData)
-    setLoading(false)
-    if (!result.ok) {
-      toast.error(result.message)
-      return
+    try {
+      const formData = new FormData(e.currentTarget)
+      formData.set('role', role)
+      const result = await inviteUser(formData)
+      if (!result.ok) {
+        toast.error(result.message)
+        return
+      }
+      toast.success(result.message)
+      e.currentTarget.reset()
+    } catch {
+      toast.error('Something went wrong — try again.')
+    } finally {
+      setLoading(false)
     }
-    toast.success(result.message)
-    e.currentTarget.reset()
   }
 
   return (

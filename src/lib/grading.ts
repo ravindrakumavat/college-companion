@@ -30,7 +30,7 @@ const LETTER_POINTS: Record<string, number> = {
 }
 
 /** Grade points (0–10) for one released grade, or null when it cannot be scored. */
-export function gradePoints(grade: GradeInput): number | null {
+function gradePoints(grade: GradeInput): number | null {
   if (grade.marks !== null && grade.totalMarks !== null && grade.totalMarks > 0) {
     return (grade.marks / grade.totalMarks) * 10
   }

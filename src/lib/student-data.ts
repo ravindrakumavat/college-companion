@@ -190,6 +190,40 @@ export function parsePageParam(raw: unknown): number {
   return Number.isFinite(n) && n >= 1 ? n : 1
 }
 
+/** Parse a search-param enum value: the raw value when it is one of the
+ * allowed values, otherwise the fallback. A repeated param
+ * (?sort=a&sort=b) is never valid — search params arrive as
+ * string | string[] | undefined. */
+export function parseEnumParam<T extends string>(
+  raw: unknown,
+  allowed: readonly T[],
+  fallback: T,
+): T
+export function parseEnumParam<T extends string>(
+  raw: unknown,
+  allowed: readonly T[],
+  fallback: undefined,
+): T | undefined
+export function parseEnumParam<T extends string>(
+  raw: unknown,
+  allowed: readonly T[],
+  fallback: T | undefined,
+): T | undefined {
+  return typeof raw === 'string' && allowed.includes(raw as T) ? (raw as T) : fallback
+}
+
+/** Clamp the page BEFORE skipping: ?page=999 renders the last page,
+ * not an empty list that claims to be it. */
+export function paginate(
+  total: number,
+  page: number,
+  pageSize: number,
+): { totalPages: number; safePage: number; skip: number; take: number } {
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safePage = Math.min(page, totalPages)
+  return { totalPages, safePage, skip: (safePage - 1) * pageSize, take: pageSize }
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
@@ -801,15 +835,14 @@ export async function getAssignmentsData(
     prisma.assignment.count({ where }),
     getCollegeSettings(scope.collegeId),
   ])
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const safePage = Math.min(page, totalPages)
+  const { totalPages, safePage, skip, take } = paginate(total, page, pageSize)
   const [rows, submittableRows] = await prisma.$transaction([
     prisma.assignment.findMany({
       where,
       select: rowSelect,
       orderBy: { dueDate: 'asc' },
-      skip: (safePage - 1) * pageSize,
-      take: pageSize,
+      skip,
+      take,
     }),
     prisma.assignment.findMany({
       where: submittableWhere,
@@ -1076,8 +1109,7 @@ export async function getNotesData(
   // Clamp the page BEFORE skipping: the count has to be known first,
   // so it runs before the page query (not inside the same batch).
   const total = await prisma.note.count({ where })
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const safePage = Math.min(page, totalPages)
+  const { totalPages, safePage, skip, take } = paginate(total, page, pageSize)
   const [rows, ownCount, weekCount] = await prisma.$transaction([
     prisma.note.findMany({
       where,
@@ -1095,8 +1127,8 @@ export async function getNotesData(
         file: { select: { id: true, sizeBytes: true, scanStatus: true } },
       },
       orderBy,
-      skip: (safePage - 1) * pageSize,
-      take: pageSize,
+      skip,
+      take,
     }),
     prisma.note.count({ where: { ...where, uploadedById: ctx.user.id } }),
     prisma.note.count({
@@ -1292,15 +1324,14 @@ export async function getNotificationsData(
   }
   // Clamp the page BEFORE skipping — see getNotesData.
   const total = await prisma.notification.count({ where })
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  const safePage = Math.min(page, totalPages)
+  const { totalPages, safePage, skip, take } = paginate(total, page, pageSize)
   const [rows, unreadCount] = await prisma.$transaction([
     prisma.notification.findMany({
       where,
       select: { id: true, title: true, body: true, type: true, isRead: true, createdAt: true },
       orderBy: { createdAt: 'desc' },
-      skip: (safePage - 1) * pageSize,
-      take: pageSize,
+      skip,
+      take,
     }),
     prisma.notification.count({
       where: { collegeId: ctx.collegeId ?? '', userId: ctx.user.id, isRead: false },

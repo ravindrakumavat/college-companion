@@ -21,6 +21,7 @@ import {
 import { cn, initialsOf } from '@/lib/utils'
 import type { ProfileData } from '@/lib/student-data'
 import { updateProfile } from '@/lib/actions/student'
+import { runAction } from '@/lib/run-action'
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
 import { Button } from '@/components/ui/button'
@@ -79,13 +80,13 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
     const fd = new FormData()
     fd.set('phone', phone)
     startTransition(async () => {
-      const res = await updateProfile(fd)
-      if (res.ok) {
-        setSavedPhone(phone)
-        toast.success(res.message)
-      } else {
-        toast.error(res.message)
-      }
+      await runAction(
+        () => updateProfile(fd),
+        (res) => {
+          setSavedPhone(phone)
+          toast.success(res.message)
+        },
+      )
     })
   }
 
