@@ -6,12 +6,24 @@ import { useSearchParams } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import QRCode from 'qrcode'
-import { Bell, Globe, Lock, Monitor, Palette, ShieldCheck, Sparkles } from 'lucide-react'
+import {
+  Bell,
+  CalendarSync,
+  Copy,
+  Globe,
+  Lock,
+  Monitor,
+  Palette,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react'
 
 import { authClient } from '@/lib/auth-client'
 import {
+  getMyCalendarFeedUrl,
   getNotificationPrefs,
   getSecurityStatus,
+  regenerateCalendarFeed,
   requestAccountDeletion,
   revokeAllSessions,
   updateNotificationPrefs,
@@ -81,6 +93,9 @@ export default function SettingsPage() {
   const [signOutAllOpen, setSignOutAllOpen] = useState(false)
   const [pwd, setPwd] = useState({ current: '', next: '', confirm: '' })
   const [prefs, setPrefs] = useState({ push: true, dailySummary: false })
+  // Calendar subscribe feed (C4): students only — null hides the row.
+  const [calendarFeedUrl, setCalendarFeedUrl] = useState<string | null>(null)
+  const [regeneratingFeed, setRegeneratingFeed] = useState(false)
   const [twoFAEnabled, setTwoFAEnabled] = useState(false)
   const [twoFASetupPassword, setTwoFASetupPassword] = useState('')
   const [qrDataUrl, setQrDataUrl] = useState('')
@@ -108,6 +123,9 @@ export default function SettingsPage() {
       .catch(() => undefined)
     getMyActiveImpersonation()
       .then((s) => setSupportSession(s))
+      .catch(() => undefined)
+    getMyCalendarFeedUrl()
+      .then(setCalendarFeedUrl)
       .catch(() => undefined)
   }, [])
 
@@ -323,6 +341,64 @@ export default function SettingsPage() {
                 }}
               />
             </Row>
+
+            {calendarFeedUrl ? (
+              <Row
+                icon={CalendarSync}
+                title="Calendar subscribe link"
+                description="Paste this into Google or Outlook Calendar (add by URL) and your timetable stays in sync. Anyone with the link can see your timetable — regenerate it if you shared it by mistake; the old link stops working immediately."
+              >
+                <div className="flex w-72 flex-col gap-2">
+                  <Input
+                    readOnly
+                    value={calendarFeedUrl}
+                    aria-label="Calendar subscribe link"
+                    className="font-mono text-xs"
+                    onFocus={(e) => e.target.select()}
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => {
+                        void navigator.clipboard
+                          .writeText(calendarFeedUrl)
+                          .then(() => toast.success('Calendar link copied.'))
+                          .catch(() => toast.error('Could not copy — select the link manually.'))
+                      }}
+                    >
+                      <Copy className="h-3.5 w-3.5" /> Copy link
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={regeneratingFeed}
+                      onClick={() => {
+                        setRegeneratingFeed(true)
+                        void regenerateCalendarFeed()
+                          .then((result) => {
+                            if (result.ok && result.url) {
+                              setCalendarFeedUrl(result.url)
+                              toast.success(result.message)
+                            } else {
+                              toast.error(result.message)
+                            }
+                          })
+                          .catch(() =>
+                            toast.error('Could not regenerate the calendar link. Try again.'),
+                          )
+                          .finally(() => setRegeneratingFeed(false))
+                      }}
+                    >
+                      {regeneratingFeed ? 'Regenerating…' : 'Regenerate'}
+                    </Button>
+                  </div>
+                </div>
+              </Row>
+            ) : null}
 
             <Row
               icon={Globe}

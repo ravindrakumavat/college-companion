@@ -1183,6 +1183,89 @@ false, { expiresAt }, true)` (`overrideAll=true` so the expiresAt
   run inside one. IMPERSONATION_ENDED already carries the marker
   fields in its own newValue.
 
+## Phase 3 — AI companion, notifications, integrations (2026-12-11)
+
+Ravindra's locked constraints: do not block on keys or domain; Gemini
+Flash-Lite free tier only, cost cap $0, hard caps 20 AI
+requests/user/day + 200/college/day + per-college kill switch, never a
+paid fallback; provider abstraction; retrieval-only answers from the
+asker's own data; Resend free tier (log instead of send without a
+key); web push via VAPID; no hardcoded domain; calendar .ics now; SSO
+config hooks only. Slice order: C4 config/integrations → C1 AI → C2
+email → C3 push. Full spec: `phase-3-spec.md` (outside the repo).
+
+### C4 — Config & integrations foundation (no schema change)
+
+- **APP_URL:** `src/lib/site.ts` resolves `SITE_URL` from
+  `NEXT_PUBLIC_APP_URL`, then `APP_URL`, falling back to
+  `https://college-companion-nine.vercel.app`; invalid/non-http values
+  fall back too, trailing slashes are normalised. Sitemap, robots,
+  root `metadataBase`, the marketing preview URL bar (`SITE_HOST`) and
+  Better Auth's `baseURL` (production, when `BETTER_AUTH_URL` is
+  unset) all derive from it. The `collegecompanion.app` placeholder is
+  gone as a URL; `hello@collegecompanion.app` remains only as landing
+  page contact copy. Attaching varsiq.in later = set the env vars.
+- **SSO hooks, fail-closed.** Google/Microsoft `socialProviders` are
+  registered only when both client id + secret env vars exist
+  (`GOOGLE_CLIENT_ID/SECRET`, `MICROSOFT_CLIENT_ID/SECRET`, optional
+  `MICROSOFT_TENANT_ID` pin); the login page (now a server wrapper
+  passing booleans to the client form) shows buttons only then. With
+  no vars, nothing changes. When keys are plugged in:
+  - `disableSignUp` + `disableImplicitSignUp`: an SSO identity whose
+    email has no existing user is refused ("signup disabled",
+    verified in better-auth 1.7.30 `link-account.mjs`) — SSO can
+    never create an open-registration account or bypass college
+    scoping; the account must already exist, created by an admin.
+  - Implicit linking to an existing user requires the
+    provider-verified email AND the local `emailVerified`
+    (Better Auth defaults; `trustedProviders` deliberately left
+    empty), so invite-pending accounts (`mustSetPassword`,
+    `emailVerified: false`) cannot be claimed via SSO — activation
+    via the invite link comes first.
+    `requireEmailVerification: true` on both providers as a second
+    gate.
+  - The email-based before-hook checks cannot see the OAuth callback,
+    so a `databaseHooks.session.create.before` guard refuses social
+    sessions (returning false → "unable to create session", no session
+    row) for deactivated accounts, invite-pending accounts, suspended
+    colleges, emails existing at more than one college (the
+    MULTIPLE_ACCOUNTS rule), and any user with TOTP enabled — the
+    two-factor plugin only challenges credential sign-ins, so a
+    social session would otherwise skip the second factor. TOTP users
+    (all staff/admin by policy) therefore use password + code until
+    an IdP MFA-claim check lands with a real tenant. Credential
+    sign-in, 2FA verify and impersonation session creation are
+    untouched (guard matches only `/callback/*` + `/sign-in/social`
+    paths). Lockout stays password-only by design (SSO has no
+    password to guess); `loadSession` still rejects deactivated /
+    suspended sessions on every request as the second layer.
+  - Known limitation, accepted for a config-hooks slice: no live SSO
+    tenant exists to test against, so the callback path is verified
+    by reading better-auth 1.7.30 source, not by a real sign-in.
+    First real tenant must re-verify linking + the session guard
+    end-to-end before staff rely on it.
+- **Calendar subscribe feed:** `GET /api/timetable/feed/[token]`
+  returns the identical .ics as the signed-in export (builder
+  extracted to `src/lib/timetable-ics.ts`, shared by both). Token =
+  `base64url(userId).base64url(HMAC-SHA256(BETTER_AUTH_SECRET,
+"calendar-feed:<userId>:<nonce>"))`; the nonce lives in
+  `User.notificationPrefs.calendarFeedNonce` (no schema change).
+  Settings shows the URL with copy + regenerate for students;
+  regeneration rotates the nonce (old URLs 404 immediately), is
+  audit-logged (`CALENDAR_FEED_TOKEN_ROTATED`), and is refused during
+  impersonation like other credential changes. Any invalid token —
+  malformed, unknown user, bad signature, deactivated/invite-pending
+  account, suspended college, no enrolment — is a uniform 404.
+  `updateNotificationPrefs` now merges into the stored JSON instead
+  of overwriting it (it would otherwise have wiped the nonce).
+- **Import/export contract** documented in
+  `docs/import-export-api.md` from the code: CSV templates + limits,
+  preview/commit hash guard, report + marks CSV columns, .ics export
+  - feed, session/role auth model. No public API keys exist.
+- **`.env.example`** lists every Phase 3 variable with placeholders
+  only. Note: `EMAIL_FROM` is the Phase 3 sender name while Phase 1
+  code reads `RESEND_FROM_EMAIL`; both are documented, C2 unifies.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

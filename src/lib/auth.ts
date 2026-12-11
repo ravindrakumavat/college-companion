@@ -7,6 +7,7 @@ import { twoFactor } from 'better-auth/plugins'
 import bcrypt from 'bcryptjs'
 
 import { prisma } from './prisma'
+import { SITE_URL } from './site'
 import { resetPasswordEmail, sendAuthEmail, verificationEmail } from './email'
 // NOTE on the import below: impersonation.ts imports `auth` from this
 // file, so this is a cycle — it is safe because both sides only use
@@ -122,6 +123,104 @@ async function isInvitee(userId: string): Promise<boolean> {
 
 function isSignOutEndpoint(ctx: { request?: Request; path?: string }): boolean {
   return endpointPath(ctx).endsWith('/sign-out')
+}
+
+// SSO config hooks (Phase 3, C4). Google/Microsoft are registered only
+// when their client id + secret env vars are present — with no vars the
+// providers do not exist and the login page shows no buttons, so no
+// real SSO tenant is required to run the app. When a college does plug
+// keys in, sign-in is fail-closed (see DECISIONS.md, Phase 3 C4):
+// `disableSignUp` means an SSO identity whose email has no existing
+// user is refused ("signup disabled") — SSO can never create an
+// open-registration account. Implicit linking to an existing user
+// additionally requires the provider-verified email AND the local
+// account's emailVerified (Better Auth defaults; trustedProviders is
+// deliberately left empty), so invite-pending accounts
+// (mustSetPassword, emailVerified false) cannot be claimed via SSO.
+// The session-create guard below covers what the before hook cannot
+// see on the OAuth callback path (deactivated, suspended college,
+// multi-college email, TOTP users).
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET
+const MICROSOFT_CLIENT_ID = process.env.MICROSOFT_CLIENT_ID
+const MICROSOFT_CLIENT_SECRET = process.env.MICROSOFT_CLIENT_SECRET
+
+/** Which SSO providers are configured — the login page renders a
+ * "Continue with …" button per true flag and nothing otherwise. */
+export const ssoProviders = {
+  google: Boolean(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET),
+  microsoft: Boolean(MICROSOFT_CLIENT_ID && MICROSOFT_CLIENT_SECRET),
+}
+
+const socialProviders = {
+  ...(ssoProviders.google
+    ? {
+        google: {
+          clientId: GOOGLE_CLIENT_ID as string,
+          clientSecret: GOOGLE_CLIENT_SECRET as string,
+          disableSignUp: true,
+          disableImplicitSignUp: true,
+          requireEmailVerification: true,
+        },
+      }
+    : {}),
+  ...(ssoProviders.microsoft
+    ? {
+        microsoft: {
+          clientId: MICROSOFT_CLIENT_ID as string,
+          clientSecret: MICROSOFT_CLIENT_SECRET as string,
+          // Optional tenant pin: without it Better Auth uses the
+          // "common" authority (any Microsoft account). A college with
+          // its own Entra tenant sets MICROSOFT_TENANT_ID to restrict
+          // sign-in to that tenant.
+          ...(process.env.MICROSOFT_TENANT_ID ? { tenantId: process.env.MICROSOFT_TENANT_ID } : {}),
+          disableSignUp: true,
+          disableImplicitSignUp: true,
+          requireEmailVerification: true,
+        },
+      }
+    : {}),
+}
+
+// The OAuth callback path creates the session inside Better Auth, so
+// the email-based before-hook checks (deactivated, suspended college,
+// multi-college email) never run for SSO. This guard runs at session
+// creation for social sign-ins only and refuses (returning false →
+// "unable to create session" error redirect, no session row) when:
+// - the account is deactivated or still invite-pending
+//   (mustSetPassword — activation must happen via the invite link);
+// - the user's college is suspended (same rule as password sign-in);
+// - the email exists at more than one college (Better Auth's
+//   findUserByEmail would otherwise pick one arbitrarily — the same
+//   MULTIPLE_ACCOUNTS refusal as password sign-in);
+// - the user has TOTP two-factor enabled: the two-factor plugin only
+//   challenges credential sign-ins, so a social session would skip
+//   the second factor. TOTP users (all staff/admin, by policy) sign
+//   in with password + code until an IdP MFA-claim check lands with a
+//   real tenant. Credential sign-in and impersonation session
+//   creation are untouched (different endpoint paths).
+async function socialSessionAllowed(
+  session: { userId?: unknown },
+  context: { path?: string } | null,
+): Promise<boolean> {
+  const path = context?.path ?? ''
+  const isSocial = path.includes('/callback/') || path.endsWith('/sign-in/social')
+  if (!isSocial) return true
+  if (typeof session.userId !== 'string') return false
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: {
+      email: true,
+      isActive: true,
+      mustSetPassword: true,
+      twoFactorEnabled: true,
+      college: { select: { status: true } },
+    },
+  })
+  if (!user || !user.isActive || user.mustSetPassword || user.twoFactorEnabled) return false
+  if (user.college?.status === 'SUSPENDED') return false
+  const sameEmail = await prisma.user.count({ where: { email: user.email } })
+  return sameEmail === 1
 }
 
 // Raw better-auth endpoints that mutate the signed-in user's account
@@ -304,8 +403,23 @@ async function blockTwoFactorDisableForStaff(ctx: { headers?: HeadersInit }): Pr
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, { provider: 'postgresql' }),
-  baseURL: process.env.BETTER_AUTH_URL ?? 'http://localhost:3000',
+  // Auth callback + emailed-link base. BETTER_AUTH_URL wins when set;
+  // otherwise the APP_URL-derived SITE_URL in production (so attaching
+  // the real domain is one env change) and localhost in development.
+  baseURL:
+    process.env.BETTER_AUTH_URL ??
+    (process.env.NODE_ENV === 'production' ? SITE_URL : 'http://localhost:3000'),
   secret: BETTER_AUTH_SECRET ?? 'dev-only-placeholder-secret-do-not-use-in-production',
+  // SSO hooks (C4): empty object when no provider env vars are set.
+  socialProviders,
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session, context) =>
+          socialSessionAllowed(session, context as { path?: string } | null),
+      },
+    },
+  },
   // Our User model maps the avatar to `avatarUrl`, not `image`.
   user: {
     fields: {
