@@ -373,6 +373,22 @@ subjectCode, sectionName, batchName, termName`). Templates are
 
 ## Phase 2, A1 — Admin structure CRUD + admin dashboard (2026-12-11)
 
+- **Live defect, fixed 2026-12-11 (PR #26): `/admin` crashed on every
+  load.** Vercel logs showed digest 3654070207, "Functions cannot be
+  passed directly to Client Components" — the server component
+  `AdminDashboardView` passed lucide icon _component types_
+  (`icon={GraduationCap}`) as props to `StatCard`, a `'use client'`
+  component. Component types are not serializable across the
+  server→client boundary; React Flight rejects them at render time
+  and the whole page falls into the error boundary. Every other
+  `StatCard` caller is a client component, so only `/admin` crashed.
+  Fix: `StatCard` now takes `icon: ReactNode` — a rendered element —
+  and all 49 call sites pass `<Icon className="h-5 w-5" />` (the size
+  `StatCard` used to apply itself). Rule going forward: never pass a
+  component type as a prop into a client component from a server
+  component; pass a rendered element instead. (Next.js docs:
+  "Props passed to Client Components need to be serializable".)
+
 - **Routes:** `/admin` (dashboard) and `/admin/structure` (one page,
   one section per entity — departments, programmes, batches,
   sections, terms, subjects, faculty assignments), behind

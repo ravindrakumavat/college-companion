@@ -61,13 +61,13 @@ export function FacultyDashboardView({
         <StatCard
           label="Lectures today"
           value={data.todayTotal}
-          icon={CalendarCheck}
+          icon={<CalendarCheck className="h-5 w-5" />}
           accent="blue"
         />
         <StatCard
           label="To mark"
           value={data.todayToMark}
-          icon={ClipboardList}
+          icon={<ClipboardList className="h-5 w-5" />}
           accent="amber"
           delay={0.05}
           hint={
@@ -81,14 +81,14 @@ export function FacultyDashboardView({
         <StatCard
           label="Pending grading"
           value={data.pendingGrading}
-          icon={ClipboardCheck}
+          icon={<ClipboardCheck className="h-5 w-5" />}
           accent="cyan"
           delay={0.1}
         />
         <StatCard
           label="At-risk students"
           value={data.atRiskCount}
-          icon={TriangleAlert}
+          icon={<TriangleAlert className="h-5 w-5" />}
           accent="rose"
           delay={0.15}
           hint={`Across ${data.classCount} classes · ${data.studentCount} students`}

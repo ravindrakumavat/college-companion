@@ -1,8 +1,9 @@
 'use client'
 
 import * as React from 'react'
+import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowDownRight, ArrowUpRight, type LucideIcon } from 'lucide-react'
+import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { GlassCard } from './glass-card'
@@ -10,7 +11,12 @@ import { GlassCard } from './glass-card'
 type StatCardProps = {
   label: string
   value: string | number
-  icon: LucideIcon
+  // A rendered element, not a component type: a server component cannot
+  // pass a component (a function) as a prop to this client component —
+  // React Flight rejects it at serialization time and the whole page
+  // crashes (this is what took down /admin in A1). Elements serialize
+  // fine, so every caller passes <Icon className="h-5 w-5" />.
+  icon: ReactNode
   trend?: { value: string; positive?: boolean }
   hint?: string
   delay?: number
@@ -29,7 +35,7 @@ const accentMap: Record<NonNullable<StatCardProps['accent']>, string> = {
 export function StatCard({
   label,
   value,
-  icon: Icon,
+  icon,
   trend,
   hint,
   delay = 0,
@@ -59,7 +65,7 @@ export function StatCard({
           <div
             className={cn('rounded-xl p-2.5 ring-1', 'bg-primary/10 text-primary ring-primary/15')}
           >
-            <Icon className="h-5 w-5" />
+            {icon}
           </div>
         </div>
         {trend ? (

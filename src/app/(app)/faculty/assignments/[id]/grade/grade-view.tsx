@@ -212,15 +212,30 @@ export function GradeView({ data }: { data: FacultyGradeData }) {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Students" value={data.totalStudents} icon={Users} accent="blue" />
+        <StatCard
+          label="Students"
+          value={data.totalStudents}
+          icon={<Users className="h-5 w-5" />}
+          accent="blue"
+        />
         <StatCard
           label="Submitted"
           value={data.submittedCount}
-          icon={ClipboardList}
+          icon={<ClipboardList className="h-5 w-5" />}
           accent="cyan"
         />
-        <StatCard label="Graded" value={data.gradedCount} icon={ClipboardCheck} accent="violet" />
-        <StatCard label="Released" value={data.releasedCount} icon={Megaphone} accent="emerald" />
+        <StatCard
+          label="Graded"
+          value={data.gradedCount}
+          icon={<ClipboardCheck className="h-5 w-5" />}
+          accent="violet"
+        />
+        <StatCard
+          label="Released"
+          value={data.releasedCount}
+          icon={<Megaphone className="h-5 w-5" />}
+          accent="emerald"
+        />
       </div>
 
       {!data.canWrite ? (

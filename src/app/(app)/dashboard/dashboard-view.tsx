@@ -161,7 +161,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <StatCard
           label="Overall attendance"
           value={`${data.overall.pct}%`}
-          icon={CalendarCheck}
+          icon={<CalendarCheck className="h-5 w-5" />}
           hint={`${data.overall.attended} of ${data.overall.total} classes`}
           accent="blue"
           delay={0}
@@ -169,7 +169,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <StatCard
           label="Current GPA"
           value={data.gpa !== null ? data.gpa.toFixed(2) : '—'}
-          icon={GraduationCap}
+          icon={<GraduationCap className="h-5 w-5" />}
           hint={
             data.rank !== null
               ? `Rank #${data.rank} of ${data.rankTotal}`
@@ -181,7 +181,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <StatCard
           label="Pending assignments"
           value={data.pendingCount}
-          icon={ClipboardList}
+          icon={<ClipboardList className="h-5 w-5" />}
           trend={
             data.overdueCount > 0
               ? { value: `${data.overdueCount} overdue`, positive: false }
@@ -194,7 +194,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
         <StatCard
           label="Days to next exam"
           value={data.nextExam ? data.nextExam.daysAway : '—'}
-          icon={Clock}
+          icon={<Clock className="h-5 w-5" />}
           hint={
             data.nextExam
               ? `${data.nextExam.subject} · ${data.nextExam.time}`

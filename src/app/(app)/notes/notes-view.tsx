@@ -186,25 +186,30 @@ export function NotesView({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total notes" value={data.total} icon={Layers} accent="blue" />
+        <StatCard
+          label="Total notes"
+          value={data.total}
+          icon={<Layers className="h-5 w-5" />}
+          accent="blue"
+        />
         <StatCard
           label="Subjects"
           value={subjects.length}
-          icon={FolderOpen}
+          icon={<FolderOpen className="h-5 w-5" />}
           accent="cyan"
           delay={0.05}
         />
         <StatCard
           label="Uploaded by you"
           value={data.ownCount}
-          icon={Upload}
+          icon={<Upload className="h-5 w-5" />}
           accent="emerald"
           delay={0.1}
         />
         <StatCard
           label="This week"
           value={data.weekCount}
-          icon={Plus}
+          icon={<Plus className="h-5 w-5" />}
           accent="violet"
           delay={0.15}
           hint="New notes added"

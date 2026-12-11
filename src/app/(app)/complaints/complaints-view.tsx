@@ -205,25 +205,30 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Open" value={counts.open} icon={CircleDashed} accent="amber" />
+        <StatCard
+          label="Open"
+          value={counts.open}
+          icon={<CircleDashed className="h-5 w-5" />}
+          accent="amber"
+        />
         <StatCard
           label="In progress"
           value={counts.inProgress}
-          icon={CircleDot}
+          icon={<CircleDot className="h-5 w-5" />}
           accent="blue"
           delay={0.05}
         />
         <StatCard
           label="Resolved"
           value={counts.resolved}
-          icon={CheckCircle2}
+          icon={<CheckCircle2 className="h-5 w-5" />}
           accent="emerald"
           delay={0.1}
         />
         <StatCard
           label="Avg. response time"
           value={data.avgResponseHours !== null ? `${Math.round(data.avgResponseHours)}h` : '—'}
-          icon={Clock}
+          icon={<Clock className="h-5 w-5" />}
           accent="cyan"
           delay={0.15}
           hint="First admin response"

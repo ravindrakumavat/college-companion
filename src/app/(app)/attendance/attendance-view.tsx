@@ -64,14 +64,14 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
         <StatCard
           label="Overall attendance"
           value={`${data.overall.pct}%`}
-          icon={CalendarCheck}
+          icon={<CalendarCheck className="h-5 w-5" />}
           hint={`${data.overall.attended} of ${data.overall.total} classes`}
           accent="blue"
         />
         <StatCard
           label="Best subject"
           value={data.best ? `${data.best.pct}%` : '—'}
-          icon={TrendingUp}
+          icon={<TrendingUp className="h-5 w-5" />}
           hint={data.best ? data.best.name : 'No sessions yet'}
           accent="emerald"
           delay={0.05}
@@ -79,7 +79,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
         <StatCard
           label="At risk"
           value={data.atRiskCount}
-          icon={AlertTriangle}
+          icon={<AlertTriangle className="h-5 w-5" />}
           hint={`Subjects under ${threshold}%`}
           accent="rose"
           delay={0.1}
@@ -87,7 +87,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
         <StatCard
           label="Streak"
           value={`${data.streakDays} days`}
-          icon={ArrowUpRight}
+          icon={<ArrowUpRight className="h-5 w-5" />}
           hint="Without a missed lecture"
           accent="cyan"
           delay={0.15}

@@ -323,18 +323,23 @@ export function StaffComplaintsView({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Open" value={data.counts.open} icon={CircleDashed} accent="amber" />
+        <StatCard
+          label="Open"
+          value={data.counts.open}
+          icon={<CircleDashed className="h-5 w-5" />}
+          accent="amber"
+        />
         <StatCard
           label="In progress"
           value={data.counts.inProgress}
-          icon={CircleDot}
+          icon={<CircleDot className="h-5 w-5" />}
           accent="blue"
           delay={0.05}
         />
         <StatCard
           label="Overdue"
           value={data.counts.overdue}
-          icon={TriangleAlert}
+          icon={<TriangleAlert className="h-5 w-5" />}
           accent="rose"
           delay={0.1}
           hint="Past the SLA due time"
@@ -342,7 +347,7 @@ export function StaffComplaintsView({
         <StatCard
           label="Resolved"
           value={data.counts.resolved}
-          icon={CheckCircle2}
+          icon={<CheckCircle2 className="h-5 w-5" />}
           accent="emerald"
           delay={0.15}
         />

@@ -202,18 +202,23 @@ export function FacultyNotesView({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard label="Notes published" value={data.total} icon={Layers} accent="blue" />
+        <StatCard
+          label="Notes published"
+          value={data.total}
+          icon={<Layers className="h-5 w-5" />}
+          accent="blue"
+        />
         <StatCard
           label="Your classes"
           value={classes.length}
-          icon={FolderOpen}
+          icon={<FolderOpen className="h-5 w-5" />}
           accent="cyan"
           delay={0.05}
         />
         <StatCard
           label="This week"
           value={data.weekCount}
-          icon={Upload}
+          icon={<Upload className="h-5 w-5" />}
           accent="emerald"
           delay={0.1}
           hint="New notes published"

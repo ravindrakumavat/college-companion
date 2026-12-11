@@ -66,25 +66,30 @@ export function FacultyClassDetailView({ data }: { data: FacultyClassDetail }) {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Students" value={data.studentCount} icon={Users} accent="blue" />
+        <StatCard
+          label="Students"
+          value={data.studentCount}
+          icon={<Users className="h-5 w-5" />}
+          accent="blue"
+        />
         <StatCard
           label="Average attendance"
           value={data.avgAttendance === null ? '—' : `${data.avgAttendance}%`}
-          icon={CalendarCheck}
+          icon={<CalendarCheck className="h-5 w-5" />}
           accent="cyan"
           hint={data.avgAttendance === null ? 'No sessions marked yet' : undefined}
         />
         <StatCard
           label="At-risk students"
           value={data.atRiskCount}
-          icon={TriangleAlert}
+          icon={<TriangleAlert className="h-5 w-5" />}
           accent="rose"
           hint={`Below ${data.threshold}% attendance`}
         />
         <StatCard
           label="Assignments"
           value={data.assignments.length}
-          icon={ClipboardList}
+          icon={<ClipboardList className="h-5 w-5" />}
           accent="violet"
           hint="Published and closed"
         />
