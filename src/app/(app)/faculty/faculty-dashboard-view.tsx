@@ -129,9 +129,19 @@ export function FacultyDashboardView({
                       {lecture.facultyName ? ` · ${lecture.facultyName}` : ''}
                     </p>
                   </div>
-                  <Badge variant="outline" className={cn(STATE_BADGE[lecture.state])}>
-                    {STATE_LABEL[lecture.state]}
-                  </Badge>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {!lecture.published ? (
+                      <Badge
+                        variant="outline"
+                        className="border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                      >
+                        Unpublished
+                      </Badge>
+                    ) : null}
+                    <Badge variant="outline" className={cn(STATE_BADGE[lecture.state])}>
+                      {STATE_LABEL[lecture.state]}
+                    </Badge>
+                  </div>
                 </div>
                 <div className="mt-4 flex items-center justify-between gap-3">
                   {lecture.counts ? (

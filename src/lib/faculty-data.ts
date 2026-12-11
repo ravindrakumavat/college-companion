@@ -10,6 +10,7 @@ import { getCollegeSettings, type CollegeSettings } from './college-settings'
 import { countAttendance, pct, type AttendanceStatusValue } from './attendance'
 import { formatBytes } from './utils'
 import { assignmentFileKeyPrefix } from './files/storage'
+import { publishedSlotWhere } from './timetable'
 
 // Faculty data-access layer (Phase 2, F1). Mirrors the Phase 1
 // getStudentScope pattern: ONE place where faculty pages read data —
@@ -327,6 +328,9 @@ export type TodayLecture = {
   facultyName: string
   state: LectureState
   canMark: boolean
+  /** A3: an unpublished slot is a cancelled lecture — faculty see it
+   * on the dashboard, marked as unpublished, with no Mark button. */
+  published: boolean
   counts: { present: number; absent: number; late: number; excused: number } | null
 }
 
@@ -401,6 +405,7 @@ export async function getFacultyDashboardData(
         endTime: true,
         room: true,
         type: true,
+        published: true,
         subjectId: true,
         sectionId: true,
         subject: { select: { code: true, name: true } },
@@ -505,7 +510,11 @@ export async function getFacultyDashboardData(
         type: slot.type,
         facultyName: slot.faculty?.name ?? '',
         state: lectureState(Boolean(session), heldAt, settings, now),
-        canMark: ownKeys.has(assignmentKey(subjectId, slot.sectionId)) && !session,
+        // An unpublished slot is a cancelled lecture: visible on the
+        // dashboard (marked as such) but never markable.
+        canMark:
+          ownKeys.has(assignmentKey(subjectId, slot.sectionId)) && !session && slot.published,
+        published: slot.published,
         counts: session
           ? countByStatus(session.records.map((r) => r.status as AttendanceStatusValue))
           : null,
@@ -581,8 +590,10 @@ export async function getFacultyLectures(scope: FacultyScope): Promise<FacultyLe
   const [slots, sessions] = await Promise.all([
     prisma.timetableSlot.findMany({
       where: {
-        collegeId: scope.collegeId,
-        termId: scope.term.id,
+        // A3: unpublished slots are cancelled lectures — they have
+        // nothing to mark, so they never appear in the marking list
+        // (they still show on the faculty dashboard, marked as such).
+        ...publishedSlotWhere(scope.collegeId, scope.term.id),
         OR: assignmentPairs(scope),
       },
       select: {
@@ -659,6 +670,9 @@ export async function getFacultyLectures(scope: FacultyScope): Promise<FacultyLe
         facultyName: slot.faculty?.name ?? '',
         state: lectureState(Boolean(session), heldAt, settings, now),
         canMark: ownKeys.has(assignmentKey(slot.subjectId, slot.sectionId)) && !session,
+        // The slot query above filters published: true — every
+        // lecture in this list is a published slot's occurrence.
+        published: true,
         counts: session
           ? countByStatus(session.records.map((r) => r.status as AttendanceStatusValue))
           : null,
@@ -692,6 +706,9 @@ export async function getFacultyLectures(scope: FacultyScope): Promise<FacultyLe
       facultyName: s.markedBy?.name ?? '',
       state: lectureState(true, s.heldAt, settings, now),
       canMark: false,
+      // A manual session has no slot; it is a lecture that was held,
+      // so it is published in the sense the dashboard cares about.
+      published: true,
       counts: countByStatus(s.records.map((r) => r.status as AttendanceStatusValue)),
       markedByName: s.markedBy?.name ?? null,
     })
@@ -894,13 +911,17 @@ export async function getNewSessionData(
         endTime: true,
         room: true,
         type: true,
+        published: true,
         subjectId: true,
         sectionId: true,
         subject: { select: { code: true, name: true } },
         section: { select: { name: true } },
       },
     })
-    if (!slot || !slot.subjectId || !slot.subject) return { kind: 'not-assigned' }
+    // A3: an unpublished slot is a cancelled lecture — it cannot be
+    // marked, even by a forged ?slotId= link.
+    if (!slot || !slot.subjectId || !slot.subject || !slot.published)
+      return { kind: 'not-assigned' }
     if (!ownKeys.has(assignmentKey(slot.subjectId, slot.sectionId))) {
       return { kind: 'not-assigned' }
     }
@@ -1015,8 +1036,9 @@ export async function getFacultyShellCounts(
     }),
     prisma.timetableSlot.findMany({
       where: {
-        collegeId: scope.collegeId,
-        termId: scope.term.id,
+        // A3: the badge counts lectures still to mark — a cancelled
+        // (unpublished) lecture is not one.
+        ...publishedSlotWhere(scope.collegeId, scope.term.id),
         dayOfWeek: dow,
         OR: assignmentPairs(scope),
       },

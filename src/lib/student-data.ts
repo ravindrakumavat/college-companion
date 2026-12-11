@@ -8,6 +8,7 @@ import { prisma } from './prisma'
 import type { AuthContext } from './auth-server'
 import { getAdminScope } from './admin-data'
 import { getCollegeSettings, lateGraceMs } from './college-settings'
+import { studentSlotWhere } from './timetable'
 import { getFacultyScope, getFacultyShellCounts } from './faculty-data'
 import { computeGpa, type GradeInput } from './grading'
 import { assignmentIdFromStorageKey } from './files/storage'
@@ -542,9 +543,7 @@ export async function getDashboardData(
   // occurrence is computed, never invented from mock data.
   const examSlots = await prisma.timetableSlot.findMany({
     where: {
-      collegeId: scope.collegeId,
-      termId: scope.term.id,
-      sectionId: { in: scope.sectionIds },
+      ...studentSlotWhere(scope),
       isExam: true,
     },
     select: {
@@ -1062,11 +1061,11 @@ export async function getTimetableData(
 ): Promise<TimetableData> {
   const [slots, settings] = await Promise.all([
     prisma.timetableSlot.findMany({
-      where: {
-        collegeId: scope.collegeId,
-        termId: scope.term.id,
-        sectionId: { in: scope.sectionIds },
-      },
+      // Exact enrolment pairs + published only (A3): a student in
+      // (CSC601, A) + (CSC602, B) used to see CSC601/B slots, because
+      // the filter was sectionId alone. Unpublished slots are
+      // cancelled lectures and never reach students.
+      where: studentSlotWhere(scope),
       select: {
         id: true,
         dayOfWeek: true,

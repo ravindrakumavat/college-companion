@@ -127,10 +127,16 @@ export async function createAttendanceSession(formData: FormData): Promise<Actio
     if (parsed.data.slotId) {
       const slot = await prisma.timetableSlot.findFirst({
         where: { id: parsed.data.slotId, collegeId: scope.collegeId, termId: scope.term.id },
-        select: { subjectId: true, sectionId: true, dayOfWeek: true },
+        select: { subjectId: true, sectionId: true, dayOfWeek: true, published: true },
       })
       if (!slot || !slot.subjectId) {
         return { ok: false, message: 'That lecture is not available to you.' }
+      }
+      // An unpublished slot is a cancelled lecture. The page hides
+      // it and the ?slotId= loader refuses it, but the server is the
+      // one that decides — a forged slot id cannot mark one.
+      if (!slot.published) {
+        return { ok: false, message: 'That lecture was cancelled.' }
       }
       subjectId = slot.subjectId
       sectionId = slot.sectionId
