@@ -91,7 +91,7 @@ export function AssignmentForm({
         title={mode === 'create' ? 'New assignment' : (initial?.title ?? 'Edit assignment')}
         description={
           mode === 'create'
-            ? 'Saved as a draft — publish it when it is ready for students.'
+            ? 'It will be saved as a draft — publish it when it is ready for students.'
             : isPublished
               ? 'Published — only the description and due date can be changed.'
               : 'Draft — everything can still be changed.'

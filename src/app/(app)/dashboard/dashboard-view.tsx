@@ -21,7 +21,7 @@ import {
   X,
 } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn, formatWallClockDate } from '@/lib/utils'
 import type { DashboardData } from '@/lib/student-data'
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
@@ -428,20 +428,18 @@ export function DashboardView({ data }: { data: DashboardData }) {
                 </p>
               ) : (
                 data.upcomingAssignments.map((a) => {
-                  const due = new Date(a.dueDate)
                   return (
                     <div
                       key={a.id}
                       className="border-border/60 hover:border-primary/30 flex items-start gap-3 rounded-xl border p-3 transition-colors"
                     >
                       <span className="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold">
-                        {due.toLocaleDateString('en-US', { day: '2-digit' })}
+                        {formatWallClockDate(a.dueDate, { day: '2-digit' })}
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="line-clamp-1 text-sm font-medium">{a.title}</p>
                         <p className="text-muted-foreground text-xs">
-                          {a.subject} · due{' '}
-                          {due.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
+                          {a.subject} · due {formatWallClockDate(a.dueDate)}
                         </p>
                       </div>
                       <Badge variant="secondary" className="rounded-full text-[10px]">
