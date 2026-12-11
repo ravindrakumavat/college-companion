@@ -124,9 +124,7 @@ class GeminiProvider implements AiProvider {
       // we do not want in logs or UI. Status alone is enough.
       // Status + model only in server logs (never the key or body)
       // so a retired model / bad key is diagnosable from Vercel logs.
-      console.error(
-        `AI provider error: HTTP ${response.status} model=${this.model}`,
-      )
+      console.error(`AI provider error: HTTP ${response.status} model=${this.model}`)
       throw new AiProviderError('error', `The AI provider returned HTTP ${response.status}.`)
     }
 
