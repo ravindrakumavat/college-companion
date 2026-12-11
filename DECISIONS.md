@@ -1377,6 +1377,55 @@ email → C3 push. Full spec: `phase-3-spec.md` (outside the repo).
   - status + reason answer "was it sent?" without keeping a live
     credential in the log.
 
+### C3 — Web push (schema: PushSubscription; dep: web-push 4.0.0 exact)
+
+- **Channel:** standard Web Push with VAPID, no paid push service.
+  `web-push` pinned exactly at 4.0.0 (the one new dependency the
+  spec allows; it ships no TS types, so `src/types/web-push.d.ts`
+  declares the small surface used instead of adding
+  `@types/web-push`). Keys from env only: `VAPID_PUBLIC_KEY`,
+  `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`. Ravindra generates the pair
+  himself (`npx web-push generate-vapid-keys`) and sets them in
+  Vercel (Production + Preview), then redeploys — keys are never
+  committed, hardcoded, or pasted in chat. Rotating keys invalidates
+  existing subscriptions (browsers must re-enable in Settings).
+- **Unconfigured = channel absent:** without keys (or with the
+  `.env.example` placeholders) the Settings push section is hidden
+  entirely and dispatch skips push writing no delivery rows — there
+  is no decision to log when the channel does not exist. This
+  differs from email's LOGGED honesty deliberately: email addresses
+  exist for every user, push subscriptions do not.
+- **Subscriptions:** one `PushSubscription` row per browser/device,
+  endpoint globally unique — re-subscribing upserts, a browser that
+  changes hands moves to the new user. Subscribe/unsubscribe are
+  own-user Server Actions (Zod-validated subscription JSON, audited
+  `PUSH_SUBSCRIBED` / `PUSH_UNSUBSCRIBED`, blocked during support
+  sessions like calendar-feed rotation). Dead endpoints (push
+  service 404/410) are deleted automatically on send.
+- **Service worker:** `public/sw.js`, push + notificationclick
+  only, no caching. Registered from Settings when the user taps
+  Enable — never on page load, never an auto-prompt. The VAPID
+  public key reaches the client as a server-component prop
+  (Settings page is now a server wrapper around the client view);
+  the private key never leaves the server.
+- **Preferences:** per-event push toggles in Settings
+  (`User.notificationPrefs.pushEvents`), defaults conservative
+  because push buzzes a phone: ON for complaint updates and
+  announcements, OFF for assignment posted, grade released and
+  attendance at-risk (those still arrive in-app and by email). The
+  Phase 1 master `push` switch is still honoured by dispatch;
+  enabling a device clears a stored off, disabling a device does
+  not set it (other devices keep working).
+- **Quiet hours:** push during college quiet hours is SUPPRESSED
+  with the reason logged — push is immediate-only and the daily
+  email digest is the held-delivery mechanism; a push arriving
+  hours late is noise. Digest mode / daily-summary opt-in do not
+  affect push. Every other decision (preference off, no subscribed
+  device, sent, failed) writes a `PUSH` delivery row like email.
+- **Cron reminders** (deadline, attendance at-risk) dispatch push
+  beside email; their dedupe queries now key on the EMAIL channel
+  explicitly so push rows never count as the reminder having run.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma
