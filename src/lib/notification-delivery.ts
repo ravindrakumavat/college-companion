@@ -4,18 +4,29 @@ import { prisma } from './prisma'
 import { getCollegeSettings, type NotificationEventKey } from './college-settings'
 import { notificationEmailLayout, sendEmail } from './email'
 import { parseNotificationPrefs, type EmailEventKey } from './notification-prefs'
+import { isPushConfigured, sendPushToUser } from './push'
 import { SITE_URL } from './site'
 
-// Email channel dispatch (Phase 3, C2). Called by notifications.ts
-// after in-app rows are created, for event-keyed notifications only
-// (the five A5 events; no-event notifications — submission receipts,
-// note publishes, support-session notices — stay in-app only).
+// Channel dispatch (Phase 3: C2 email, C3 push). Called by
+// notifications.ts after in-app rows are created, for event-keyed
+// notifications only (the five A5 events; no-event notifications —
+// submission receipts, note publishes, support-session notices —
+// stay in-app only).
 //
-// Decision order per recipient, every outcome delivery-logged:
+// Email decision order per recipient, every outcome delivery-logged:
 //   1. user email preference for the event off → SUPPRESSED
 //   2. college digest mode, user digest opt-in, or quiet hours now
 //      → QUEUED (the daily digest cron sends one grouped email)
 //   3. otherwise send now → SENT / LOGGED (no API key) / FAILED
+// Push decision order per recipient, every outcome delivery-logged:
+//   1. master push switch or per-event push preference off → SUPPRESSED
+//   2. quiet hours now → SUPPRESSED (push is immediate-only; the
+//      daily email digest is the held-delivery mechanism, a push
+//      arriving hours late is noise, not a reminder)
+//   3. no subscribed device → SUPPRESSED
+//   4. otherwise send now → SENT / FAILED
+// When VAPID keys are not configured the push channel does not
+// exist: dispatch skips it entirely and writes no rows.
 // The college event toggle (A5) gates before this module is reached:
 // a switched-off event creates no in-app row and no delivery row.
 //
@@ -166,6 +177,116 @@ export async function dispatchEmailNotifications(input: {
               result.status === 'sent' ? 'SENT' : result.status === 'logged' ? 'LOGGED' : 'FAILED',
             reason: result.status === 'sent' ? null : result.reason,
             providerId: result.status === 'sent' ? result.providerId : null,
+            sentAt: result.status === 'sent' ? new Date() : null,
+          },
+        })
+      }),
+    )
+  }
+}
+
+export async function dispatchPushNotifications(input: {
+  collegeId: string
+  recipients: EmailRecipient[]
+  title: string
+  body: string
+  event: string
+  prefEvent: EmailEventKey
+  relatedId?: string | null
+}): Promise<void> {
+  // No VAPID keys → the channel does not exist; skip silently.
+  if (input.recipients.length === 0 || !isPushConfigured()) return
+  const userIds = input.recipients.map((r) => r.userId)
+  const [settings, users, subscriptionCounts] = await Promise.all([
+    getCollegeSettings(input.collegeId),
+    prisma.user.findMany({
+      where: { id: { in: userIds }, collegeId: input.collegeId },
+      select: { id: true, isActive: true, notificationPrefs: true },
+    }),
+    prisma.pushSubscription.groupBy({
+      by: ['userId'],
+      where: { userId: { in: userIds }, collegeId: input.collegeId },
+      _count: { _all: true },
+    }),
+  ])
+  const userById = new Map(users.map((u) => [u.id, u]))
+  const devicesByUser = new Map(subscriptionCounts.map((c) => [c.userId, c._count._all]))
+  const quiet = inQuietHours(settings.notificationDefaults.quietHours, new Date())
+
+  type Decision = { recipient: EmailRecipient; action: 'send' | 'suppress'; reason?: string }
+  const decisions: Decision[] = input.recipients.map((recipient) => {
+    const user = userById.get(recipient.userId)
+    if (!user || !user.isActive) {
+      return { recipient, action: 'suppress', reason: 'Account inactive or not found.' }
+    }
+    const prefs = parseNotificationPrefs(user.notificationPrefs)
+    if (!prefs.push) {
+      return { recipient, action: 'suppress', reason: 'Push turned off in Settings.' }
+    }
+    if (!prefs.pushEvents[input.prefEvent]) {
+      return {
+        recipient,
+        action: 'suppress',
+        reason: 'Push turned off for this event in Settings.',
+      }
+    }
+    if (quiet) {
+      return { recipient, action: 'suppress', reason: 'Quiet hours — push is immediate-only.' }
+    }
+    if (!devicesByUser.get(recipient.userId)) {
+      return { recipient, action: 'suppress', reason: 'No subscribed device.' }
+    }
+    return { recipient, action: 'send' }
+  })
+
+  const base = {
+    collegeId: input.collegeId,
+    channel: 'PUSH' as const,
+    event: input.event,
+    relatedId: input.relatedId ?? null,
+    title: input.title,
+    body: input.body,
+  }
+
+  const suppressed = decisions.filter((d) => d.action === 'suppress')
+  if (suppressed.length > 0) {
+    await prisma.notificationDelivery.createMany({
+      data: suppressed.map((d) => ({
+        ...base,
+        userId: d.recipient.userId,
+        notificationId: d.recipient.notificationId,
+        status: 'SUPPRESSED' as const,
+        reason: d.reason ?? null,
+      })),
+    })
+  }
+
+  const toSend = decisions.filter((d) => d.action === 'send')
+  for (let i = 0; i < toSend.length; i += 10) {
+    await Promise.all(
+      toSend.slice(i, i + 10).map(async (d) => {
+        const result = await sendPushToUser(d.recipient.userId, {
+          title: input.title,
+          body: input.body,
+          url: '/notifications',
+        })
+        await prisma.notificationDelivery.create({
+          data: {
+            ...base,
+            userId: d.recipient.userId,
+            notificationId: d.recipient.notificationId,
+            status:
+              result.status === 'sent'
+                ? 'SENT'
+                : result.status === 'no-subscriptions'
+                  ? 'SUPPRESSED'
+                  : 'FAILED',
+            reason:
+              result.status === 'sent'
+                ? null
+                : result.status === 'no-subscriptions'
+                  ? 'Subscription expired — removed.'
+                  : result.reason,
             sentAt: result.status === 'sent' ? new Date() : null,
           },
         })

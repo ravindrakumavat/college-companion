@@ -1,9 +1,10 @@
 import { z } from 'zod'
 
-// Per-user notification preferences (Phase 3, C2), stored merged in
-// User.notificationPrefs JSON alongside the calendar feed nonce (C4).
-// Shape:
+// Per-user notification preferences (Phase 3, C2 email + C3 push),
+// stored merged in User.notificationPrefs JSON alongside the calendar
+// feed nonce (C4). Shape:
 //   push          — web-push master switch (C3 honours it)
+//   pushEvents    — per-event push toggles for the five A5 events
 //   dailySummary  — digest opt-in: email arrives as one daily digest
 //                   instead of immediately (Phase 1 field, C2 gives
 //                   it real behaviour)
@@ -11,7 +12,11 @@ import { z } from 'zod'
 // Defaults: email ON for every event (assignment posted, grade
 // released, complaint updates, announcements, attendance at-risk) —
 // these are the important ones; a user who wants less turns them off
-// in Settings. Malformed/absent JSON falls back to defaults, so a
+// in Settings. Push is intrusive (it buzzes a phone), so its
+// defaults are conservative: ON only where immediacy matters
+// (complaint updates, announcements), OFF for assignment posted,
+// grade released and attendance at-risk — those still arrive in-app
+// and by email. Malformed/absent JSON falls back to defaults, so a
 // bad prefs row can never break dispatch.
 
 export const EMAIL_EVENT_KEYS = [
@@ -55,8 +60,25 @@ const emailPrefsSchema = z.object({
   attendanceAtRisk: z.boolean().default(true),
 })
 
+export const PUSH_EVENT_DEFAULTS: Record<EmailEventKey, boolean> = {
+  assignmentPosted: false,
+  gradeReleased: false,
+  complaintUpdated: true,
+  announcement: true,
+  attendanceAtRisk: false,
+}
+
+const pushPrefsSchema = z.object({
+  assignmentPosted: z.boolean().default(PUSH_EVENT_DEFAULTS.assignmentPosted),
+  gradeReleased: z.boolean().default(PUSH_EVENT_DEFAULTS.gradeReleased),
+  complaintUpdated: z.boolean().default(PUSH_EVENT_DEFAULTS.complaintUpdated),
+  announcement: z.boolean().default(PUSH_EVENT_DEFAULTS.announcement),
+  attendanceAtRisk: z.boolean().default(PUSH_EVENT_DEFAULTS.attendanceAtRisk),
+})
+
 export const notificationPrefsSchema = z.object({
   push: z.boolean().default(true),
+  pushEvents: pushPrefsSchema.default(PUSH_EVENT_DEFAULTS),
   dailySummary: z.boolean().default(false),
   email: emailPrefsSchema.default({
     assignmentPosted: true,

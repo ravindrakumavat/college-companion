@@ -4,7 +4,7 @@ import { prisma } from './prisma'
 import { bestEffort } from './action-result'
 import { countAttendance, pct, type AttendanceStatusValue } from './attendance'
 import { isNotificationEventEnabled } from './notifications'
-import { dispatchEmailNotifications } from './notification-delivery'
+import { dispatchEmailNotifications, dispatchPushNotifications } from './notification-delivery'
 import { notificationEmailLayout, sendEmail } from './email'
 import { SITE_URL } from './site'
 import { formatWallClockDate } from './utils'
@@ -89,6 +89,7 @@ async function deadlineReminders(now: Date): Promise<number> {
       }),
       prisma.notificationDelivery.findMany({
         where: {
+          channel: 'EMAIL',
           event: 'deadlineReminder',
           relatedId: assignment.id,
           userId: { in: studentIds },
@@ -115,17 +116,19 @@ async function deadlineReminders(now: Date): Promise<number> {
       })),
       select: { id: true, userId: true },
     })
-    await bestEffort('deadline reminder email', () =>
-      dispatchEmailNotifications({
-        collegeId: assignment.collegeId,
-        recipients: rows.map((r) => ({ userId: r.userId, notificationId: r.id })),
-        title,
-        body,
-        event: 'deadlineReminder',
-        prefEvent: 'assignmentPosted',
-        relatedId: assignment.id,
-      }),
-    )
+    const reminderInput = {
+      collegeId: assignment.collegeId,
+      recipients: rows.map((r) => ({ userId: r.userId, notificationId: r.id })),
+      title,
+      body,
+      event: 'deadlineReminder',
+      prefEvent: 'assignmentPosted' as const,
+      relatedId: assignment.id,
+    }
+    await Promise.all([
+      bestEffort('deadline reminder email', () => dispatchEmailNotifications(reminderInput)),
+      bestEffort('deadline reminder push', () => dispatchPushNotifications(reminderInput)),
+    ])
     sent += recipients.length
   }
   return sent
@@ -179,6 +182,7 @@ async function attendanceAlerts(now: Date): Promise<number> {
       if (percent >= college.attendanceThreshold) continue
       const already = await prisma.notificationDelivery.findFirst({
         where: {
+          channel: 'EMAIL',
           event: 'attendanceAtRisk',
           relatedId: enrolment.subjectId,
           userId: enrolment.studentId,
@@ -200,17 +204,19 @@ async function attendanceAlerts(now: Date): Promise<number> {
         },
         select: { id: true, userId: true },
       })
-      await bestEffort('attendance alert email', () =>
-        dispatchEmailNotifications({
-          collegeId: college.id,
-          recipients: [{ userId: row.userId, notificationId: row.id }],
-          title,
-          body,
-          event: 'attendanceAtRisk',
-          prefEvent: 'attendanceAtRisk',
-          relatedId: enrolment.subjectId,
-        }),
-      )
+      const alertInput = {
+        collegeId: college.id,
+        recipients: [{ userId: row.userId, notificationId: row.id }],
+        title,
+        body,
+        event: 'attendanceAtRisk',
+        prefEvent: 'attendanceAtRisk' as const,
+        relatedId: enrolment.subjectId,
+      }
+      await Promise.all([
+        bestEffort('attendance alert email', () => dispatchEmailNotifications(alertInput)),
+        bestEffort('attendance alert push', () => dispatchPushNotifications(alertInput)),
+      ])
       sent += 1
     }
   }

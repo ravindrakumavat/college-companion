@@ -272,6 +272,7 @@ model College {
   complaintHistory       ComplaintHistory[]
   notifications          Notification[]
   notificationDeliveries NotificationDelivery[]
+  pushSubscriptions      PushSubscription[]
   auditLogs              AuditLog[]
   subscriptions          Subscription[]
   invoices               Invoice[]
@@ -340,6 +341,7 @@ model User {
   complaintHistory       ComplaintHistory[]     @relation("HistoryActor")
   notifications          Notification[]         @relation("NotificationUser")
   notificationDeliveries NotificationDelivery[] @relation("DeliveryUser")
+  pushSubscriptions      PushSubscription[]     @relation("PushSubscriptionUser")
   auditLogs              AuditLog[]             @relation("AuditActor")
   importJobs             ImportJob[]            @relation("ImportCreator")
   // Impersonation sessions this user started (as super-admin) and was
@@ -1174,4 +1176,30 @@ model NotificationDelivery {
   @@index([userId, createdAt])
   @@index([status, createdAt])
   @@map("notification_deliveries")
+}
+
+// Phase 3, C3: one web-push subscription per browser/device. The
+// endpoint is the push service URL the browser issued — globally
+// unique, so re-subscribing the same browser upserts instead of
+// duplicating, and a browser that changes hands moves to the new
+// user. p256dh/auth are the subscription's encryption keys (not
+// credentials for our app). Rows are deleted on unsubscribe and when
+// the push service reports the endpoint dead (404/410). Relations
+// are Restrict like the delivery log; collegeId scopes every query.
+model PushSubscription {
+  id        String   @id @default(cuid())
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  userId    String
+  user      User     @relation("PushSubscriptionUser", fields: [userId], references: [id], onDelete: Restrict)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+  @@index([collegeId])
+  @@map("push_subscriptions")
 }
