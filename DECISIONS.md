@@ -373,7 +373,7 @@ subjectCode, sectionName, batchName, termName`). Templates are
 
 ## Phase 2, A1 — Admin structure CRUD + admin dashboard (2026-12-11)
 
-- **Live defect, fixed 2026-12-11: `/admin` crashed on every
+- **Live defect, fixed 2026-12-11 (PR #26): `/admin` crashed on every
   load.** Vercel logs showed digest 3654070207, "Functions cannot be
   passed directly to Client Components" — the server component
   `AdminDashboardView` passed lucide icon _component types_
