@@ -284,32 +284,32 @@ export function AdminUsersView({
                       <DropdownMenuLabel>Actions</DropdownMenuLabel>
                       <DropdownMenuSeparator />
                       {user.mustSetPassword ? (
-                        <DropdownMenuItem onSelect={() => setConfirm({ kind: 'resend', user })}>
+                        <DropdownMenuItem onClick={() => setConfirm({ kind: 'resend', user })}>
                           Re-send invite
                         </DropdownMenuItem>
                       ) : null}
                       {user.isActive && !isSelf ? (
-                        <DropdownMenuItem onSelect={() => setConfirm({ kind: 'deactivate', user })}>
+                        <DropdownMenuItem onClick={() => setConfirm({ kind: 'deactivate', user })}>
                           Deactivate
                         </DropdownMenuItem>
                       ) : null}
                       {!user.isActive ? (
-                        <DropdownMenuItem onSelect={() => setConfirm({ kind: 'reactivate', user })}>
+                        <DropdownMenuItem onClick={() => setConfirm({ kind: 'reactivate', user })}>
                           Reactivate
                         </DropdownMenuItem>
                       ) : null}
                       {user.isActive && !user.mustSetPassword ? (
-                        <DropdownMenuItem onSelect={() => setConfirm({ kind: 'reset', user })}>
+                        <DropdownMenuItem onClick={() => setConfirm({ kind: 'reset', user })}>
                           Reset password
                         </DropdownMenuItem>
                       ) : null}
                       {user.isActive ? (
-                        <DropdownMenuItem onSelect={() => setConfirm({ kind: 'signout', user })}>
+                        <DropdownMenuItem onClick={() => setConfirm({ kind: 'signout', user })}>
                           Sign out everywhere
                         </DropdownMenuItem>
                       ) : null}
                       <DropdownMenuSeparator />
-                      <DropdownMenuItem onSelect={() => setRolesUser(user)}>
+                      <DropdownMenuItem onClick={() => setRolesUser(user)}>
                         Manage roles
                       </DropdownMenuItem>
                     </DropdownMenuContent>
