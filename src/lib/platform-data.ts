@@ -3,6 +3,7 @@ import 'server-only'
 import { prisma } from './prisma'
 import { paginate } from './student-data'
 import { formatBytes } from './utils'
+import { getCollegeAiUsage, type CollegeAiUsage } from './ai/companion'
 import type { CollegeStatus, Plan, Role, SubscriptionStatus } from '@prisma/client'
 
 // Platform data-access layer (Phase 2, S1). Reads only — every query
@@ -210,10 +211,13 @@ export type TenantDetail = {
     paidAt: string | null
   }[]
   health: TenantHealth
+  /** AI companion usage (Phase 3, C1): measured from AiRequestLog;
+   * cost is $0 by construction (free tier, capped in code). */
+  aiUsage: CollegeAiUsage
 }
 
 export async function getTenant(collegeId: string): Promise<TenantDetail | null> {
-  const [college, health, suspension] = await Promise.all([
+  const [college, health, suspension, aiUsage] = await Promise.all([
     prisma.college.findUnique({
       where: { id: collegeId },
       select: {
@@ -262,6 +266,7 @@ export async function getTenant(collegeId: string): Promise<TenantDetail | null>
       select: { newValue: true },
       orderBy: { createdAt: 'desc' },
     }),
+    getCollegeAiUsage(collegeId),
   ])
   if (!college) return null
   const sub = college.subscriptions[0] ?? null
@@ -294,6 +299,7 @@ export async function getTenant(collegeId: string): Promise<TenantDetail | null>
       paidAt: i.paidAt?.toISOString() ?? null,
     })),
     health,
+    aiUsage,
   }
 }
 

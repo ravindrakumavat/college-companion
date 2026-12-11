@@ -1266,6 +1266,60 @@ email → C3 push. Full spec: `phase-3-spec.md` (outside the repo).
   only. Note: `EMAIL_FROM` is the Phase 3 sender name while Phase 1
   code reads `RESEND_FROM_EMAIL`; both are documented, C2 unifies.
 
+### C1 — AI companion core (schema: AiRequestLog)
+
+- **Provider abstraction** (`src/lib/ai/provider.ts`): one
+  `AiProvider` interface; Gemini Flash-Lite via plain `fetch` (no
+  SDK), model from `GEMINI_MODEL` (default `gemini-2.5-flash-lite`),
+  key from `GEMINI_API_KEY` server-side only, sent as the
+  `x-goog-api-key` header (never in the URL, never logged, provider
+  error bodies never echoed). 30s timeout, 800 max output tokens,
+  temperature 0.2. No key → `UnavailableProvider`: the companion is
+  disabled cleanly and the rest of the app is unaffected. HTTP 429
+  is a typed `quota` error — the companion reports unavailable and
+  **never falls back to a paid model** (cost cap $0).
+- **Hard caps, counted from `AiRequestLog` before the provider
+  call:** 20 requests/user/day and 200/college/day, Asia/Kolkata
+  calendar day. `Subscription.aiDailyCap` (plan editor, schema max 200) may only lower the college cap. `Subscription.aiEnabled` is
+  the per-college kill switch (default off; plan editor toggle).
+  Attempts that reach the cap checks or the provider count toward
+  the caps (a failing provider cannot be hammered); NO_KEY /
+  KILL_SWITCH / UNAVAILABLE refusals do not burn quota, so enabling
+  AI mid-day does not find allowances spent on refusals. Every
+  attempt with a college writes a log row (status, model, tokens
+  when reported, latency, feedback) — question/answer text is
+  deliberately not stored.
+- **Permission boundary in the data layer:**
+  `buildCompanionContext(ctx)` takes only the signed-in user's
+  AuthContext — no parameter can request another user's data. It
+  reuses the own-data page loaders (attendance, assignments,
+  timetable, complaints, notes metadata) plus released-grades-only
+  GPA; class rank is excluded (derived from other students'
+  grades). Staff get their own teaching summary. The system prompt
+  forbids invented numbers, other-people answers, grade predictions
+  as fact, and medical/counselling advice beyond signposting —
+  but the boundary is the context, not the prompt.
+- **Study-help honesty:** notes contribute titles/subjects only.
+  The companion cannot read uploaded note files (binary); it can
+  explain topics, summarise text pasted into the question
+  (500-char limit), and suggest practice questions. File-content
+  retrieval is out until a later phase.
+- **Impersonation:** the companion refuses during support sessions
+  (logged UNAVAILABLE) — a support session must not spend the
+  college's AI quota or read AI answers as the user.
+- **UI:** `/companion` page + the topbar sheet (the Phase 0
+  keyword-mock sheet is replaced; its invented numbers are gone).
+  Answers labelled AI-generated, thumbs-up/report per answer
+  (own log row only), remaining-today indicator, honest unavailable
+  states. Nav entry for student/faculty/HoD/admin, not super-admin.
+  Status reads fail soft (layout runs on every page; a deploy
+  before the staging migration shows "unavailable", never a crash).
+- **Usage metering:** tenant detail shows requests today / 30 days,
+  answered counts, requests per active student, tokens, cost $0
+  (free tier). `updatePlan` now persists `aiEnabled`/`aiDailyCap`
+  from the form (S1 preserved stored values because the form had no
+  inputs; the audit entry already carried both fields).
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

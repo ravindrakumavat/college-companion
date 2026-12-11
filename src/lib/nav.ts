@@ -16,6 +16,7 @@ import {
   BarChart3,
   Building2,
   ScrollText,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -72,6 +73,12 @@ export const primaryNav: NavItem[] = [
     description: 'Weekly schedule',
   },
   {
+    title: 'Companion',
+    href: '/companion',
+    icon: Sparkles,
+    description: 'AI answers from your records',
+  },
+  {
     title: 'Notifications',
     href: '/notifications',
     icon: Bell,
@@ -126,6 +133,12 @@ export const facultyNav: NavItem[] = [
     href: '/faculty/announcements',
     icon: Megaphone,
     description: 'Post to a class, subject or department',
+  },
+  {
+    title: 'Companion',
+    href: '/companion',
+    icon: Sparkles,
+    description: 'AI answers from your records',
   },
   {
     title: 'Complaints',
@@ -188,6 +201,12 @@ export const adminNav: NavItem[] = [
     href: '/admin/settings',
     icon: Settings,
     description: 'College policy and branding',
+  },
+  {
+    title: 'Companion',
+    href: '/companion',
+    icon: Sparkles,
+    description: 'AI answers from your records',
   },
   {
     title: 'Import',

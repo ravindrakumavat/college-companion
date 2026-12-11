@@ -9,6 +9,8 @@ import { CompanionProvider } from '@/components/shell/companion-provider'
 import { TwoFactorGate } from '@/components/shell/two-factor-gate'
 import { enforceTwoFactor, requireAuth, requiresTwoFactor } from '@/lib/auth-server'
 import { getNotificationsData, getShellData } from '@/lib/student-data'
+import { getCompanionStatus } from '@/lib/ai/companion'
+import { initialsOf } from '@/lib/utils'
 
 // Server-side auth guard (Phase 1). The proxy redirects unauthenticated
 // users before this runs; this is the second layer — no app page renders
@@ -24,13 +26,25 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // Shell data is real: the sidebar card and nav badges come from the
   // database, and the notification bell shows the latest notifications.
-  const [shell, notifications] = await Promise.all([
+  const [shell, notifications, companionStatus] = await Promise.all([
     getShellData(ctx),
     getNotificationsData(ctx, { page: 1 }),
+    // Fail-soft by design (see getCompanionStatus): the sheet shows
+    // an honest unavailable state instead of breaking the shell.
+    getCompanionStatus(ctx),
   ])
 
   return (
-    <CompanionProvider>
+    <CompanionProvider
+      status={{
+        available: companionStatus.available,
+        message: companionStatus.message,
+        remainingToday: companionStatus.remainingToday,
+        dailyLimit: companionStatus.dailyLimit,
+      }}
+      firstName={ctx.user.name.split(' ')[0] ?? ctx.user.name}
+      initials={initialsOf(ctx.user.name)}
+    >
       <TwoFactorGate needsSetup={requiresTwoFactor(ctx)} />
       {/* Impersonation banner (S1): rendered server-side from the
       session, above everything else, while the browser holds an

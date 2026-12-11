@@ -3,7 +3,8 @@
 import * as React from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowUp, Loader2, Sparkles } from 'lucide-react'
+import { ArrowUp, Flag, Loader2, Sparkles, ThumbsUp } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { cn } from '@/lib/utils'
 import {
@@ -14,90 +15,37 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { Button } from '@/components/ui/button'
+import { askCompanionAction, companionFeedbackAction } from '@/lib/actions/companion'
+import { runAction } from '@/lib/run-action'
 
-type Msg = { role: 'user' | 'assistant'; content: string; id: string }
+// AI companion chat (Phase 3, C1). Replaces the Phase 0 keyword-mock
+// sheet: every answer now comes from the server action, which
+// enforces the kill switch + daily caps and answers only from the
+// signed-in user's own records. Answers are labelled AI-generated
+// and carry feedback/report controls. The same chat renders in the
+// topbar sheet and on the /companion page.
 
-const seedMessages: Msg[] = [
-  {
-    id: 'm1',
-    role: 'assistant',
-    content:
-      'Hi Aarav! I’m your Companion. Ask me anything about your attendance, deadlines or timetable — I’ll dig through the data for you.',
-  },
-]
+export type CompanionChatStatus = {
+  available: boolean
+  message: string | null
+  remainingToday: number
+  dailyLimit: number
+}
+
+type Msg = {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  requestId?: string
+  feedback?: 'HELPFUL' | 'REPORTED'
+}
 
 const suggestions = [
-  'How many lectures can I miss in Cloud Computing?',
+  'How is my attendance this term?',
   'What is due this week?',
-  'Summarise my performance this fortnight.',
   'When is my next exam and where?',
+  'Summarise my released grades.',
 ]
-
-/**
- * Generates a believable, deterministic reply for a given prompt.
- * Replies reference real numbers from the mock data so they feel grounded.
- */
-function generateReply(prompt: string): string {
-  const p = prompt.toLowerCase()
-
-  if (p.includes('cloud') && (p.includes('miss') || p.includes('attendance'))) {
-    return [
-      'You’re at **55% in Cloud Computing** (20 / 36 classes).',
-      'To reach 75% by the end of the semester you must attend the **next 16 consecutive lectures**.',
-      'I’d recommend not skipping any more — exam eligibility kicks in below 75%.',
-    ].join('\n\n')
-  }
-
-  if (p.includes('due') || p.includes('deadline') || p.includes('this week')) {
-    return [
-      'Here is what’s due in the next 7 days:',
-      '• **Lex & Yacc parser** — 19 May (System Programming)',
-      '• **AES-128 encryption demo** — 22 May (Cryptography)',
-      '• **Android sensor app** — 25 May (Mobile Computing)',
-      'Start with Lex & Yacc — it has the highest weightage in your internals.',
-    ].join('\n')
-  }
-
-  if (p.includes('exam') || p.includes('test')) {
-    return [
-      'Your next exam is **System Programming on 21 May at 10:00 AM**.',
-      'Hall A · Room 312 · 3 hours.',
-      "I'll send you a reminder the night before. Want me to also prepare a 1-page revision sheet?",
-    ].join('\n')
-  }
-
-  if (p.includes('performance') || p.includes('grade') || p.includes('gpa')) {
-    return [
-      'Looking at the last 8 fortnights:',
-      '• Attendance trend — **84% → 89%** (↑5%)',
-      '• Assessment score — **72 → 88** (↑16 pts)',
-      '• Current GPA — **8.74**, rank **#12 of 240**.',
-      'You’re on track for a 9.0+ this sem if you don’t miss the cloud labs.',
-    ].join('\n')
-  }
-
-  if (p.includes('hello') || p.includes('hi') || p.includes('hey')) {
-    return 'Hey! What can I help you with today — attendance, deadlines, or something else?'
-  }
-
-  if (p.includes('complaint') || p.includes('ticket')) {
-    return [
-      'You have **2 open complaints**:',
-      '• CMP-2031 — Wi-Fi disconnects in Block C (in progress, last update 9 AM today)',
-      '• CMP-2030 — Mess menu repeating (open, awaiting acknowledgement)',
-      'Want me to nudge the admin team for an update on CMP-2030?',
-    ].join('\n')
-  }
-
-  return [
-    `I took a look at your data for: _“${prompt}”_.`,
-    'Here is a quick summary based on what I can see:',
-    '• Overall attendance — **83%** (above the 75% threshold)',
-    '• Pending assignments — **3**, 1 overdue',
-    '• Next exam — System Programming in **4 days**',
-    'Ask me a more specific question and I will pull the exact numbers.',
-  ].join('\n')
-}
 
 function formatLine(line: string) {
   // Render **bold** segments inline
@@ -121,84 +69,128 @@ function formatLine(line: string) {
   })
 }
 
-type AskCompanionProps = {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}
-
-export function AskCompanion({ open, onOpenChange }: AskCompanionProps) {
-  const [messages, setMessages] = useState<Msg[]>(seedMessages)
+export function CompanionChat({
+  status: initialStatus,
+  firstName,
+  initials,
+  className,
+}: {
+  status: CompanionChatStatus
+  firstName: string
+  initials: string
+  className?: string
+}) {
+  const [messages, setMessages] = useState<Msg[]>([
+    {
+      id: 'welcome',
+      role: 'assistant',
+      content: `Hi ${firstName}! I'm your Companion. Ask me about your attendance, deadlines, timetable or grades — I answer only from your own records.`,
+    },
+  ])
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
+  const [remaining, setRemaining] = useState(initialStatus.remainingToday)
+  const [unavailable, setUnavailable] = useState<string | null>(
+    initialStatus.available ? null : initialStatus.message,
+  )
   const scrollRef = useRef<HTMLDivElement>(null)
   const idCounter = useRef(1)
 
-  // Autoscroll on new message
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages, pending])
 
   const send = (text: string) => {
     const trimmed = text.trim()
-    if (!trimmed || pending) return
+    if (!trimmed || pending || unavailable) return
     idCounter.current += 1
     const userMsg: Msg = { id: `u-${idCounter.current}`, role: 'user', content: trimmed }
     setMessages((m) => [...m, userMsg])
     setDraft('')
     setPending(true)
-    setTimeout(() => {
-      idCounter.current += 1
-      const reply: Msg = {
-        id: `a-${idCounter.current}`,
-        role: 'assistant',
-        content: generateReply(trimmed),
+    const fd = new FormData()
+    fd.set('question', trimmed)
+    void (async () => {
+      try {
+        const result = await askCompanionAction(fd)
+        if (typeof result.remainingToday === 'number') setRemaining(result.remainingToday)
+        idCounter.current += 1
+        if (result.ok && result.answer) {
+          setMessages((m) => [
+            ...m,
+            {
+              id: `a-${idCounter.current}`,
+              role: 'assistant',
+              content: result.answer as string,
+              requestId: result.requestId,
+            },
+          ])
+        } else {
+          setMessages((m) => [
+            ...m,
+            { id: `a-${idCounter.current}`, role: 'assistant', content: result.message },
+          ])
+          // Cap / kill-switch / no-key states will not fix themselves
+          // by asking again — disable the input with the reason.
+          if (result.remainingToday === 0 || !initialStatus.available) {
+            setUnavailable(result.message)
+          }
+        }
+      } catch {
+        idCounter.current += 1
+        setMessages((m) => [
+          ...m,
+          {
+            id: `a-${idCounter.current}`,
+            role: 'assistant',
+            content: 'The AI companion is unavailable right now. Please try again in a bit.',
+          },
+        ])
+      } finally {
+        setPending(false)
       }
-      setMessages((m) => [...m, reply])
-      setPending(false)
-    }, 850)
+    })()
+  }
+
+  const giveFeedback = (msg: Msg, feedback: 'HELPFUL' | 'REPORTED') => {
+    if (!msg.requestId || msg.feedback) return
+    const fd = new FormData()
+    fd.set('requestId', msg.requestId)
+    fd.set('feedback', feedback)
+    void runAction(
+      () => companionFeedbackAction(fd),
+      (res) => {
+        toast.success(res.message)
+        setMessages((m) => m.map((x) => (x.id === msg.id ? { ...x, feedback } : x)))
+      },
+    )
   }
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md md:max-w-lg">
-        <SheetHeader className="border-b p-5">
-          <div className="flex items-center gap-3">
-            <span className="from-primary relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br to-cyan-500 text-white shadow-md shadow-blue-500/30">
-              <Sparkles className="h-5 w-5" />
-            </span>
-            <div className="leading-tight">
-              <SheetTitle className="text-base font-semibold tracking-tight">
-                Ask Companion
-              </SheetTitle>
-              <SheetDescription className="text-muted-foreground text-xs">
-                Your AI study buddy. Trained on your dashboard.
-              </SheetDescription>
-            </div>
-          </div>
-        </SheetHeader>
-
-        <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-5">
-          {messages.map((m) => (
-            <motion.div
-              key={m.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.25 }}
-              className={cn('flex gap-3', m.role === 'user' && 'flex-row-reverse')}
+    <div className={cn('flex min-h-0 flex-1 flex-col', className)}>
+      <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-5">
+        {messages.map((m) => (
+          <motion.div
+            key={m.id}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className={cn('flex gap-3', m.role === 'user' && 'flex-row-reverse')}
+          >
+            <span
+              className={cn(
+                'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
+                m.role === 'user'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'from-primary bg-gradient-to-br to-cyan-500 text-white',
+              )}
             >
-              <span
-                className={cn(
-                  'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
-                  m.role === 'user'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'from-primary bg-gradient-to-br to-cyan-500 text-white',
-                )}
-              >
-                {m.role === 'user' ? 'AM' : <Sparkles className="h-3.5 w-3.5" />}
-              </span>
+              {m.role === 'user' ? initials : <Sparkles className="h-3.5 w-3.5" />}
+            </span>
+            <div className="max-w-[80%]">
               <div
                 className={cn(
-                  'max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line',
+                  'rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line',
                   m.role === 'user'
                     ? 'bg-primary text-primary-foreground rounded-tr-md'
                     : 'bg-muted/70 text-foreground rounded-tl-md',
@@ -210,57 +202,98 @@ export function AskCompanion({ open, onOpenChange }: AskCompanionProps) {
                   </p>
                 ))}
               </div>
-            </motion.div>
-          ))}
-
-          {pending ? (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex gap-3"
-            >
-              <span className="from-primary mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br to-cyan-500 text-white">
-                <Sparkles className="h-3.5 w-3.5" />
-              </span>
-              <div className="bg-muted/70 inline-flex items-center gap-2 rounded-2xl rounded-tl-md px-3.5 py-3 text-sm">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span className="text-muted-foreground">Looking through your data…</span>
-              </div>
-            </motion.div>
-          ) : null}
-
-          {messages.length === 1 && !pending ? (
-            <div className="pt-2">
-              <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
-                Try asking
-              </p>
-              <div className="flex flex-col gap-2">
-                {suggestions.map((s) => (
+              {m.role === 'assistant' && m.requestId ? (
+                <div className="mt-1.5 flex items-center gap-2 px-1">
+                  <span className="text-muted-foreground text-[11px]">AI-generated</span>
                   <button
-                    key={s}
                     type="button"
-                    onClick={() => send(s)}
-                    className="border-border/60 hover:border-primary/40 hover:bg-primary/[0.03] rounded-xl border px-3 py-2 text-left text-sm transition-colors"
+                    aria-label="Helpful"
+                    disabled={Boolean(m.feedback)}
+                    onClick={() => giveFeedback(m, 'HELPFUL')}
+                    className={cn(
+                      'text-muted-foreground hover:text-foreground disabled:opacity-60',
+                      m.feedback === 'HELPFUL' && 'text-primary',
+                    )}
                   >
-                    {s}
+                    <ThumbsUp className="h-3.5 w-3.5" />
                   </button>
-                ))}
-              </div>
+                  <button
+                    type="button"
+                    aria-label="Report this answer"
+                    disabled={Boolean(m.feedback)}
+                    onClick={() => giveFeedback(m, 'REPORTED')}
+                    className={cn(
+                      'text-muted-foreground hover:text-foreground disabled:opacity-60',
+                      m.feedback === 'REPORTED' && 'text-rose-500',
+                    )}
+                  >
+                    <Flag className="h-3.5 w-3.5" />
+                  </button>
+                  {m.feedback ? (
+                    <span className="text-muted-foreground text-[11px]">
+                      {m.feedback === 'REPORTED' ? 'Reported' : 'Thanks'}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
-          ) : null}
-        </div>
+          </motion.div>
+        ))}
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            send(draft)
-          }}
-          className="border-t p-4"
-        >
+        {pending ? (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex gap-3"
+          >
+            <span className="from-primary mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br to-cyan-500 text-white">
+              <Sparkles className="h-3.5 w-3.5" />
+            </span>
+            <div className="bg-muted/70 inline-flex items-center gap-2 rounded-2xl rounded-tl-md px-3.5 py-3 text-sm">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span className="text-muted-foreground">Looking through your records…</span>
+            </div>
+          </motion.div>
+        ) : null}
+
+        {messages.length === 1 && !pending && !unavailable ? (
+          <div className="pt-2">
+            <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+              Try asking
+            </p>
+            <div className="flex flex-col gap-2">
+              {suggestions.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => send(s)}
+                  className="border-border/60 hover:border-primary/40 hover:bg-primary/[0.03] rounded-xl border px-3 py-2 text-left text-sm transition-colors"
+                >
+                  {s}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          send(draft)
+        }}
+        className="border-t p-4"
+      >
+        {unavailable ? (
+          <p className="bg-muted/60 rounded-xl px-3.5 py-3 text-sm leading-relaxed">
+            {unavailable}
+          </p>
+        ) : (
           <div className="bg-muted/40 focus-within:ring-primary/30 flex items-end gap-2 rounded-2xl border p-1.5 transition-shadow focus-within:ring-2">
             <textarea
               rows={1}
               value={draft}
+              maxLength={500}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -281,10 +314,50 @@ export function AskCompanion({ open, onOpenChange }: AskCompanionProps) {
               <ArrowUp className="h-4 w-4" />
             </Button>
           </div>
-          <p className="text-muted-foreground mt-2 text-center text-[11px]">
-            Companion uses your dashboard data only — never shared with third parties.
-          </p>
-        </form>
+        )}
+        <p className="text-muted-foreground mt-2 text-center text-[11px]">
+          Answers are AI-generated from your own records only. {remaining} of{' '}
+          {initialStatus.dailyLimit} questions left today.
+        </p>
+      </form>
+    </div>
+  )
+}
+
+type AskCompanionProps = {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  status: CompanionChatStatus
+  firstName: string
+  initials: string
+}
+
+export function AskCompanion({
+  open,
+  onOpenChange,
+  status,
+  firstName,
+  initials,
+}: AskCompanionProps) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md md:max-w-lg">
+        <SheetHeader className="border-b p-5">
+          <div className="flex items-center gap-3">
+            <span className="from-primary relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br to-cyan-500 text-white shadow-md shadow-blue-500/30">
+              <Sparkles className="h-5 w-5" />
+            </span>
+            <div className="leading-tight">
+              <SheetTitle className="text-base font-semibold tracking-tight">
+                Ask Companion
+              </SheetTitle>
+              <SheetDescription className="text-muted-foreground text-xs">
+                AI answers from your own records only.
+              </SheetDescription>
+            </div>
+          </div>
+        </SheetHeader>
+        <CompanionChat status={status} firstName={firstName} initials={initials} />
       </SheetContent>
     </Sheet>
   )

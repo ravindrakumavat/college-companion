@@ -3,7 +3,15 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ShieldAlert, Ban, CheckCircle2, Users, GraduationCap, HardDrive } from 'lucide-react'
+import {
+  ShieldAlert,
+  Ban,
+  CheckCircle2,
+  Users,
+  GraduationCap,
+  HardDrive,
+  Sparkles,
+} from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import type { ImpersonationListItem, TenantDetail, TenantUserItem } from '@/lib/platform-data'
@@ -15,6 +23,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Switch } from '@/components/ui/switch'
 import {
   Select,
   SelectContent,
@@ -65,6 +74,7 @@ export function TenantDetailView({
 }) {
   const router = useRouter()
   const [plan, setPlan] = useState<(typeof PLANS)[number]>(tenant.subscription?.plan ?? 'PLUS')
+  const [aiEnabled, setAiEnabled] = useState(tenant.subscription?.aiEnabled ?? false)
   const [isPending, startTransition] = useTransition()
   const [suspendReason, setSuspendReason] = useState('')
   const [impUserId, setImpUserId] = useState('')
@@ -80,11 +90,13 @@ export function TenantDetailView({
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
     fd.set('plan', plan)
+    fd.set('aiEnabled', String(aiEnabled))
     startTransition(async () => {
       await runAction(
         () => updatePlan(fd),
         (res) => {
           toast.success(res.message)
+          router.refresh()
         },
       )
     })
@@ -248,6 +260,35 @@ export function TenantDetailView({
                 />
               </div>
             </div>
+            {/* AI companion (Phase 3, C1): kill switch + daily cap.
+                The hard caps (20/user/day, 200/college/day) live in
+                code; this cap can only lower the college allowance. */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                <div>
+                  <Label htmlFor="aiEnabled">AI companion</Label>
+                  <p className="text-muted-foreground text-xs">
+                    Kill switch for this college. Off = companion unavailable to everyone here.
+                  </p>
+                </div>
+                <Switch id="aiEnabled" checked={aiEnabled} onCheckedChange={setAiEnabled} />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="aiDailyCap">AI requests per day (college)</Label>
+                <Input
+                  id="aiDailyCap"
+                  name="aiDailyCap"
+                  type="number"
+                  min={0}
+                  max={200}
+                  required
+                  defaultValue={tenant.subscription?.aiDailyCap ?? 100}
+                />
+                <p className="text-muted-foreground text-xs">
+                  Hard maximum 200/day in code; per user 20/day. Free tier only — cost $0.
+                </p>
+              </div>
+            </div>
             <Button type="submit" size="sm" disabled={isPending}>
               {isPending ? 'Saving…' : 'Save plan'}
             </Button>
@@ -407,6 +448,46 @@ export function TenantDetailView({
           ) : null}
         </GlassCard>
       </div>
+
+      {/* AI usage — measured from AiRequestLog (Phase 3, C1) */}
+      <GlassCard className="p-6">
+        <h2 className="flex items-center gap-2 text-lg font-semibold">
+          <Sparkles className="h-5 w-5" /> AI companion usage
+        </h2>
+        <p className="text-muted-foreground mt-1 text-sm">
+          Free tier only, capped in code (20/user/day, 200/college/day) — cost $0. Requests count
+          every attempt, including cap and kill-switch refusals.
+        </p>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <p className="text-2xl font-semibold">{tenant.aiUsage.today}</p>
+            <p className="text-muted-foreground text-xs">
+              requests today · {tenant.aiUsage.todayAnswered} answered
+            </p>
+          </div>
+          <div>
+            <p className="text-2xl font-semibold">{tenant.aiUsage.last30Days}</p>
+            <p className="text-muted-foreground text-xs">
+              requests in 30 days · {tenant.aiUsage.last30Answered} answered
+            </p>
+          </div>
+          <div>
+            <p className="text-2xl font-semibold">
+              {tenant.aiUsage.requestsPerActiveStudent30Days ?? '—'}
+            </p>
+            <p className="text-muted-foreground text-xs">
+              requests per active student (30 days) · {tenant.aiUsage.activeUsers30Days} users
+            </p>
+          </div>
+          <div>
+            <p className="text-2xl font-semibold">$0</p>
+            <p className="text-muted-foreground text-xs">
+              cost (free tier) · {tenant.aiUsage.promptTokens30Days} prompt +{' '}
+              {tenant.aiUsage.completionTokens30Days} completion tokens in 30 days
+            </p>
+          </div>
+        </div>
+      </GlassCard>
 
       {/* Invoices — read-only */}
       <GlassCard className="overflow-hidden">
