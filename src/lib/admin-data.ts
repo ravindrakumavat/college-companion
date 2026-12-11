@@ -6,14 +6,25 @@ import { prisma } from './prisma'
 import type { AuthContext } from './auth-server'
 import { getCollegeSettings } from './college-settings'
 import { PLACEHOLDER_STORAGE_KEY_PREFIX } from './files/storage'
+import { paginate, parseEnumParam, parsePageParam } from './student-data'
+import type { Role } from '@prisma/client'
 
-// Admin data-access layer (Phase 2, A1). Mirrors the Phase 1
+// Admin data-access layer (Phase 2, A1 + A2). Mirrors the Phase 1
 // getStudentScope / F1 getFacultyScope pattern: ONE place where admin
 // pages read data — every query is scoped by college_id. College
 // admins see their whole college; HoD sees their department's
 // structure read-only. Super-admins belong to no college and get no
 // scope here at all (S1 impersonation is the only way in — not built
 // yet — so they see the AdminOnlyNotice, never college data).
+//
+// A1 (structure CRUD + dashboard) and A2 (user management +
+// promotion) both created this file on their own branches; the two
+// versions are union-merged here — A1's scope/dashboard/structure
+// loaders above, A2's user loaders below. The user loaders import
+// paginate / parseEnumParam / parsePageParam from student-data, which
+// already imports getAdminScope from here: a static import cycle,
+// safe because neither file dereferences the other at module-eval
+// time (same justification as the auth <-> impersonation cycle).
 
 // ---------------------------------------------------------------------------
 // Scope — the admin's college, and the HoD's department.
@@ -652,4 +663,214 @@ export async function getStructureData(scope: AdminScope, q?: string): Promise<S
     facultyOptions: scope.isHod ? [] : facultyOptions,
     subjectOptions,
   }
+}
+
+// ---------------------------------------------------------------------------
+// User management — admin list, HoD read-only list, promotion form (A2).
+// ---------------------------------------------------------------------------
+
+export type AdminUserRoleFilter = 'STUDENT' | 'FACULTY' | 'HOD' | 'COLLEGE_ADMIN'
+export type AdminUserStatusFilter = 'active' | 'deactivated' | 'pending'
+
+export type AdminUserListItem = {
+  id: string
+  name: string
+  email: string
+  rollNumber: string | null
+  departmentName: string | null
+  roles: Role[]
+  isActive: boolean
+  mustSetPassword: boolean
+  createdAt: string
+}
+
+export type AdminUsersData = {
+  users: AdminUserListItem[]
+  total: number
+  totalPages: number
+  page: number
+  q: string
+  role: AdminUserRoleFilter | undefined
+  status: AdminUserStatusFilter | undefined
+  counts: { active: number; deactivated: number; pending: number }
+  /** True when the caller is a HoD viewing read-only (no actions). */
+  readOnly: boolean
+}
+
+const PAGE_SIZE = 20
+
+const ROLE_FILTERS: readonly AdminUserRoleFilter[] = ['STUDENT', 'FACULTY', 'HOD', 'COLLEGE_ADMIN']
+const STATUS_FILTERS: readonly AdminUserStatusFilter[] = ['active', 'deactivated', 'pending']
+
+function statusWhere(status: AdminUserStatusFilter): {
+  isActive?: boolean
+  mustSetPassword?: boolean
+} {
+  if (status === 'deactivated') return { isActive: false }
+  // Pending means invited but not yet activated — an account that was
+  // deactivated before activating counts as deactivated, not pending,
+  // so the three buckets stay disjoint.
+  if (status === 'pending') return { isActive: true, mustSetPassword: true }
+  return { isActive: true, mustSetPassword: false }
+}
+
+/** The user-list query, shared by the admin list and the HoD
+ * read-only list — only the extra scope filter differs. */
+async function loadUsers({
+  collegeId,
+  departmentId,
+  q,
+  role,
+  status,
+  page,
+  readOnly,
+}: {
+  collegeId: string
+  departmentId?: string
+  q: string
+  role: AdminUserRoleFilter | undefined
+  status: AdminUserStatusFilter | undefined
+  page: number
+  readOnly: boolean
+}): Promise<AdminUsersData> {
+  const search = q.trim()
+  const where = {
+    collegeId,
+    ...(departmentId ? { departmentId } : {}),
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' as const } },
+            { email: { contains: search, mode: 'insensitive' as const } },
+            { rollNumber: { contains: search, mode: 'insensitive' as const } },
+          ],
+        }
+      : {}),
+    ...(role ? { roles: { some: { role } } } : {}),
+    ...(status ? statusWhere(status) : {}),
+  }
+  // The status counts match the list's scope: a HoD sees their
+  // department's counts, not the whole college's.
+  const scopeFilter = departmentId ? { departmentId } : {}
+  const [total, active, deactivated, pending] = await Promise.all([
+    prisma.user.count({ where }),
+    prisma.user.count({
+      where: { collegeId, ...scopeFilter, isActive: true, mustSetPassword: false },
+    }),
+    prisma.user.count({ where: { collegeId, ...scopeFilter, isActive: false } }),
+    prisma.user.count({
+      where: { collegeId, ...scopeFilter, isActive: true, mustSetPassword: true },
+    }),
+  ])
+  // Clamp the page BEFORE skipping: ?page=999 renders the last page,
+  // not an empty list that claims to be it (same paginate helper the
+  // student pages use).
+  const { totalPages, safePage, skip, take } = paginate(total, page, PAGE_SIZE)
+  const rows = await prisma.user.findMany({
+    where,
+    orderBy: [{ name: 'asc' }],
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      rollNumber: true,
+      department: { select: { name: true } },
+      roles: { select: { role: true } },
+      isActive: true,
+      mustSetPassword: true,
+      createdAt: true,
+    },
+    skip,
+    take,
+  })
+  return {
+    users: rows.map((u) => ({
+      id: u.id,
+      name: u.name,
+      email: u.email,
+      rollNumber: u.rollNumber,
+      departmentName: u.department?.name ?? null,
+      roles: u.roles.map((r) => r.role),
+      isActive: u.isActive,
+      mustSetPassword: u.mustSetPassword,
+      createdAt: u.createdAt.toISOString(),
+    })),
+    total,
+    totalPages,
+    page: safePage,
+    q: search,
+    role,
+    status,
+    counts: { active, deactivated, pending },
+    readOnly,
+  }
+}
+
+/** College-admin user list: every user of the college. */
+export async function getAdminUsersData(
+  collegeId: string,
+  searchParams: Record<string, string | string[] | undefined>,
+): Promise<AdminUsersData> {
+  return loadUsers({
+    collegeId,
+    q: typeof searchParams.q === 'string' ? searchParams.q : '',
+    role: parseEnumParam(searchParams.role, ROLE_FILTERS, undefined),
+    status: parseEnumParam(searchParams.status, STATUS_FILTERS, undefined),
+    page: parsePageParam(searchParams.page),
+    readOnly: false,
+  })
+}
+
+/** HoD read-only list: users of the HoD's department only. Returns
+ * null when the caller has no department (nothing to show). The
+ * department comes from getAdminScope (A1) instead of a second
+ * user-row lookup — getAdminScope already resolves it, and returns
+ * null for callers with no college or no admin/HoD role, which is
+ * stricter than the old lookup (a non-staff user with a department
+ * row would previously have got a list). */
+export async function getHoDUsersData(
+  ctx: AuthContext,
+  searchParams: Record<string, string | string[] | undefined>,
+): Promise<AdminUsersData | null> {
+  const scope = await getAdminScope(ctx)
+  if (!scope?.department) return null
+  return loadUsers({
+    collegeId: scope.collegeId,
+    departmentId: scope.department.id,
+    q: typeof searchParams.q === 'string' ? searchParams.q : '',
+    role: parseEnumParam(searchParams.role, ROLE_FILTERS, undefined),
+    status: parseEnumParam(searchParams.status, STATUS_FILTERS, undefined),
+    page: parsePageParam(searchParams.page),
+    readOnly: true,
+  })
+}
+
+export type PromotionFormData = {
+  terms: { id: string; name: string; isActive: boolean }[]
+  sections: { id: string; name: string }[]
+  batches: { id: string; name: string }[]
+}
+
+/** Terms, sections and batches for the promotion form — all
+ * college-scoped. Sections and batches are college-level (not
+ * per-term), so the same ids are valid in the target term. */
+export async function getPromotionFormData(collegeId: string): Promise<PromotionFormData> {
+  const [terms, sections, batches] = await Promise.all([
+    prisma.term.findMany({
+      where: { collegeId },
+      orderBy: [{ startDate: 'desc' }],
+      select: { id: true, name: true, isActive: true },
+    }),
+    prisma.section.findMany({
+      where: { collegeId },
+      orderBy: [{ name: 'asc' }],
+      select: { id: true, name: true },
+    }),
+    prisma.batch.findMany({
+      where: { collegeId },
+      orderBy: [{ name: 'asc' }],
+      select: { id: true, name: true },
+    }),
+  ])
+  return { terms, sections, batches }
 }

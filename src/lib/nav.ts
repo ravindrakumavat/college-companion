@@ -126,10 +126,10 @@ export const facultyNav: NavItem[] = [
   },
 ]
 
-// Admin nav (Phase 2, A1). Shown instead of the student nav when the
+// Admin nav (Phase 2, A1 + A2). Shown instead of the student nav when the
 // signed-in user is a college admin (see AppSidebar). HoD keeps the
-// faculty nav plus the Structure item (hodNav below) — they see the
-// structure page read-only for their department.
+// faculty nav plus the Users and Structure items (hodNav below) — they see
+// those pages read-only for their department.
 export const adminNav: NavItem[] = [
   {
     title: 'Dashboard',
@@ -143,6 +143,12 @@ export const adminNav: NavItem[] = [
     href: '/admin/structure',
     icon: Layers,
     description: 'Departments, terms, subjects',
+  },
+  {
+    title: 'Users',
+    href: '/admin/users',
+    icon: Users,
+    description: 'Accounts, roles and promotion',
   },
   {
     title: 'Import',
@@ -160,6 +166,12 @@ export const adminNav: NavItem[] = [
 
 export const hodNav: NavItem[] = [
   ...facultyNav,
+  {
+    title: 'Users',
+    href: '/admin/users',
+    icon: Users,
+    description: 'Your department, read-only',
+  },
   {
     title: 'Structure',
     href: '/admin/structure',
