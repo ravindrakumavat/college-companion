@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
 import { Badge } from '@/components/ui/badge'
 import Link from 'next/link'
-import { cn } from '@/lib/utils'
+import { cn, formatWallClockDate } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 import { AssignmentForm } from '../../assignment-form'
 import { AssignmentStatusActions } from '../../assignment-status-actions'
@@ -85,7 +85,7 @@ export default async function EditAssignmentPage({ params }: { params: Promise<{
             </Badge>
             <span className="text-muted-foreground text-sm">
               Due{' '}
-              {new Date(detail.dueDate).toLocaleDateString('en-GB', {
+              {formatWallClockDate(detail.dueDate, {
                 day: 'numeric',
                 month: 'short',
                 year: 'numeric',

@@ -7,6 +7,7 @@ import {
   CalendarRange,
   Bell,
   User,
+  Users,
   Settings,
   type LucideIcon,
 } from 'lucide-react'
@@ -101,5 +102,11 @@ export const facultyNav: NavItem[] = [
     href: '/faculty/assignments',
     icon: ClipboardList,
     description: 'Create, grade and release',
+  },
+  {
+    title: 'Classes',
+    href: '/faculty/classes',
+    icon: Users,
+    description: 'Roster, risk and submissions',
   },
 ]

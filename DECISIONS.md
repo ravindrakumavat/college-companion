@@ -370,6 +370,46 @@ subjectCode, sectionName, batchName, termName`). Templates are
   it; the route already allows it.
 - **No seed changes, no schema changes, no migration** in this slice.
 
+## Phase 2, F4 — Faculty class view (2026-12-10)
+
+- **Routes:** `/faculty/classes` (the caller's assigned classes, with
+  enrolment count, average attendance and ungraded-submission count)
+  and `/faculty/classes/[subjectId]/[sectionId]` (one class: roster,
+  per-student attendance % vs the college threshold with the at-risk
+  flag, per-assignment submission status, links into F1 marking and
+  F2 grading). Read-only — no writes in this slice, no audit entries.
+  Behind `requireRole(['FACULTY', 'HOD'])` + `getFacultyScope(ctx)`;
+  a class outside the caller's scope returns the polite notice.
+- **Scope:** exact (subject, section) pairs from `getFacultyScope`
+  (`assignmentPairs`) — never the cross product of the two id lists.
+  HoD sees department classes view-only (plus their own classes, if
+  any); only the assigned faculty member gets the Mark button.
+- **Average attendance:** overall attended / total across the ACTIVE
+  roster's records for the class (same `countAttendance` / `pct`
+  definition as the student page — PRESENT + LATE attended, EXCUSED
+  excluded), not a mean of per-student percentages. "—" when no
+  session has been marked yet. Class aggregates (at-risk count,
+  average) are computed over the whole roster, so the header does not
+  change when the caller flips roster pages.
+- **At-risk:** strictly below the college threshold, and only when the
+  student has any counted sessions at all (a student with no sessions
+  yet is not flagged).
+- **Submission status:** 'graded' covers released or not — the faculty
+  view shows unreleased grades with their marks/letter and a
+  Released / Not released marker (students never see them until
+  release). No grade + submission is 'submitted' or 'late' by its
+  isLate flag; no submission past the due date is 'missing'; no
+  submission before the due date is 'not-submitted' (the spec's three
+  states do not cover work that is not due yet). Published + closed
+  assignments are shown — a closed assignment was published, and its
+  submissions and grades are still the class's work; drafts are
+  excluded (students cannot see or submit them).
+- **Pagination:** roster paginated server-side, 20 per page, roll
+  number order, same page-clamp rule as Phase 1 (`?page=999` renders
+  the last page). The clamp is inlined in faculty-data.ts for the
+  same import-cycle reason as F2's list.
+- **No seed changes, no schema changes, no migration** in this slice.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

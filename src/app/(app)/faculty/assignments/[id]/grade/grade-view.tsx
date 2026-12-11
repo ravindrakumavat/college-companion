@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { ClipboardCheck, ClipboardList, Download, Megaphone, Users } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn, formatWallClockDate } from '@/lib/utils'
 import type { FacultyGradeData, GradeRow } from '@/lib/faculty-data'
 import { releaseGrades, saveGrade } from '@/lib/actions/faculty'
 import { runAction } from '@/lib/run-action'
@@ -188,7 +188,7 @@ export function GradeView({ data }: { data: FacultyGradeData }) {
       <PageHeader
         eyebrow="Faculty · Assignments"
         title={a.title}
-        description={`${a.subjectName} (${a.subjectCode}) · Section ${a.sectionName ?? '—'} · Due ${new Date(a.dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${a.totalMarks !== null ? ` · ${a.totalMarks} marks` : ' · Letter only'} · ${a.status === 'DRAFT' ? 'Draft' : a.status === 'PUBLISHED' ? 'Published' : 'Closed'}`}
+        description={`${a.subjectName} (${a.subjectCode}) · Section ${a.sectionName ?? '—'} · Due ${formatWallClockDate(a.dueDate, { day: 'numeric', month: 'short', year: 'numeric' })}${a.totalMarks !== null ? ` · ${a.totalMarks} marks` : ' · Letter only'} · ${a.status === 'DRAFT' ? 'Draft' : a.status === 'PUBLISHED' ? 'Published' : 'Closed'}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <a
@@ -252,7 +252,7 @@ export function GradeView({ data }: { data: FacultyGradeData }) {
                   </h3>
                   <p className="text-muted-foreground text-xs">
                     {row.submittedAt
-                      ? `Submitted ${new Date(row.submittedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}${row.isLate ? ' (late)' : ''}`
+                      ? `Submitted ${formatWallClockDate(row.submittedAt, { day: 'numeric', month: 'short', year: 'numeric' })}${row.isLate ? ' (late)' : ''}`
                       : 'Not submitted yet'}
                     {row.fileName ? ` · ${row.fileName}` : ''}
                     {row.grade

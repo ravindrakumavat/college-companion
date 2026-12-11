@@ -24,3 +24,19 @@ export function formatBytes(bytes: number): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
+
+/**
+ * Format a UTC wall-clock ISO timestamp as a date, without converting
+ * zones. Dates in this app are stored as UTC wall clock (due dates,
+ * heldAt, submittedAt are all read off the ISO string), so
+ * `new Date(iso)` would shift them into the browser's local zone and
+ * a 23:59 due date would show as the next day in IST. Slice the date
+ * part out of the ISO string and format that instead — the same rule
+ * F1's session detail view uses.
+ */
+export function formatWallClockDate(
+  iso: string,
+  options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' },
+): string {
+  return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB', options)
+}
