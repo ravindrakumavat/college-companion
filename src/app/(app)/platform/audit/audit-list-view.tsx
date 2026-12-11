@@ -53,6 +53,10 @@ export function AuditListView({
         <Select
           value={filters.collegeId || 'all'}
           onValueChange={(v) => setFilter('collegeId', v === 'all' || v === null ? '' : v)}
+          items={[
+            { value: 'all', label: 'All colleges' },
+            ...tenants.map((t) => ({ value: t.id, label: t.name })),
+          ]}
         >
           <SelectTrigger className="w-56">
             <SelectValue placeholder="All colleges" />
@@ -69,6 +73,10 @@ export function AuditListView({
         <Select
           value={filters.action || 'all'}
           onValueChange={(v) => setFilter('action', v === 'all' || v === null ? '' : v)}
+          items={[
+            { value: 'all', label: 'All actions' },
+            ...actions.map((a) => ({ value: a, label: a })),
+          ]}
         >
           <SelectTrigger className="w-56">
             <SelectValue placeholder="All actions" />

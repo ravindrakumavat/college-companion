@@ -14,6 +14,7 @@ import {
   revokeUserSessions,
 } from '@/lib/actions/admin'
 import { runAction } from '@/lib/run-action'
+import { toast } from 'sonner'
 import { useFilterParams } from '@/components/shared/use-filter-params'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { GlassCard } from '@/components/shared/glass-card'
@@ -136,7 +137,12 @@ export function AdminUsersView({
     startTransition(() => {
       void runAction(
         () => action(fd),
-        () => router.refresh(),
+        (result) => {
+          // Success feedback, including the honest email-failure
+          // warning on access reset — runAction only toasts errors.
+          toast.success(result.message)
+          router.refresh()
+        },
       )
     })
   }

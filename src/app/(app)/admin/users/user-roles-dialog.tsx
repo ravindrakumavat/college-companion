@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import type { AdminUserListItem } from '@/lib/admin-data'
 import { grantRole, revokeRole } from '@/lib/actions/admin'
 import { runAction } from '@/lib/run-action'
+import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -63,7 +64,10 @@ export function UserRolesDialog({
     startTransition(() => {
       void runAction(
         () => action(fd),
-        () => router.refresh(),
+        (result) => {
+          toast.success(result.message)
+          router.refresh()
+        },
       )
     })
   }
@@ -112,7 +116,14 @@ export function UserRolesDialog({
               </div>
               {grantable.length > 0 ? (
                 <div className="flex gap-2">
-                  <Select value={grantRoleValue} onValueChange={(v) => setGrantRoleValue(v ?? '')}>
+                  <Select
+                    value={grantRoleValue}
+                    onValueChange={(v) => setGrantRoleValue(v ?? '')}
+                    items={grantable.map((role) => ({
+                      value: role,
+                      label: ROLE_LABEL[role],
+                    }))}
+                  >
                     <SelectTrigger className="flex-1" aria-label="Role to grant">
                       <SelectValue placeholder="Grant a role" />
                     </SelectTrigger>

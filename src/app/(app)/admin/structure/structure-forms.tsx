@@ -262,7 +262,14 @@ function EntityForm({
             <Input name="code" defaultValue={target.row?.code ?? ''} placeholder="BE-COMP" />
           </Field>
           <Field label="Department">
-            <Select value={departmentId} onValueChange={(v) => setDepartmentId(v ?? '')}>
+            <Select
+              value={departmentId}
+              onValueChange={(v) => setDepartmentId(v ?? '')}
+              items={data.departments.map((d) => ({
+                value: d.id,
+                label: `${d.name} (${d.code})`,
+              }))}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Choose a department" />
               </SelectTrigger>
@@ -294,7 +301,14 @@ function EntityForm({
             <Input name="name" defaultValue={target.row?.name ?? ''} placeholder="2021-2025" />
           </Field>
           <Field label="Programme">
-            <Select value={programmeId} onValueChange={(v) => setProgrammeId(v ?? '')}>
+            <Select
+              value={programmeId}
+              onValueChange={(v) => setProgrammeId(v ?? '')}
+              items={data.programmes.map((p) => ({
+                value: p.id,
+                label: `${p.name} (${p.code})`,
+              }))}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Choose a programme" />
               </SelectTrigger>
@@ -338,7 +352,14 @@ function EntityForm({
             <Input name="name" defaultValue={target.row?.name ?? ''} placeholder="A" />
           </Field>
           <Field label="Batch">
-            <Select value={batchId} onValueChange={(v) => setBatchId(v ?? '')}>
+            <Select
+              value={batchId}
+              onValueChange={(v) => setBatchId(v ?? '')}
+              items={data.batches.map((b) => ({
+                value: b.id,
+                label: `${b.name} · ${b.programmeName}`,
+              }))}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Choose a batch" />
               </SelectTrigger>
@@ -363,6 +384,7 @@ function EntityForm({
             <Select
               value={termType}
               onValueChange={(v) => setTermType(v === 'TRIMESTER' ? 'TRIMESTER' : 'SEMESTER')}
+              items={{ SEMESTER: 'Semester', TRIMESTER: 'Trimester' }}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Choose a type" />
@@ -408,6 +430,10 @@ function EntityForm({
             <Select
               value={subjectDepartmentId}
               onValueChange={(v) => setSubjectDepartmentId(v ?? '')}
+              items={data.departments.map((d) => ({
+                value: d.id,
+                label: `${d.name} (${d.code})`,
+              }))}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Choose a department" />
@@ -422,7 +448,14 @@ function EntityForm({
             </Select>
           </Field>
           <Field label="Term">
-            <Select value={subjectTermId} onValueChange={(v) => setSubjectTermId(v ?? '')}>
+            <Select
+              value={subjectTermId}
+              onValueChange={(v) => setSubjectTermId(v ?? '')}
+              items={data.terms.map((t) => ({
+                value: t.id,
+                label: `${t.name}${t.isActive ? ' (active)' : ''}`,
+              }))}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Choose a term" />
               </SelectTrigger>
@@ -448,7 +481,14 @@ function EntityForm({
               />
             </Field>
             <Field label="Colour" hint="Optional.">
-              <Select value={color} onValueChange={(v) => setColor(v ?? '')}>
+              <Select
+                value={color}
+                onValueChange={(v) => setColor(v ?? '')}
+                items={[
+                  { value: 'none', label: 'None' },
+                  ...colorOptions.map((c) => ({ value: c, label: c })),
+                ]}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="None" />
                 </SelectTrigger>
@@ -469,7 +509,14 @@ function EntityForm({
       {target.kind === 'assignment' ? (
         <>
           <Field label="Faculty member">
-            <Select value={facultyId} onValueChange={(v) => setFacultyId(v ?? '')}>
+            <Select
+              value={facultyId}
+              onValueChange={(v) => setFacultyId(v ?? '')}
+              items={data.facultyOptions.map((f) => ({
+                value: f.id,
+                label: `${f.name} · ${f.email}`,
+              }))}
+            >
               <SelectTrigger>
                 <SelectValue placeholder="Choose a faculty member" />
               </SelectTrigger>
@@ -489,6 +536,10 @@ function EntityForm({
                 setTermId(v ?? '')
                 setAssignmentSubjectId('')
               }}
+              items={data.terms.map((t) => ({
+                value: t.id,
+                label: `${t.name}${t.isActive ? ' (active)' : ''}`,
+              }))}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Choose a term" />
@@ -508,6 +559,10 @@ function EntityForm({
               value={assignmentSubjectId}
               onValueChange={(v) => setAssignmentSubjectId(v ?? '')}
               disabled={!termId}
+              items={assignmentSubjects.map((s) => ({
+                value: s.id,
+                label: `${s.name} (${s.code})`,
+              }))}
             >
               <SelectTrigger>
                 <SelectValue placeholder={termId ? 'Choose a subject' : 'Choose a term first'} />
@@ -525,6 +580,10 @@ function EntityForm({
             <Select
               value={assignmentSectionId}
               onValueChange={(v) => setAssignmentSectionId(v ?? '')}
+              items={data.sections.map((s) => ({
+                value: s.id,
+                label: `Section ${s.name} · ${s.batchName} · ${s.departmentCode}`,
+              }))}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Choose a section" />
@@ -532,7 +591,7 @@ function EntityForm({
               <SelectContent>
                 {data.sections.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
-                    Section {s.name} · batch {s.batchName}
+                    Section {s.name} · {s.batchName} · {s.departmentCode}
                   </SelectItem>
                 ))}
               </SelectContent>
