@@ -69,9 +69,76 @@ const collegeSettingsSchema = z.object({
   complaintCategoriesEnabled: z
     .array(z.enum(['HOSTEL', 'ACADEMIC', 'INFRASTRUCTURE', 'MESS', 'OTHER']))
     .default(['HOSTEL', 'ACADEMIC', 'INFRASTRUCTURE', 'MESS', 'OTHER']),
+  // Max resubmissions per assignment submission (A5). 0 = unlimited
+  // while the assignment's resubmissionAllowed flag is on; the flag
+  // still governs whether resubmission is allowed at all. The value
+  // is stored here so the policy is a setting, not a code change —
+  // the resubmit flow itself does not enforce a cap in this slice
+  // (the spec defines the key; no Phase 2 slice wires it into
+  // submitAssignment).
+  resubmissionMaxCount: z.number().int().min(0).default(0),
+  // Notification defaults (A5): which in-app notification events the
+  // college generates. The `events` map is checked by notify() /
+  // notifyCollegeAdmins() before a row is created (see
+  // src/lib/notifications.ts) — a switched-off event generates
+  // nothing. Quiet hours and digest are stored now and take effect
+  // when email / push delivery lands in Phase 3; they change nothing
+  // in-app in Phase 2. Quiet hours default to null (no quiet hours).
+  notificationDefaults: z
+    .object({
+      events: z
+        .object({
+          assignmentPosted: z.boolean().default(true),
+          gradeReleased: z.boolean().default(true),
+          complaintUpdated: z.boolean().default(true),
+          announcement: z.boolean().default(true),
+          attendanceAtRisk: z.boolean().default(true),
+        })
+        .default({
+          assignmentPosted: true,
+          gradeReleased: true,
+          complaintUpdated: true,
+          announcement: true,
+          attendanceAtRisk: true,
+        }),
+      quietHours: z
+        .object({
+          start: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Quiet hours must be HH:MM.'),
+          end: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Quiet hours must be HH:MM.'),
+        })
+        .nullable()
+        .default(null),
+      digest: z.boolean().default(false),
+    })
+    .default({
+      events: {
+        assignmentPosted: true,
+        gradeReleased: true,
+        complaintUpdated: true,
+        announcement: true,
+        attendanceAtRisk: true,
+      },
+      quietHours: null,
+      digest: false,
+    }),
 })
 
 export type CollegeSettings = z.infer<typeof collegeSettingsSchema>
+
+/** The notification events a college can switch off in
+ * /admin/settings (A5). F3's announcement posts pass `announcement`,
+ * and `attendanceAtRisk` has no call site in Phase 2 (no at-risk
+ * notifications are generated); both keys exist in the defaults so
+ * the panel is complete and later call sites need no schema change. */
+export const NOTIFICATION_EVENT_KEYS = [
+  'assignmentPosted',
+  'gradeReleased',
+  'complaintUpdated',
+  'announcement',
+  'attendanceAtRisk',
+] as const
+
+export type NotificationEventKey = (typeof NOTIFICATION_EVENT_KEYS)[number]
 
 /** Late-grace window in milliseconds: the hours after a deadline during
  * which a submission is still on time. One spelling for the

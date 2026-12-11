@@ -377,6 +377,7 @@ export async function fileComplaint(formData: FormData): Promise<ActionResult> {
         body: parsed.data.subject,
         type: 'COMPLAINT',
         relatedId: complaint.id,
+        event: 'complaintUpdated',
       }),
     )
 
@@ -448,6 +449,7 @@ export async function addComplaintReply(formData: FormData): Promise<ActionResul
         body: parsed.data.body.slice(0, 140),
         type: 'COMPLAINT',
         relatedId: complaint.id,
+        event: 'complaintUpdated',
       }),
     )
 
