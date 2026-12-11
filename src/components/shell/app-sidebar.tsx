@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { GraduationCap } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { primaryNav, facultyNav, secondaryNav } from '@/lib/nav'
+import { primaryNav, adminNav, facultyNav, hodNav, secondaryNav } from '@/lib/nav'
 import type { ShellData } from '@/lib/student-data'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
@@ -18,10 +18,23 @@ type AppSidebarProps = {
 
 export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
   const pathname = usePathname()
-  // Faculty and HoD see the faculty nav instead of the student nav;
-  // everyone else keeps the student nav (admin nav arrives with A1).
-  const nav = shell.isFaculty ? facultyNav : primaryNav
-  const homeHref = shell.isFaculty ? '/faculty' : '/dashboard'
+  // Role-aware nav: college admins get the admin nav, HoD gets the
+  // faculty nav plus the read-only Structure item, faculty/HoD get
+  // the faculty nav, everyone else keeps the student nav. A user
+  // holding both admin and faculty roles sees the admin nav — the
+  // broader scope wins, and faculty pages stay reachable by URL.
+  const nav = shell.isAdmin
+    ? adminNav
+    : shell.isHod
+      ? hodNav
+      : shell.isFaculty
+        ? facultyNav
+        : primaryNav
+  const homeHref = shell.isAdmin
+    ? '/admin'
+    : shell.isFaculty || shell.isHod
+      ? '/faculty'
+      : '/dashboard'
 
   return (
     <aside

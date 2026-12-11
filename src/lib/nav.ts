@@ -10,6 +10,9 @@ import {
   User,
   Users,
   Settings,
+  Layers,
+  Upload,
+  UserPlus,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -80,9 +83,8 @@ export const secondaryNav: NavItem[] = [
 ]
 
 // Faculty nav (Phase 2, F1). Shown instead of the student nav when
-// the signed-in user is faculty or HoD (see AppSidebar). Admin and
-// platform nav arrive with their slices; until then admins keep the
-// student nav, as before.
+// the signed-in user is faculty or HoD (see AppSidebar). Admin nav
+// (adminNav) and platform nav arrive with their slices.
 export const facultyNav: NavItem[] = [
   {
     title: 'Dashboard',
@@ -121,5 +123,47 @@ export const facultyNav: NavItem[] = [
     href: '/faculty/announcements',
     icon: Megaphone,
     description: 'Post to a class, subject or department',
+  },
+]
+
+// Admin nav (Phase 2, A1). Shown instead of the student nav when the
+// signed-in user is a college admin (see AppSidebar). HoD keeps the
+// faculty nav plus the Structure item (hodNav below) — they see the
+// structure page read-only for their department.
+export const adminNav: NavItem[] = [
+  {
+    title: 'Dashboard',
+    href: '/admin',
+    icon: LayoutDashboard,
+    description: 'College at a glance',
+    exact: true,
+  },
+  {
+    title: 'Structure',
+    href: '/admin/structure',
+    icon: Layers,
+    description: 'Departments, terms, subjects',
+  },
+  {
+    title: 'Import',
+    href: '/admin/import',
+    icon: Upload,
+    description: 'CSV import',
+  },
+  {
+    title: 'Invite',
+    href: '/admin/invite',
+    icon: UserPlus,
+    description: 'Invite users',
+  },
+]
+
+export const hodNav: NavItem[] = [
+  ...facultyNav,
+  {
+    title: 'Structure',
+    href: '/admin/structure',
+    icon: Layers,
+    description: 'Your department, read-only',
   },
 ]

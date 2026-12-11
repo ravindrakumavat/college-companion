@@ -366,8 +366,108 @@ subjectCode, sectionName, batchName, termName`). Templates are
   letter, feedback, released), Papa.unparse escaping, UTF-8 BOM for
   Excel. Faculty export their own assignments, HoD their
   department's, college admins their college's. No submissions means
-  headers only, not an error. Admin export has no UI yet — A1 wires
-  it; the route already allows it.
+  headers only, not an error. Admin export has no UI yet — no admin
+  assignment list exists in A1, so it stays unwired; reports (A6)
+  will surface exports.
+- **No seed changes, no schema changes, no migration** in this slice.
+
+## Phase 2, A1 — Admin structure CRUD + admin dashboard (2026-12-11)
+
+- **Routes:** `/admin` (dashboard) and `/admin/structure` (one page,
+  one section per entity — departments, programmes, batches,
+  sections, terms, subjects, faculty assignments), behind
+  `requireAuth()` + `getAdminScope(ctx)` (new `src/lib/admin-data.ts`,
+  mirroring `getStudentScope` / `getFacultyScope`). Admin-only pages
+  render `AdminOnlyNotice`, never the error boundary.
+- **Scope:** `requireCollegeAdmin()` on every action. HoD sees the
+  structure page read-only for their department (no edit controls);
+  terms are college-wide, so HoD sees all terms read-only. An HoD
+  with no department assigned sees empty lists and a note, never the
+  whole college. Super-admin belongs to no college and gets no scope
+  here — S1 impersonation is the only way in, and it is not built
+  yet. A user holding both admin and faculty roles sees the admin
+  nav (the broader scope wins); faculty pages stay reachable by URL.
+- **Shell/nav:** the sidebar is role-aware — admins get the admin nav
+  (Dashboard, Structure, Import, Invite) and the card shows the
+  college name; HoD gets the faculty nav plus a read-only Structure
+  item (`hodNav`). The fallback shell card line changed from "Staff
+  tools arrive in Phase 2" to "No college scope" (admin tools now
+  exist — the fallback only covers college-less users).
+- **Dashboard:** students / faculty / subjects-in-active-term counts,
+  active term + college status, subscription (plan, status, period
+  end, student limit), unassigned complaints (OPEN + no assignee,
+  latest 5), recent imports (latest 5 jobs), storage used vs quota
+  (same placeholder-key exclusion as the quota check).
+- **CRUD:** Zod on every input; codes upper-cased and trimmed, names
+  trimmed; term dates validated start < end (terms may overlap in
+  dates — only the active flag is exclusive) and must be real calendar
+  dates (Feb 30 is rejected — the day must round-trip); batch years
+  validated (end > start); subject colour limited to the six seed
+  colours for new or changed colours, except that an update accepts
+  the row's stored colour (grandfathered — a CSV-imported colour
+  saves without picking a new one; no NEW arbitrary colour can be
+  introduced). Duplicate codes/names are checked case-insensitively
+  before the DB unique fires ("A department with code COMP already
+  exists."), with a P2002 backstop mapping to the same message for
+  the two-admins-at-once race.
+- **Delete safeguards:** every delete re-checks dependents
+  server-side and refuses with the counts in the message ("Cannot
+  delete — 6 subjects and 42 enrolments depend on this term."), no
+  force-delete. The delete dialog shows the same counts up front and
+  disables Delete while anything depends on the row. Counts are
+  LIVE-only: soft-deleted attendance sessions, assignments, notes
+  and users do not block a delete (they are gone everywhere else in
+  the app). Dependent kinds counted: department (programmes, subjects,
+  users), programme (batches), batch (sections, enrolments), section
+  (enrolments, faculty assignments, attendance sessions, assignments,
+  timetable slots, files), term (subjects, enrolments, faculty
+  assignments, attendance sessions, assignments, timetable slots),
+  subject (enrolments, faculty assignments, attendance sessions,
+  assignments, notes, timetable slots). Section files are counted
+  because a SECTION note has no section id of its own — only its file
+  does — so without the count the note would survive the section
+  delete while its file 403s for students. Subject delete needs no
+  file count: note files are blocked by the notes count and assignment
+  files by the assignments count; submission files are PRIVATE with
+  subjectId only and belong to an assignment, which is counted. The
+  one orphan case is a soft-deleted note's file, which survives a
+  subject delete with its subject link cleared — invisible, owner-only.
+  Dependents are checked before the active-term guard, so an active
+  term with dependents names the dependents; an active term with no
+  dependents is still refused ("Activate another term first.").
+- **Hard delete is allowed for structure rows** (they have no dispute
+  value); attendance, grades and complaints are never hard-deleted,
+  and their Restrict relations already block the dangerous cases.
+- **Terms:** activating a term deactivates the current active term in
+  the same transaction, so the partial unique index never fires as a
+  user-visible error. Audit `TERM_ACTIVATED` carries the deactivated
+  term id in newValue (null when there was none).
+- **Faculty assignments:** create requires the faculty member to hold
+  the FACULTY role at this college (active, not deleted) and the
+  subject/section/term to belong to this college; the subject must
+  belong to the chosen term. Duplicate → "Already assigned." (with a
+  P2002 backstop for the two-admins-at-once race). Delete removes the
+  row only — attendance/grading history already created stays
+  (markedById/gradedById are SetNull). There is no edit form for
+  assignments: changing one is delete + recreate.
+- **Audit:** `STRUCTURE_CREATED` / `STRUCTURE_UPDATED` /
+  `STRUCTURE_DELETED` (entity type = the model, previous/new values
+  with the changed fields only; a no-change edit returns "Nothing
+  changed." and writes no row), `TERM_ACTIVATED`, `FACULTY_ASSIGNED`
+  / `FACULTY_UNASSIGNED`.
+- **Structure lists are not paginated.** Departments, programmes,
+  batches, sections and terms are handfuls by nature; subjects and
+  faculty assignments get server-side search (`q`) but render in
+  full. If a college outgrows that, pagination arrives with the list
+  that needs it.
+- **HoD/admin file downloads still 403** on the shared /api/files
+  route (the F2 deferral stands — the A1 spec does not cover staff
+  file access, so the route was not widened here).
+- **Announcement targets are plain ids.** Deleting a
+  term/subject/section/department leaves announcements pointing at
+  dead ids. Benign today — `getAnnouncementsForStudent` just stops
+  matching them, no crash. Resolve targets defensively when the
+  announcement UI is next touched.
 - **No seed changes, no schema changes, no migration** in this slice.
 
 ## Phase 2, F4 — Faculty class view (2026-12-10)
