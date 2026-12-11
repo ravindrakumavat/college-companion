@@ -802,6 +802,115 @@ subjectCode, sectionName, batchName, termName`). Templates are
 - **Nav / shell:** `adminNav` (Import, Invite, Settings — A1/A2/A3/A4 extend it at rebase) and `hodNav` (faculty nav + read-only Settings). `ShellData` gains `isAdmin`, `isHod`, `collegeName`, `collegeLogoUrl` (the `/api/college/logo` route, never the raw key), `primaryColor`. Admin home is `/admin/settings` until A1's `/admin` dashboard lands.
 - **No seed changes, no schema changes, no migration** in this slice. No staging run needed.
 
+## Phase 2, A6 — Admin reports (2026-12-11)
+
+- **Scope:** `getReportsScope` in `src/lib/admin-reports.ts` (A6's own
+  admin helper — the other slices keep their own helpers
+  (`admin-data.ts` / `admin-timetable.ts` / `complaints.ts` /
+  `admin-settings.ts`); the A6 rebase reconciled only the shared
+  nav / shell / settings files, not the admin layers). College admin sees the
+  whole college; HoD sees their department (subjects for
+  attendance/assignments, the raiser's department for complaints) with
+  a note on the page saying so. A caller holding both roles is treated
+  as an admin. Students and faculty never reach the module — the page
+  and the export route refuse them first.
+- **Reports:** one page `/admin/reports`, three sections. Attendance:
+  per subject + section (enrolled, sessions held, class-level avg
+  attendance %, at-risk count). Complaints: per category (filed,
+  resolved, closed, median/mean resolution hours, overdue). Assignments:
+  per published/closed assignment (enrolled, submitted, late, graded,
+  released, avg marks over released grades only). Drafts are excluded
+  from the assignment report; CLOSED assignments stay.
+- **Aggregation:** server-side group-by in the query. Attendance
+  per-student grouping is one raw SQL GROUP BY
+  (`$queryRaw` + `Prisma.sql` + `Prisma.join`) because Prisma's
+  groupBy cannot group by a relation's columns (session.subjectId);
+  only grouped counts cross into JS — no raw record is loaded. This
+  is the first `$queryRaw` in the codebase; it is used only here.
+- **Attendance % definition:** the class rate is attended records /
+  counted records across the whole class (PRESENT + LATE over PRESENT
+  - ABSENT + LATE, EXCUSED excluded, per `attendance.ts`) — not the
+    mean of the students' percentages, so a late joiner does not skew
+    it. At-risk is per student, strictly below threshold, same rule.
+- **Resolution time:** createdAt → first history row with
+  `toStatus = RESOLVED` and `action != FILED`. The FILED exclusion
+  matters: the seed writes the complaint's final status into the
+  FILED row's toStatus, so a seeded RESOLVED complaint's FILED row
+  already says RESOLVED at createdAt and would fake a zero-hour
+  resolution. A complaint closed without ever being resolved counts
+  as closed, not resolved, and is outside the median/mean.
+- **Overdue:** resolved after the SLA due time, or still open past
+  it. Due time is `slaDueAt` when set; for older complaints
+  (Phase 1 left it null) it is `createdAt` + the category's SLA hours
+  from `College.settings.complaintSlaHours` — the key is defined
+  once by A4 (A5 owns the UI) and A6 reads it; A4 owns the
+  filing-time computation and backfill, so for complaints filed
+  after A4 the stored `slaDueAt` takes over and the fallback only
+  matters for pre-A4 complaints whose `slaDueAt` is still null.
+- **Complaint window:** the report filters by created date range,
+  defaulting to the selected term so far (term start → today, or
+  term end when earlier). A complaint filed in the window counts as
+  resolved when it has a RESOLVED history row at all, even if the
+  resolution falls after the window.
+- **CSV export:** GET `/api/admin/reports?report=…` (one route, Zod
+  enum on the report name), same loaders and the same column
+  constants as the on-screen tables, Papa.unparse + UTF-8 BOM,
+  filename carries a generated-at timestamp
+  (`attendance-report-20261211-025030.csv`). Empty data exports
+  headers only, not an error.
+- **Audit:** `REPORT_EXPORTED` only, with report name + filters in
+  `newValue` (entity `Report`). Viewing a report writes nothing.
+- **Admin marks CSV:** the A1 note said reports would surface
+  exports — the assignment completion table has a per-row "Marks CSV"
+  link to the existing
+  `/api/faculty/assignments/[id]/marks.csv` route, which already
+  allows COLLEGE_ADMIN. No new route or permission was needed.
+- **Nav:** Reports joins the full `adminNav` at the A6 rebase
+  (Dashboard, Structure, Users, Complaints, Timetable, Reports,
+  Settings, Import, Invite); `hodNav` gains a read-only Reports
+  item. Admin home is `/admin` (A1's dashboard) — the A6 branch's
+  `/admin/reports` admin home is obsolete. `ShellData`
+  `isAdmin`/`isHod` come from A1/A2/A5; A6 adds nothing to the shell.
+- **No seed changes, no schema changes, no migration** in this slice.
+- **Fix round (2026-12-11, after spec + standards reviews):** the
+  attendance raw SQL originally used snake_case column names
+  (`subject_id`, `session_id`, …) that do not exist — the migration
+  creates quoted camelCase columns (`"subjectId"`, `"sessionId"`,
+  …), so the query would have thrown at runtime and 500'd the whole
+  page. Fixed by quoting the real column names; verified against
+  `20261209094547_init/migration.sql` lines 249-278. `$queryRaw` is
+  unvalidated by lint/typecheck/build, so the SQL was re-read against
+  the migration one final time before committing. An HoD with no
+  department attached now fails closed (`getReportsScope` returns
+  null; the page and the export route render a "no department
+  attached" state) instead of falling through to college-wide data.
+  A complaints export with no matching complaints is now headers
+  only, not five zero rows. Screen and CSV headers now match
+  word-for-word; the CSV merges subject code + name into one
+  `Subject` column (`CSC601 — System Programming`) to match the
+  screen's combined Subject cell, the screen being the reference for
+  "same rows as the screen". The per-row Marks CSV link is hidden
+  for HoD rows when the selected term is not the active term (the
+  route 403s there); admins always see it. The export route now
+  distinguishes unsigned (401) from signed-in-but-college-less or
+  no-department (403 with an accurate message).
+- **Overdue (decision, no code change):** a complaint closed without
+  ever being resolved counts as overdue when closed after its SLA
+  due time — it did breach its SLA, even though it was never marked
+  resolved.
+- **Complaints aggregation (deviation, recorded):** the per-category
+  aggregation runs in memory over the window's complaints, not as a
+  group-by in the query as the spec's data-model note asks. The
+  median needs the value distribution, and the rows are small and
+  window-bounded, so the deviation is accepted.
+- **Rebase note:** a dual-role admin+student currently gets the
+  student nav in the sidebar (`getShellData` student branch sets
+  `isAdmin: false`) — nav-only, the reports page itself still admits
+  them. A2's fix round already fixed the student branch on A2's
+  branch; the morning rebase merges it. (A1's unmerged branch
+  touching the same nav/shell files is reconciled by the parent at
+  rebase, as noted above.)
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma
