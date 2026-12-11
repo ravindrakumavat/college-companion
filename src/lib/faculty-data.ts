@@ -2083,7 +2083,10 @@ export type FacultyAnnouncementsFilter = {
  */
 export async function getFacultyAnnouncements(
   ctx: AuthContext,
-  scope: FacultyScope,
+  // Only the college identity is needed: the list is the caller's own
+  // announcements. A college admin (no faculty scope) passes the same
+  // shape so they can post college-wide announcements (F3).
+  scope: { collegeId: string; collegeName: string },
   filter: FacultyAnnouncementsFilter,
 ): Promise<{
   items: FacultyAnnouncementListItem[]

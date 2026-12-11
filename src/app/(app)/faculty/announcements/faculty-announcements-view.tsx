@@ -55,7 +55,7 @@ const categoryStyle: Record<string, string> = {
   ADMIN: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
 }
 
-type ScopeKey = 'SECTION' | 'SUBJECT' | 'DEPARTMENT'
+type ScopeKey = 'SECTION' | 'SUBJECT' | 'DEPARTMENT' | 'COLLEGE'
 
 type AnnouncementsData = {
   items: FacultyAnnouncementListItem[]
@@ -86,7 +86,9 @@ export function FacultyAnnouncementsView({
   subjects,
   canPostDepartment,
   departmentName,
+  canPostCollege,
   canPin,
+  isAdmin,
   termName,
   filters,
 }: {
@@ -95,7 +97,10 @@ export function FacultyAnnouncementsView({
   subjects: AnnouncementSubjectOption[]
   canPostDepartment: boolean
   departmentName: string | null
+  /** College admins post to the whole college (F3). */
+  canPostCollege: boolean
   canPin: boolean
+  isAdmin: boolean
   termName: string
   filters: { q: string }
 }) {
@@ -104,7 +109,10 @@ export function FacultyAnnouncementsView({
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [category, setCategory] = useState<CategoryKey>('ACADEMIC')
-  const [scope, setScope] = useState<ScopeKey>('SECTION')
+  // A college admin holds no classes, so college scope is their only
+  // (and default) target.
+  const defaultScope: ScopeKey = classes.length > 0 ? 'SECTION' : 'COLLEGE'
+  const [scope, setScope] = useState<ScopeKey>(defaultScope)
   const [targetClass, setTargetClass] = useState('')
   const [targetSubject, setTargetSubject] = useState('')
   const [pinned, setPinned] = useState(false)
@@ -112,7 +120,7 @@ export function FacultyAnnouncementsView({
   const [isPending, startTransition] = useTransition()
   const { q, setQ } = useFilterParams(filters.q)
 
-  const canPost = classes.length > 0 || canPostDepartment
+  const canPost = classes.length > 0 || canPostDepartment || canPostCollege
 
   const confirmPost = () => {
     if (!title.trim() || !body.trim()) {
@@ -149,7 +157,7 @@ export function FacultyAnnouncementsView({
           setTitle('')
           setBody('')
           setCategory('ACADEMIC')
-          setScope('SECTION')
+          setScope(defaultScope)
           setTargetClass('')
           setTargetSubject('')
           setPinned(false)
@@ -176,9 +184,13 @@ export function FacultyAnnouncementsView({
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Faculty"
+        eyebrow={isAdmin ? 'Admin' : 'Faculty'}
         title="Announcements"
-        description={`Announcements you posted for ${termName} — students in scope get a notification the moment you post.`}
+        description={
+          isAdmin && classes.length === 0
+            ? 'College-wide announcements you posted — everyone in the college gets a notification the moment you post.'
+            : `Announcements you posted for ${termName} — students in scope get a notification the moment you post.`
+        }
         actions={
           canPost ? (
             <Button size="sm" className="gap-1.5" onClick={() => setComposeOpen(true)}>
@@ -356,20 +368,25 @@ export function FacultyAnnouncementsView({
                   value={scope}
                   onValueChange={(v) => setScope(v as ScopeKey)}
                   items={{
-                    SECTION: 'A class',
-                    SUBJECT: 'A subject',
+                    ...(classes.length > 0 ? { SECTION: 'A class', SUBJECT: 'A subject' } : {}),
                     ...(canPostDepartment ? { DEPARTMENT: 'My department' } : {}),
+                    ...(canPostCollege ? { COLLEGE: 'Whole college' } : {}),
                   }}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="SECTION">A class</SelectItem>
-                    <SelectItem value="SUBJECT">A subject</SelectItem>
+                    {classes.length > 0 ? (
+                      <>
+                        <SelectItem value="SECTION">A class</SelectItem>
+                        <SelectItem value="SUBJECT">A subject</SelectItem>
+                      </>
+                    ) : null}
                     {canPostDepartment ? (
                       <SelectItem value="DEPARTMENT">My department</SelectItem>
                     ) : null}
+                    {canPostCollege ? <SelectItem value="COLLEGE">Whole college</SelectItem> : null}
                   </SelectContent>
                 </Select>
               </div>
@@ -428,6 +445,11 @@ export function FacultyAnnouncementsView({
             {scope === 'DEPARTMENT' ? (
               <p className="text-muted-foreground text-xs">
                 Goes to every active user of {departmentName ?? 'your department'}.
+              </p>
+            ) : null}
+            {scope === 'COLLEGE' ? (
+              <p className="text-muted-foreground text-xs">
+                Goes to every active user in the college.
               </p>
             ) : null}
             {canPin ? (

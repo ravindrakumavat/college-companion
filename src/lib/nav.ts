@@ -166,6 +166,12 @@ export const adminNav: NavItem[] = [
     description: 'Queue, SLA and escalation',
   },
   {
+    title: 'Announcements',
+    href: '/faculty/announcements',
+    icon: Megaphone,
+    description: 'College-wide announcements',
+  },
+  {
     title: 'Timetable',
     href: '/admin/timetable',
     icon: CalendarRange,
