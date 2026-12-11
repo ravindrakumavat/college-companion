@@ -14,6 +14,15 @@ const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KE
 
 const FROM = process.env.RESEND_FROM_EMAIL ?? 'College Companion <onboarding@resend.dev>'
 
+/** Whether transactional email can actually be sent. Callers that
+ * report "email sent" to the user must check this first: Better
+ * Auth's requestPasswordReset deliberately never throws (it must not
+ * reveal whether an account exists), so a missing RESEND_API_KEY
+ * would otherwise be reported as a successful send. */
+export function isEmailConfigured(): boolean {
+  return resend !== null
+}
+
 export async function sendAuthEmail({
   to,
   subject,

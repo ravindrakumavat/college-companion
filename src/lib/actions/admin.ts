@@ -11,6 +11,7 @@ import {
 } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import { sendInviteEmail } from '@/lib/invite'
+import { isEmailConfigured } from '@/lib/email'
 import { prisma } from '@/lib/prisma'
 
 import { Prisma } from '@prisma/client'
@@ -1694,13 +1695,19 @@ export async function resetUserAccess(formData: FormData): Promise<ActionResult>
     // email then fails. The reset email is never allowed to hold the
     // revocation hostage.
     await prisma.session.deleteMany({ where: { userId: target.id } })
-    let emailSent = true
-    try {
-      await auth.api.requestPasswordReset({
-        body: { email: target.email, redirectTo: '/reset-password' },
-      })
-    } catch {
-      emailSent = false
+    // Better Auth's requestPasswordReset never throws (it must not
+    // reveal whether an account exists), so a missing email service
+    // would look like a successful send. Check configuration first
+    // and only claim the email went out when it really could.
+    let emailSent = isEmailConfigured()
+    if (emailSent) {
+      try {
+        await auth.api.requestPasswordReset({
+          body: { email: target.email, redirectTo: '/reset-password' },
+        })
+      } catch {
+        emailSent = false
+      }
     }
     await auditBestEffort(ctx, 'ACCESS_RESET', 'User', target.id, undefined, {
       sessionsRevoked: true,
