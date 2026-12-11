@@ -17,7 +17,7 @@ import {
   Upload,
 } from 'lucide-react'
 
-import { cn, formatBytes } from '@/lib/utils'
+import { cn, formatBytes, formatWallClockDate } from '@/lib/utils'
 import type { AssignmentListItem } from '@/lib/student-data'
 import { submitAssignment } from '@/lib/actions/student'
 import { runAction } from '@/lib/run-action'
@@ -247,7 +247,6 @@ export function AssignmentsView({
       {/* List */}
       <div className="grid gap-4 lg:grid-cols-2">
         {data.items.map((a, i) => {
-          const due = new Date(a.dueDate)
           return (
             <motion.div
               key={a.id}
@@ -274,8 +273,7 @@ export function AssignmentsView({
                 <div className="text-muted-foreground mt-4 flex items-center justify-between gap-2 text-xs">
                   <span className="inline-flex items-center gap-1.5">
                     <Clock className="h-3.5 w-3.5" />
-                    Due {due.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })} ·{' '}
-                    {daysFromNow(a.dueDate)}
+                    Due {formatWallClockDate(a.dueDate)} · {daysFromNow(a.dueDate)}
                     {a.isLate ? ' · Late' : ''}
                   </span>
                   <div className="flex items-center gap-2">
@@ -363,11 +361,7 @@ export function AssignmentsView({
               </Select>
               {activeSubmit ? (
                 <p className="text-muted-foreground text-xs">
-                  Due{' '}
-                  {new Date(activeSubmit.dueDate).toLocaleDateString('en-US', {
-                    day: 'numeric',
-                    month: 'short',
-                  })}
+                  Due {formatWallClockDate(activeSubmit.dueDate)}
                   {activeSubmit.willBeLate ? ' · overdue — will be marked late' : ''}
                   {activeSubmit.resubmissionAllowed ? ' · resubmission allowed' : ''}
                 </p>
@@ -422,7 +416,7 @@ export function AssignmentsView({
             <DialogDescription>
               {detail?.subject} · due{' '}
               {detail
-                ? new Date(detail.dueDate).toLocaleDateString('en-US', {
+                ? formatWallClockDate(detail.dueDate, {
                     day: 'numeric',
                     month: 'short',
                     year: 'numeric',
@@ -461,7 +455,7 @@ export function AssignmentsView({
             {detail?.submittedAt ? (
               <p>
                 Submitted{' '}
-                {new Date(detail.submittedAt).toLocaleDateString('en-US', {
+                {formatWallClockDate(detail.submittedAt, {
                   day: 'numeric',
                   month: 'short',
                   year: 'numeric',
