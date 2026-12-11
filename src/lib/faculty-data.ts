@@ -8,6 +8,7 @@ import { prisma } from './prisma'
 import type { AuthContext } from './auth-server'
 import { getCollegeSettings, type CollegeSettings } from './college-settings'
 import { countAttendance, pct, type AttendanceStatusValue } from './attendance'
+import { formatBytes } from './utils'
 import { assignmentFileKeyPrefix } from './files/storage'
 
 // Faculty data-access layer (Phase 2, F1). Mirrors the Phase 1
@@ -1887,5 +1888,254 @@ export async function getFacultyClassDetail(
     totalPages,
     page: safePage,
     canWrite: scope.ownKeys.includes(assignmentKey(subjectId, sectionId)),
+  }
+}
+
+// Notes + announcements (Phase 2, F3)
+// ---------------------------------------------------------------------------
+
+export type FacultyNoteListItem = {
+  id: string
+  title: string
+  subject: string
+  subjectId: string
+  sectionName: string | null
+  sizeLabel: string
+  uploadedAt: string
+  pages: number | null
+  type: string
+  fileId: string | null
+  /** Virus-scan status of the attached file (T3). */
+  scanStatus: 'UNSCANNED' | 'PENDING' | 'CLEAN' | 'INFECTED'
+  visibility: string
+}
+
+export type FacultyNotesFilter = {
+  q?: string
+  page: number
+}
+
+/**
+ * The caller's own published notes (uploadedById = caller), newest
+ * first. HoD sees their own notes here, not the department's — the
+ * student notes page is where a class's shared notes live, and
+ * deleting someone else's note is an admin action (A1), not a
+ * faculty one.
+ */
+export async function getFacultyNotes(
+  ctx: AuthContext,
+  scope: FacultyScope,
+  filter: FacultyNotesFilter,
+): Promise<{
+  items: FacultyNoteListItem[]
+  total: number
+  totalPages: number
+  page: number
+  weekCount: number
+}> {
+  const pageSize = 12
+  const where: Prisma.NoteWhereInput = {
+    collegeId: scope.collegeId,
+    uploadedById: ctx.user.id,
+    deletedAt: null,
+    ...(filter.q ? { title: { contains: filter.q, mode: 'insensitive' } } : {}),
+  }
+  const total = await prisma.note.count({ where })
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safePage = Math.min(filter.page, totalPages)
+  const [rows, weekCount] = await prisma.$transaction([
+    prisma.note.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        type: true,
+        pages: true,
+        visibility: true,
+        createdAt: true,
+        subjectId: true,
+        subject: { select: { name: true } },
+        file: {
+          select: {
+            id: true,
+            sizeBytes: true,
+            scanStatus: true,
+            section: { select: { name: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      skip: (safePage - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.note.count({
+      where: { ...where, createdAt: { gte: new Date(Date.now() - 7 * 86400000) } },
+    }),
+  ])
+  return {
+    items: rows.map((n) => ({
+      id: n.id,
+      title: n.title,
+      subject: n.subject?.name ?? 'General',
+      subjectId: n.subjectId,
+      sectionName: n.file?.section?.name ?? null,
+      sizeLabel: n.file ? formatBytes(n.file.sizeBytes) : '—',
+      uploadedAt: n.createdAt.toISOString(),
+      pages: n.pages,
+      type: n.type,
+      fileId: n.file?.id ?? null,
+      scanStatus: n.file?.scanStatus ?? 'UNSCANNED',
+      visibility: n.visibility,
+    })),
+    total,
+    totalPages,
+    page: safePage,
+    weekCount,
+  }
+}
+
+export type FacultyAnnouncementListItem = {
+  id: string
+  title: string
+  body: string
+  category: string
+  /** 'Class' | 'Subject' | 'Department' | 'College'. */
+  scopeLabel: string
+  /** Human target: section / subject / department name, or the college. */
+  targetLabel: string
+  pinned: boolean
+  postedAt: string
+}
+
+export type FacultyAnnouncementsFilter = {
+  q?: string
+  page: number
+}
+
+/**
+ * The caller's own announcements (postedById = caller), pinned first,
+ * then newest. Target names are resolved in batch — the Announcement
+ * row stores only a target id, so the label comes from the section /
+ * subject / department it points at.
+ */
+export async function getFacultyAnnouncements(
+  ctx: AuthContext,
+  scope: FacultyScope,
+  filter: FacultyAnnouncementsFilter,
+): Promise<{
+  items: FacultyAnnouncementListItem[]
+  total: number
+  totalPages: number
+  page: number
+  pinnedCount: number
+  weekCount: number
+}> {
+  const pageSize = 10
+  const where: Prisma.AnnouncementWhereInput = {
+    collegeId: scope.collegeId,
+    postedById: ctx.user.id,
+    deletedAt: null,
+    ...(filter.q
+      ? {
+          OR: [
+            { title: { contains: filter.q, mode: 'insensitive' } },
+            { body: { contains: filter.q, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  }
+  const total = await prisma.announcement.count({ where })
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safePage = Math.min(filter.page, totalPages)
+  const [rows, pinnedCount, weekCount] = await prisma.$transaction([
+    prisma.announcement.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        body: true,
+        category: true,
+        targetScope: true,
+        targetId: true,
+        pinned: true,
+        createdAt: true,
+      },
+      orderBy: [{ pinned: 'desc' }, { createdAt: 'desc' }],
+      skip: (safePage - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.announcement.count({ where: { ...where, pinned: true } }),
+    prisma.announcement.count({
+      where: { ...where, createdAt: { gte: new Date(Date.now() - 7 * 86400000) } },
+    }),
+  ])
+
+  const sectionIds = rows
+    .filter((r) => r.targetScope === 'SECTION' && r.targetId)
+    .map((r) => r.targetId as string)
+  const subjectIds = rows
+    .filter((r) => r.targetScope === 'SUBJECT' && r.targetId)
+    .map((r) => r.targetId as string)
+  const departmentIds = rows
+    .filter((r) => r.targetScope === 'DEPARTMENT' && r.targetId)
+    .map((r) => r.targetId as string)
+  const [sections, subjects, departments] = await Promise.all([
+    sectionIds.length > 0
+      ? prisma.section.findMany({
+          where: { id: { in: sectionIds }, collegeId: scope.collegeId },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve([]),
+    subjectIds.length > 0
+      ? prisma.subject.findMany({
+          where: { id: { in: subjectIds }, collegeId: scope.collegeId },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve([]),
+    departmentIds.length > 0
+      ? prisma.department.findMany({
+          where: { id: { in: departmentIds }, collegeId: scope.collegeId },
+          select: { id: true, name: true },
+        })
+      : Promise.resolve([]),
+  ])
+  const sectionName = new Map(sections.map((s) => [s.id, s.name]))
+  const subjectName = new Map(subjects.map((s) => [s.id, s.name]))
+  const departmentName = new Map(departments.map((d) => [d.id, d.name]))
+
+  return {
+    items: rows.map((r) => {
+      const scopeLabel =
+        r.targetScope === 'SECTION'
+          ? 'Class'
+          : r.targetScope === 'SUBJECT'
+            ? 'Subject'
+            : r.targetScope === 'DEPARTMENT'
+              ? 'Department'
+              : 'College'
+      const targetLabel =
+        r.targetScope === 'SECTION'
+          ? `Section ${sectionName.get(r.targetId ?? '') ?? '—'}`
+          : r.targetScope === 'SUBJECT'
+            ? (subjectName.get(r.targetId ?? '') ?? '—')
+            : r.targetScope === 'DEPARTMENT'
+              ? (departmentName.get(r.targetId ?? '') ?? '—')
+              : scope.collegeName
+      return {
+        id: r.id,
+        title: r.title,
+        body: r.body,
+        category: r.category,
+        scopeLabel,
+        targetLabel,
+        pinned: r.pinned,
+        postedAt: r.createdAt.toISOString(),
+      }
+    }),
+    total,
+    totalPages,
+    page: safePage,
+    pinnedCount,
+    weekCount,
   }
 }

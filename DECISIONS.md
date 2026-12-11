@@ -408,6 +408,87 @@ subjectCode, sectionName, batchName, termName`). Templates are
   number order, same page-clamp rule as Phase 1 (`?page=999` renders
   the last page). The clamp is inlined in faculty-data.ts for the
   same import-cycle reason as F2's list.
+
+## Phase 2, F3 — Faculty notes + announcements (2026-12-10)
+
+- **Routes:** `/faculty/notes` (own published notes + upload) and
+  `/faculty/announcements` (own announcements + compose), behind
+  `requireRole(['FACULTY', 'HOD'])` + `getFacultyScope(ctx)`. Faculty
+  nav gains Notes + Announcements. Student pages are unchanged: notes
+  appear on the student notes page under the existing visibility
+  rules; announcements appear on the student dashboard (pinned first,
+  then newest) and as notifications.
+- **notifyScope() (`src/lib/notifications.ts`) is the scope →
+  recipients resolver for this slice's announcement and note
+  notifications.** SECTION → students enrolled in that section
+  in the active term (narrowed to the exact (subject, section) pair
+  when a subjectId is given — that is how a class note notifies only
+  its own students); SUBJECT → students enrolled in that subject;
+  DEPARTMENT → every active user of the department; COLLEGE → every
+  active user of the college. The author is never notified of their
+  own post. With no active term, enrolment scopes resolve to nobody,
+  never everybody. Actions in this slice never scatter recipient
+  queries of their own. (The "only resolver" claim is scoped to this
+  slice, not the whole codebase: pre-existing code still resolves
+  recipients inline in two places — `notifyCollegeAdmins` in
+  `notifications.ts` and the deletion-request admin query in
+  `actions/auth.ts`.)
+- **Notes:** faculty upload only for their own classes (ownKeys — an
+  HoD who does not teach a class may not publish notes for it),
+  visibility SECTION / SUBJECT / COLLEGE / PRIVATE, same 10 MB /
+  note-type limits, quota check and UNSCANNED labelling as the
+  student upload (shared `noteTypeFromMime`, now in files/storage.ts
+  so the two uploads cannot drift). SECTION notes set the File row's
+  sectionId to the chosen class; SUBJECT/COLLEGE notes leave it null.
+  A new note notifies students in its scope (type SYSTEM — there is
+  no NOTE notification type); PRIVATE notes notify nobody. The F3
+  spec never mentions notifying on note upload — kept anyway, because
+  it follows the locked "notifications from real events" rule, and a
+  COLLEGE-visibility note notifying every active user (including
+  staff) follows the spec's COLLEGE resolution ("every active user of
+  the college"). Delete by the owner or a college admin only;
+  soft-deletes Note + File rows and removes the blob best-effort (the
+  Phase 1 pattern).
+- **Notes listing fix (F2 fix-round flag, fixed here):** the student
+  notes list used to filter SECTION notes by `sectionId` alone, so a
+  student in (CSC601, A) + (CSC602, B) could SEE a CSC601/B note
+  listed (downloading it was already blocked by the /api/files
+  exact-pair check). The listing now filters by exact (subject,
+  section) pairs from `enrolmentPairs`. SUBJECT notes stay
+  subject-wide by design.
+- **Announcements:** faculty post to a class (SECTION — the pair is
+  verified, though the model stores only the section id) or a subject
+  (SUBJECT, one of their subjects); HoD may also post to their
+  department (DEPARTMENT) and pin; admins post to the whole college
+  (COLLEGE) and may pin — the action lives in the same module, the
+  admin UI arrives with A1/A5. `pinned` from a plain faculty member
+  is refused server-side (the form never offers it). Posting notifies
+  recipients via notifyScope() (type ANNOUNCEMENT). Announcements
+  are soft-deleted; the notifications they generated stay.
+  DECISION (review): HoD class/subject announcements check
+  department ∪ own scope (the SECTION/SUBJECT branches check
+  `scope.assignments` / `scope.subjectIds`, which for HoD is
+  department ∪ own), not own-only like notes upload and F1/F2 writes
+  — this matches the spec's permission rules as written ("one of
+  their sections", with HoD scope being department ∪ own). The HoD
+  already has the DEPARTMENT channel for department-wide messages;
+  posting to a department class is the same scope the spec grants.
+  Class (SECTION) announcements notify and show to the whole
+  section: the spec's Behaviour text says SECTION → students enrolled
+  in that section (active term), and the Announcement model stores
+  only the section id, so the student view side is section-wide by
+  design too. Exact-pair narrowing applies to notes (where the file
+  carries the subject) but not to announcements — passing subjectId
+  to narrow notifications would make notifications and visibility
+  disagree.
+- **Student announcement view fix:** `getAnnouncementsForStudent`
+  had no `deletedAt: null` filter, so a soft-deleted announcement
+  still showed on the student dashboard. Fixed in this slice.
+- **Known, not fixed here:** the student timetable (and the
+  dashboard's next-exam lookup) still filter slots by `sectionId`
+  alone (`student-data.ts` getTimetableData + dashboard examSlots) —
+  the same cross-product class as the notes listing. It belongs with
+  the timetable work (A3), not with notes.
 - **No seed changes, no schema changes, no migration** in this slice.
 
 ## Known risks (accepted, 2026-12-09)

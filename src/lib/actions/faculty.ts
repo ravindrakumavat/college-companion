@@ -7,16 +7,18 @@ import { requireRole } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import { getCollegeSettings } from '@/lib/college-settings'
 import { prisma } from '@/lib/prisma'
-import { notify } from '@/lib/notifications'
+import { notify, notifyScope, type NotifyScopeTarget } from '@/lib/notifications'
 import {
   assignmentFileKeyPrefix,
   deleteBlobBestEffort,
   FILE_LIMITS,
   getFileStorage,
+  noteTypeFromMime,
   StorageNotConfiguredError,
   validateUploadFile,
 } from '@/lib/files/storage'
 import { checkCollegeStorageQuota } from '@/lib/files/quota'
+import { scanUploadedFile } from '@/lib/files/scan'
 import { fileFrom } from '@/lib/form-data'
 import {
   assignmentKey,
@@ -53,6 +55,19 @@ import { bestEffort } from '@/lib/action-result'
 //   read-only — the lock is absolute, no admin override.
 // - Attendance is never hard-deleted: sessions and their records are
 //   soft-deleted together.
+//
+// Notes + announcements (spec F3):
+// - A note may be published only for the caller's own assigned subject
+//   + section (ownKeys — an HoD who does not teach the class may not
+//   publish notes for it). Visibility SECTION / SUBJECT / COLLEGE /
+//   PRIVATE, same validation, quota and UNSCANNED labelling as the
+//   student upload. Delete by the owner or a college admin only.
+// - Announcements: faculty post to a class (SECTION, one of their
+//   sections) or a subject (SUBJECT, one of their subjects); HoD may
+//   also post to their department (DEPARTMENT) and pin; admins post to
+//   the whole college (COLLEGE) and may pin. Recipients resolve only
+//   through notifyScope() — never inline. Announcements are
+//   soft-deleted; the notifications they generated stay.
 
 const statusEnum = z.enum(['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'])
 
@@ -1417,5 +1432,393 @@ export async function releaseGrades(formData: FormData): Promise<ActionResult> {
   } catch (error) {
     console.error('releaseGrades failed:', error)
     return { ok: false, message: 'Could not release the grades — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Notes — faculty publish (spec F3) + delete.
+// ---------------------------------------------------------------------------
+
+const facultyNoteUploadSchema = z.object({
+  title: z.string().trim().min(2).max(120),
+  subjectId: z.string().min(1),
+  sectionId: z.string().min(1),
+  visibility: z.enum(['SECTION', 'SUBJECT', 'COLLEGE', 'PRIVATE']),
+})
+
+export async function uploadFacultyNote(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD'])
+  try {
+    const parsed = facultyNoteUploadSchema.safeParse({
+      title: formData.get('title'),
+      subjectId: formData.get('subjectId'),
+      sectionId: formData.get('sectionId'),
+      visibility: formData.get('visibility'),
+    })
+    if (!parsed.success) return { ok: false, message: 'Check the note details and try again.' }
+    const scope = await getFacultyScope(ctx)
+    if (!scope) return { ok: false, message: 'Your faculty assignment could not be found.' }
+    // Upload only for the caller's own classes — an HoD who does not
+    // teach the class may not publish notes for it (view-only, as in
+    // F1/F2). The section is the class the note is for; SUBJECT and
+    // COLLEGE notes still carry the subject, so students of other
+    // sections find them under it.
+    if (!scope.ownKeys.includes(assignmentKey(parsed.data.subjectId, parsed.data.sectionId))) {
+      return { ok: false, message: 'You are not assigned to this class.' }
+    }
+
+    const file = fileFrom(formData, 'file')
+    if (!file) return { ok: false, message: 'Attach a file to upload.' }
+    const fileError = validateUploadFile(file, FILE_LIMITS.noteMimeTypes)
+    if (fileError) return { ok: false, message: fileError }
+    const quotaError = await checkCollegeStorageQuota(scope.collegeId, file.size)
+    if (quotaError) return { ok: false, message: quotaError }
+
+    const storage = getFileStorage()
+    let storageKey: string
+    try {
+      const ref = await storage.upload({
+        collegeId: scope.collegeId,
+        ownerId: ctx.user.id,
+        kind: 'notes',
+        fileName: file.name,
+        mimeType: file.type,
+        sizeBytes: file.size,
+        file,
+      })
+      storageKey = ref.key
+    } catch (error) {
+      if (error instanceof StorageNotConfiguredError) {
+        return {
+          ok: false,
+          message:
+            'File upload is not available yet — the college has not set up file storage. Your note was not saved.',
+        }
+      }
+      return { ok: false, message: 'Note upload failed — try again.' }
+    }
+
+    const result = await prisma
+      .$transaction(async (tx) => {
+        const fileRow = await tx.file.create({
+          data: {
+            collegeId: scope.collegeId,
+            ownerId: ctx.user.id,
+            storageKey,
+            fileName: file.name,
+            mimeType: file.type,
+            sizeBytes: file.size,
+            visibility: parsed.data.visibility,
+            subjectId: parsed.data.subjectId,
+            sectionId: parsed.data.visibility === 'SECTION' ? parsed.data.sectionId : null,
+          },
+        })
+        const note = await tx.note.create({
+          data: {
+            collegeId: scope.collegeId,
+            title: parsed.data.title,
+            subjectId: parsed.data.subjectId,
+            fileId: fileRow.id,
+            uploadedById: ctx.user.id,
+            type: noteTypeFromMime(file.type, file.name),
+            visibility: parsed.data.visibility,
+          },
+        })
+        return { note, fileRow }
+      })
+      .catch(async (error) => {
+        // The upload already happened, so a failed transaction would
+        // orphan the new blob — remove it (the Phase 1 pattern).
+        console.error('Faculty note upload failed:', error)
+        await deleteBlobBestEffort(storage, storageKey)
+        return null
+      })
+    if (!result) return { ok: false, message: 'Note upload failed — try again.' }
+    const { note, fileRow } = result
+
+    await scanUploadedFile(fileRow.id)
+
+    await bestEffort('Note published audit', () =>
+      writeAudit({
+        collegeId: scope.collegeId,
+        actorId: ctx.user.id,
+        action: 'NOTE_PUBLISHED',
+        entityType: 'Note',
+        entityId: note.id,
+        newValue: {
+          title: parsed.data.title,
+          subjectId: parsed.data.subjectId,
+          visibility: parsed.data.visibility,
+        },
+      }),
+    )
+
+    // A new note is a real event: students in its scope hear about
+    // it. PRIVATE notes notify nobody; the author is never notified
+    // of their own upload (notifyScope excludes them).
+    if (parsed.data.visibility !== 'PRIVATE') {
+      const subjectName =
+        scope.assignments.find((a) => a.subjectId === parsed.data.subjectId)?.subjectName ??
+        'your subject'
+      const target: NotifyScopeTarget =
+        parsed.data.visibility === 'SECTION'
+          ? {
+              scope: 'SECTION',
+              sectionId: parsed.data.sectionId,
+              subjectId: parsed.data.subjectId,
+            }
+          : parsed.data.visibility === 'SUBJECT'
+            ? { scope: 'SUBJECT', subjectId: parsed.data.subjectId }
+            : { scope: 'COLLEGE' }
+      await bestEffort('Note notification', () =>
+        notifyScope({
+          collegeId: scope.collegeId,
+          target,
+          title: `New note: ${parsed.data.title}`,
+          body: `${ctx.user.name} shared a note for ${subjectName}.`,
+          type: 'SYSTEM',
+          relatedId: note.id,
+          excludeUserId: ctx.user.id,
+        }),
+      )
+    }
+
+    revalidatePath('/faculty/notes')
+    return { ok: true, message: 'Note published.' }
+  } catch (error) {
+    console.error('Faculty note upload failed:', error)
+    return { ok: false, message: 'Note upload failed — try again.' }
+  }
+}
+
+const deleteFacultyNoteSchema = z.object({ noteId: z.string().min(1) })
+
+export async function deleteFacultyNote(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD', 'COLLEGE_ADMIN'])
+  try {
+    const parsed = deleteFacultyNoteSchema.safeParse({ noteId: formData.get('noteId') })
+    if (!parsed.success) return { ok: false, message: 'That note was not found.' }
+    const collegeId = ctx.collegeId
+    if (!collegeId) return { ok: false, message: 'That note was not found.' }
+
+    const note = await prisma.note.findFirst({
+      where: { id: parsed.data.noteId, collegeId, deletedAt: null },
+      select: {
+        id: true,
+        fileId: true,
+        uploadedById: true,
+        file: { select: { storageKey: true } },
+      },
+    })
+    if (!note) return { ok: false, message: 'That note was not found.' }
+    // Delete by the owner or a college admin only — another faculty
+    // member may not delete a colleague's note.
+    if (note.uploadedById !== ctx.user.id && !ctx.roles.includes('COLLEGE_ADMIN')) {
+      return { ok: false, message: 'You can only delete notes you uploaded.' }
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.note.update({ where: { id: note.id }, data: { deletedAt: new Date() } })
+      if (note.fileId) {
+        await tx.file.update({ where: { id: note.fileId }, data: { deletedAt: new Date() } })
+      }
+    })
+    if (note.file) await deleteBlobBestEffort(getFileStorage(), note.file.storageKey)
+    await bestEffort('Note deletion audit', () =>
+      writeAudit({
+        collegeId,
+        actorId: ctx.user.id,
+        action: 'NOTE_DELETED',
+        entityType: 'Note',
+        entityId: note.id,
+      }),
+    )
+    revalidatePath('/faculty/notes')
+    return { ok: true, message: 'Note deleted.' }
+  } catch (error) {
+    console.error('Faculty note deletion failed:', error)
+    return { ok: false, message: 'Could not delete the note — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Announcements — post (spec F3) + delete.
+// ---------------------------------------------------------------------------
+
+const postAnnouncementSchema = z.object({
+  title: z.string().trim().min(2).max(120),
+  body: z.string().trim().min(1).max(5000),
+  category: z.enum(['ACADEMIC', 'EVENT', 'PLACEMENT', 'ADMIN']),
+  scope: z.enum(['SECTION', 'SUBJECT', 'DEPARTMENT', 'COLLEGE']),
+  subjectId: z.string().min(1).optional(),
+  sectionId: z.string().min(1).optional(),
+  pinned: z
+    .enum(['true', 'false'])
+    .optional()
+    .default('false')
+    .transform((v) => v === 'true'),
+})
+
+export async function postAnnouncement(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD', 'COLLEGE_ADMIN'])
+  try {
+    const parsed = postAnnouncementSchema.safeParse({
+      title: formData.get('title'),
+      body: formData.get('body'),
+      category: formData.get('category'),
+      scope: formData.get('scope'),
+      subjectId: formData.get('subjectId') ?? undefined,
+      sectionId: formData.get('sectionId') ?? undefined,
+      pinned: formData.get('pinned') ?? undefined,
+    })
+    if (!parsed.success) return { ok: false, message: 'Add a title and body, then try again.' }
+    const collegeId = ctx.collegeId
+    if (!collegeId) return { ok: false, message: 'Your college could not be found.' }
+    const isAdmin = ctx.roles.includes('COLLEGE_ADMIN')
+    const isHod = ctx.roles.includes('HOD')
+    const pinned = parsed.data.pinned
+    if (pinned && !isHod && !isAdmin) {
+      return { ok: false, message: 'Only heads of department and admins can pin announcements.' }
+    }
+
+    // Faculty/HoD scope comes from their assignments; an admin-only
+    // caller has none and may only post COLLEGE scope.
+    const scope = ctx.roles.includes('FACULTY') || isHod ? await getFacultyScope(ctx) : null
+
+    let targetId: string
+    let target: NotifyScopeTarget
+    let targetLabel: string
+    if (parsed.data.scope === 'SECTION') {
+      const subjectId = parsed.data.subjectId
+      const sectionId = parsed.data.sectionId
+      if (!subjectId || !sectionId) {
+        return { ok: false, message: 'Pick a class to announce to.' }
+      }
+      // A class announcement is to a section (the model stores only
+      // the section id), but the caller must hold the full pair —
+      // posting to a section of a subject they do not teach is
+      // refused, not silently widened to the section.
+      if (
+        !scope ||
+        !scope.assignments.some(
+          (a) => assignmentKey(a.subjectId, a.sectionId) === assignmentKey(subjectId, sectionId),
+        )
+      ) {
+        return { ok: false, message: 'That class is not one of yours.' }
+      }
+      targetId = sectionId
+      target = { scope: 'SECTION', sectionId }
+      targetLabel = `Section ${scope.assignments.find((a) => a.sectionId === sectionId)?.sectionName ?? ''}`
+    } else if (parsed.data.scope === 'SUBJECT') {
+      const subjectId = parsed.data.subjectId
+      if (!subjectId) return { ok: false, message: 'Pick a subject to announce to.' }
+      if (!scope || !scope.subjectIds.includes(subjectId)) {
+        return { ok: false, message: 'That subject is not one of yours.' }
+      }
+      targetId = subjectId
+      target = { scope: 'SUBJECT', subjectId }
+      targetLabel = scope.assignments.find((a) => a.subjectId === subjectId)?.subjectName ?? ''
+    } else if (parsed.data.scope === 'DEPARTMENT') {
+      if (!isHod || !scope?.department) {
+        return { ok: false, message: 'Only heads of department can post to a whole department.' }
+      }
+      targetId = scope.department.id
+      target = { scope: 'DEPARTMENT', departmentId: targetId }
+      targetLabel = scope.department.name
+    } else {
+      if (!isAdmin) {
+        return { ok: false, message: 'Only college admins can post to the whole college.' }
+      }
+      targetId = collegeId
+      target = { scope: 'COLLEGE' }
+      targetLabel = 'Whole college'
+    }
+
+    const announcement = await prisma.announcement.create({
+      data: {
+        collegeId,
+        title: parsed.data.title,
+        body: parsed.data.body,
+        category: parsed.data.category,
+        postedById: ctx.user.id,
+        targetScope: parsed.data.scope,
+        targetId,
+        pinned,
+      },
+    })
+    await bestEffort('Announcement posted audit', () =>
+      writeAudit({
+        collegeId,
+        actorId: ctx.user.id,
+        action: 'ANNOUNCEMENT_POSTED',
+        entityType: 'Announcement',
+        entityId: announcement.id,
+        newValue: {
+          title: parsed.data.title,
+          scope: parsed.data.scope,
+          targetId,
+          target: targetLabel,
+          pinned,
+        },
+      }),
+    )
+    await bestEffort('Announcement notification', () =>
+      notifyScope({
+        collegeId,
+        target,
+        title: parsed.data.title,
+        body: parsed.data.body,
+        type: 'ANNOUNCEMENT',
+        relatedId: announcement.id,
+        excludeUserId: ctx.user.id,
+      }),
+    )
+    revalidatePath('/faculty/announcements')
+    return { ok: true, message: 'Announcement posted.' }
+  } catch (error) {
+    console.error('Post announcement failed:', error)
+    return { ok: false, message: 'Could not post the announcement — try again.' }
+  }
+}
+
+const deleteAnnouncementSchema = z.object({ announcementId: z.string().min(1) })
+
+export async function deleteAnnouncement(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireRole(['FACULTY', 'HOD', 'COLLEGE_ADMIN'])
+  try {
+    const parsed = deleteAnnouncementSchema.safeParse({
+      announcementId: formData.get('announcementId'),
+    })
+    if (!parsed.success) return { ok: false, message: 'That announcement was not found.' }
+    const collegeId = ctx.collegeId
+    if (!collegeId) return { ok: false, message: 'That announcement was not found.' }
+
+    const row = await prisma.announcement.findFirst({
+      where: { id: parsed.data.announcementId, collegeId, deletedAt: null },
+      select: { id: true, postedById: true, targetScope: true, targetId: true },
+    })
+    if (!row) return { ok: false, message: 'That announcement was not found.' }
+    if (row.postedById !== ctx.user.id && !ctx.roles.includes('COLLEGE_ADMIN')) {
+      return { ok: false, message: 'You can only delete announcements you posted.' }
+    }
+
+    await prisma.announcement.update({ where: { id: row.id }, data: { deletedAt: new Date() } })
+    // Deleting an announcement does not delete the notifications it
+    // already generated — students keep the record of it.
+    await bestEffort('Announcement deletion audit', () =>
+      writeAudit({
+        collegeId,
+        actorId: ctx.user.id,
+        action: 'ANNOUNCEMENT_DELETED',
+        entityType: 'Announcement',
+        entityId: row.id,
+        newValue: { scope: row.targetScope, targetId: row.targetId },
+      }),
+    )
+    revalidatePath('/faculty/announcements')
+    return { ok: true, message: 'Announcement deleted.' }
+  } catch (error) {
+    console.error('Announcement deletion failed:', error)
+    return { ok: false, message: 'Could not delete the announcement — try again.' }
   }
 }
