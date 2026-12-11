@@ -45,7 +45,10 @@ export interface AiProvider {
   generate(input: AiGenerateInput): Promise<AiGenerateResult>
 }
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash-lite'
+// gemini-2.5-flash-lite was retired 2026-10-20; the -latest alias
+// tracks the current Flash-Lite so retirements don't break the
+// companion. Still Flash-Lite, still free tier only.
+export const DEFAULT_GEMINI_MODEL = 'gemini-flash-lite-latest'
 
 const GEMINI_TIMEOUT_MS = 30_000
 const MAX_OUTPUT_TOKENS = 800
@@ -119,6 +122,9 @@ class GeminiProvider implements AiProvider {
     if (!response.ok) {
       // Do not echo the provider body: it can contain request detail
       // we do not want in logs or UI. Status alone is enough.
+      // Status + model only in server logs (never the key or body)
+      // so a retired model / bad key is diagnosable from Vercel logs.
+      console.error(`AI provider error: HTTP ${response.status} model=${this.model}`)
       throw new AiProviderError('error', `The AI provider returned HTTP ${response.status}.`)
     }
 
