@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
+import { SITE_HOST } from '@/lib/site'
 
 /**
  * Stylised, non-interactive preview of the in-app dashboard.
@@ -37,7 +38,7 @@ export function DashboardPreview() {
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
           <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
           <span className="text-muted-foreground ml-3 hidden font-mono text-xs sm:inline">
-            collegecompanion.app/dashboard
+            {SITE_HOST}/dashboard
           </span>
         </div>
 

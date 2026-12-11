@@ -11,6 +11,8 @@ import { prisma } from '@/lib/prisma'
 import { bestEffort } from '@/lib/action-result'
 import { requireAuth, requireCollegeAdmin, impersonationMarker } from '@/lib/auth-server'
 import { checkStudentLimit } from '@/lib/platform-data'
+import { getCalendarFeedUrl, rotateCalendarFeed } from '@/lib/calendar-feed'
+import { getStudentScope } from '@/lib/student-data'
 
 import type { ActionResult } from '@/lib/action-result'
 
@@ -308,15 +310,69 @@ export async function updateNotificationPrefs(prefs: {
   const parsed = prefsSchema.safeParse(prefs)
   if (!parsed.success) return { ok: false, message: 'Those preferences look invalid.' }
   try {
+    // Merge into the stored JSON — notificationPrefs also carries the
+    // calendar feed nonce (C4) and, from C2, per-channel preferences;
+    // overwriting the whole object would silently rotate the feed URL.
+    const user = await prisma.user.findUnique({
+      where: { id: ctx.user.id },
+      select: { notificationPrefs: true },
+    })
+    const existing =
+      user?.notificationPrefs && typeof user.notificationPrefs === 'object'
+        ? (user.notificationPrefs as Record<string, unknown>)
+        : {}
     await prisma.user.update({
       where: { id: ctx.user.id },
-      data: { notificationPrefs: parsed.data },
+      data: { notificationPrefs: { ...existing, ...parsed.data } },
     })
   } catch (error) {
     console.error('Saving notification preferences failed:', error)
     return { ok: false, message: 'Could not save that preference. Try again.' }
   }
   return { ok: true, message: 'Preferences saved.' }
+}
+
+// ---------------------------------------------------------------------------
+// Calendar subscribe feed (Settings, Phase 3 C4). Students only — the
+// feed is the student's own timetable. The URL carries an HMAC token;
+// regenerating rotates the per-user nonce and kills every old URL.
+// ---------------------------------------------------------------------------
+
+export async function getMyCalendarFeedUrl(): Promise<string | null> {
+  const ctx = await requireAuth()
+  const scope = await getStudentScope(ctx)
+  if (!scope) return null
+  return getCalendarFeedUrl(ctx.user.id)
+}
+
+export async function regenerateCalendarFeed(): Promise<ActionResult & { url?: string }> {
+  const ctx = await requireAuth()
+  // A support session must not rotate the target's feed credential —
+  // same rule as password/2FA changes (S1).
+  if (ctx.impersonation) {
+    return { ok: false, message: 'Cannot regenerate the calendar link during a support session.' }
+  }
+  const scope = await getStudentScope(ctx)
+  if (!scope) {
+    return { ok: false, message: 'The calendar feed is for students with an active enrolment.' }
+  }
+  try {
+    const url = await rotateCalendarFeed(ctx.user.id)
+    await bestEffort('Calendar feed rotation audit', () =>
+      writeAudit({
+        collegeId: ctx.collegeId,
+        actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
+        action: 'CALENDAR_FEED_TOKEN_ROTATED',
+        entityType: 'User',
+        entityId: ctx.user.id,
+      }),
+    )
+    return { ok: true, message: 'New calendar link created — the old one no longer works.', url }
+  } catch (error) {
+    console.error('Regenerating calendar feed failed:', error)
+    return { ok: false, message: 'Could not regenerate the calendar link. Try again.' }
+  }
 }
 
 // ---------------------------------------------------------------------------

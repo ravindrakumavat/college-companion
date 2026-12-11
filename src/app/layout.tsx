@@ -4,6 +4,7 @@ import './globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { SITE_URL } from '@/lib/site'
 
 const jakarta = Plus_Jakarta_Sans({
   variable: '--font-sans',
@@ -21,7 +22,9 @@ export const metadata: Metadata = {
   title: 'College Companion — Your campus, beautifully organised',
   description:
     'A modern student companion: attendance, assignments, notes, complaints, timetable and more — built for students.',
-  // No metadataBase: no production domain is confirmed yet (see src/lib/site.ts).
+  // Derived from APP_URL / NEXT_PUBLIC_APP_URL (src/lib/site.ts) so the
+  // real domain attaches by config, not code (Phase 3, C4).
+  metadataBase: new URL(SITE_URL),
   openGraph: {
     type: 'website',
     siteName: 'College Companion',
