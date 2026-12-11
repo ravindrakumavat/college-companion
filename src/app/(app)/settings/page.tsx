@@ -29,6 +29,12 @@ import {
   updateNotificationPrefs,
 } from '@/lib/actions/auth'
 import { endMySupportSession, getMyActiveImpersonation } from '@/lib/actions/platform'
+import {
+  DEFAULT_NOTIFICATION_PREFS,
+  EMAIL_EVENT_KEYS,
+  EMAIL_EVENT_LABELS,
+  type NotificationPrefs,
+} from '@/lib/notification-prefs'
 
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
@@ -92,7 +98,7 @@ export default function SettingsPage() {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [signOutAllOpen, setSignOutAllOpen] = useState(false)
   const [pwd, setPwd] = useState({ current: '', next: '', confirm: '' })
-  const [prefs, setPrefs] = useState({ push: true, dailySummary: false })
+  const [prefs, setPrefs] = useState<NotificationPrefs>(DEFAULT_NOTIFICATION_PREFS)
   // Calendar subscribe feed (C4): students only — null hides the row.
   const [calendarFeedUrl, setCalendarFeedUrl] = useState<string | null>(null)
   const [regeneratingFeed, setRegeneratingFeed] = useState(false)
@@ -129,7 +135,7 @@ export default function SettingsPage() {
       .catch(() => undefined)
   }, [])
 
-  const savePrefs = async (next: { push: boolean; dailySummary: boolean }) => {
+  const savePrefs = async (next: NotificationPrefs) => {
     setPrefs(next)
     const result = await updateNotificationPrefs(next).catch(() => ({ ok: false }))
     if (!result.ok) toast.error('Could not save that preference. Try again.')
@@ -310,8 +316,8 @@ export default function SettingsPage() {
 
             <Row
               icon={Bell}
-              title="Notifications"
-              description="Get reminders for low attendance, deadlines and complaint replies."
+              title="Push notifications"
+              description="Get reminders for low attendance, deadlines and complaint replies on this device."
             >
               <Switch
                 checked={prefs.push}
@@ -325,8 +331,8 @@ export default function SettingsPage() {
 
             <Row
               icon={Bell}
-              title="Daily summary email"
-              description="One short email at 8 AM with your day’s schedule and tasks."
+              title="Daily digest email"
+              description="Notification emails arrive as one daily digest at 8 AM instead of immediately."
             >
               <Switch
                 checked={prefs.dailySummary}
@@ -335,12 +341,34 @@ export default function SettingsPage() {
                   void savePrefs(next)
                   toast.success(
                     v
-                      ? 'You will receive a daily summary at 8 AM'
-                      : 'Daily summary email cancelled',
+                      ? 'Email will arrive as a daily digest at 8 AM'
+                      : 'Email will arrive immediately',
                   )
                 }}
               />
             </Row>
+
+            {EMAIL_EVENT_KEYS.map((key) => (
+              <Row
+                key={key}
+                icon={Bell}
+                title={`Email — ${EMAIL_EVENT_LABELS[key].title.toLowerCase()}`}
+                description={EMAIL_EVENT_LABELS[key].description}
+              >
+                <Switch
+                  checked={prefs.email[key]}
+                  onCheckedChange={(v) => {
+                    const next = { ...prefs, email: { ...prefs.email, [key]: v } }
+                    void savePrefs(next)
+                    toast.success(
+                      v
+                        ? `${EMAIL_EVENT_LABELS[key].title} email on`
+                        : `${EMAIL_EVENT_LABELS[key].title} email off`,
+                    )
+                  }}
+                />
+              </Row>
+            ))}
 
             {calendarFeedUrl ? (
               <Row

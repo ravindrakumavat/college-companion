@@ -14,6 +14,7 @@ import {
   Settings,
   Layers,
   BarChart3,
+  Mail,
   Building2,
   ScrollText,
   Sparkles,
@@ -201,6 +202,12 @@ export const adminNav: NavItem[] = [
     href: '/admin/settings',
     icon: Settings,
     description: 'College policy and branding',
+  },
+  {
+    title: 'Delivery log',
+    href: '/admin/notifications',
+    icon: Mail,
+    description: 'Email delivery decisions',
   },
   {
     title: 'Companion',

@@ -1,29 +1,52 @@
 import 'server-only'
 
-import { Resend } from 'resend'
-
-// Transactional email for auth flows (Phase 1): verification, password
-// reset, invites. Free tier of Resend.
+// Transactional + notification email (Phase 1 auth emails; Phase 3 C2
+// notification channel). Resend free tier via plain HTTPS fetch — no
+// SDK dependency, key from RESEND_API_KEY server-side only.
 //
-// When RESEND_API_KEY is unset we do NOT pretend the email was sent:
-// - in development, the message (including the link) is logged so the
-//   flow can be tested without an account;
-// - in production, sending throws, so a missing key fails loudly instead
-//   of silently dropping a verification email.
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
+// Honesty rules (locked Phase 1/3):
+// - Missing RESEND_API_KEY never pretends a send happened. sendEmail
+//   returns status 'logged' (the message is composed and logged
+//   instead of sent) so notification flows still work in staging and
+//   the delivery log records LOGGED, not SENT.
+// - sendAuthEmail keeps the Phase 1 contract on top of that: in
+//   production a logged-instead-of-sent auth email THROWS, because
+//   invite/reset callers must tell the user the email could not be
+//   sent (PR #29). In development it logs the link so flows can be
+//   tested without an account.
 
-const FROM = process.env.RESEND_FROM_EMAIL ?? 'College Companion <onboarding@resend.dev>'
+const RESEND_API_URL = 'https://api.resend.com/emails'
 
-/** Whether transactional email can actually be sent. Callers that
- * report "email sent" to the user must check this first: Better
- * Auth's requestPasswordReset deliberately never throws (it must not
- * reveal whether an account exists), so a missing RESEND_API_KEY
- * would otherwise be reported as a successful send. */
-export function isEmailConfigured(): boolean {
-  return resend !== null
+/** Canonical sender var is EMAIL_FROM (Phase 3); RESEND_FROM_EMAIL is
+ * the Phase 1 name, still read as a fallback so existing deployments
+ * keep working. Default is Resend's shared onboarding sender, which
+ * works on the free tier before a domain is verified. */
+function fromAddress(): string {
+  return (
+    process.env.EMAIL_FROM ??
+    process.env.RESEND_FROM_EMAIL ??
+    'College Companion <onboarding@resend.dev>'
+  )
 }
 
-export async function sendAuthEmail({
+/** Whether email can actually be sent. Callers that report "email
+ * sent" to the user must check this first: Better Auth's
+ * requestPasswordReset deliberately never throws (it must not reveal
+ * whether an account exists), so a missing RESEND_API_KEY would
+ * otherwise be reported as a successful send. */
+export function isEmailConfigured(): boolean {
+  return Boolean(process.env.RESEND_API_KEY)
+}
+
+export type SendEmailResult =
+  | { status: 'sent'; providerId: string | null }
+  | { status: 'logged'; reason: string }
+  | { status: 'failed'; reason: string }
+
+/** Send one email, or log it when no key is configured. Never throws:
+ * channel failures must not fail the action that triggered them —
+ * callers record the returned status in the delivery log. */
+export async function sendEmail({
   to,
   subject,
   html,
@@ -33,24 +56,58 @@ export async function sendAuthEmail({
   subject: string
   html: string
   text: string
-}): Promise<void> {
-  if (!resend) {
-    if (process.env.NODE_ENV === 'production') {
-      throw new Error('RESEND_API_KEY is not set — cannot send auth email in production.')
+}): Promise<SendEmailResult> {
+  const apiKey = process.env.RESEND_API_KEY
+  if (!apiKey) {
+    console.log(`[email:logged] to=${to} subject=${subject}\n${text}`)
+    return { status: 'logged', reason: 'RESEND_API_KEY not configured — logged instead of sent.' }
+  }
+  try {
+    const response = await fetch(RESEND_API_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ from: fromAddress(), to, subject, html, text }),
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!response.ok) {
+      // Provider error bodies can echo request details; record only
+      // the status, never the body or the key.
+      return { status: 'failed', reason: `Resend responded ${response.status}.` }
     }
-    console.log(`[auth-email:dev-only] to=${to} subject=${subject}\n${text}`)
-    return
+    const data = (await response.json().catch(() => null)) as { id?: string } | null
+    return { status: 'sent', providerId: data?.id ?? null }
+  } catch (error) {
+    return {
+      status: 'failed',
+      reason:
+        error instanceof Error
+          ? `Resend request failed: ${error.message}`
+          : 'Resend request failed.',
+    }
   }
-  const { error } = await resend.emails.send({
-    from: FROM,
-    to,
-    subject,
-    html,
-    text,
-  })
-  if (error) {
-    throw new Error(`Resend failed to send email: ${error.message}`)
+}
+
+/** Auth email (verification / reset / invite) with Phase 1 honesty:
+ * throws when the email could not actually be sent in production, so
+ * callers warn instead of claiming success. Returns the send result
+ * so the caller can write a delivery-log row. */
+export async function sendAuthEmail(input: {
+  to: string
+  subject: string
+  html: string
+  text: string
+}): Promise<SendEmailResult> {
+  const result = await sendEmail(input)
+  if (result.status === 'failed') {
+    throw new Error(`Could not send auth email: ${result.reason}`)
   }
+  if (result.status === 'logged' && process.env.NODE_ENV === 'production') {
+    throw new Error('RESEND_API_KEY is not set — cannot send auth email in production.')
+  }
+  return result
 }
 
 const layout = (title: string, body: string) => `<!doctype html>
@@ -59,6 +116,11 @@ const layout = (title: string, body: string) => `<!doctype html>
 ${body}
 <p style="color:#6b7280;font-size:13px">College Companion — if you did not ask for this, ignore this email.</p>
 </body></html>`
+
+/** Shared layout for notification + digest emails (C2). */
+export function notificationEmailLayout(title: string, bodyHtml: string): string {
+  return layout(title, bodyHtml)
+}
 
 type AuthEmailInput = {
   name: string
