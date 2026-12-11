@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { ClipboardList, Filter, Plus, Search } from 'lucide-react'
 
-import { cn } from '@/lib/utils'
+import { cn, formatWallClockDate } from '@/lib/utils'
 import type { FacultyAssignmentListItem } from '@/lib/faculty-data'
 import { useFilterParams } from '@/components/shared/use-filter-params'
 import { PageHeader } from '@/components/shared/page-header'
@@ -37,10 +37,6 @@ const statusStyle: Record<FacultyAssignmentListItem['status'], string> = {
   DRAFT: 'bg-muted text-muted-foreground border-border',
   PUBLISHED: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
   CLOSED: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
-}
-
-function formatDue(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 }
 
 export function FacultyAssignmentsListView({
@@ -134,7 +130,8 @@ export function FacultyAssignmentsListView({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                      {a.subjectCode} · Section {a.sectionName ?? '—'} · Due {formatDue(a.dueDate)}
+                      {a.subjectCode} · Section {a.sectionName ?? '—'} · Due{' '}
+                      {formatWallClockDate(a.dueDate)}
                       {a.totalMarks !== null ? ` · ${a.totalMarks} marks` : ''}
                     </p>
                     <h3 className="mt-1 truncate text-base font-semibold">{a.title}</h3>

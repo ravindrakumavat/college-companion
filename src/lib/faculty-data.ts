@@ -432,7 +432,11 @@ export async function getFacultyDashboardData(
       where: {
         collegeId: scope.collegeId,
         deletedAt: null,
-        grade: null,
+        // No LIVE grade — a soft-deleted grade (a resubmission clears
+        // the grade) counts as ungraded, the same rule as the F2
+        // grading sheet and the F4 ungraded count. `grade: null`
+        // would mean "no Grade row at all" and miss resubmitted work.
+        grade: { isNot: { deletedAt: null } },
         assignment: {
           collegeId: scope.collegeId,
           termId: scope.term.id,
@@ -1480,5 +1484,408 @@ export async function getFacultyAssignmentForGrade(
     releasableCount: gradedCount,
     canWrite: scope.ownKeys.includes(assignmentKey(row.subjectId, row.sectionId ?? '')),
     canView: true,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Classes (F4) — read-only class view: roster, risk, submissions.
+// ---------------------------------------------------------------------------
+
+export type FacultyClassListItem = {
+  subjectId: string
+  subjectCode: string
+  subjectName: string
+  sectionId: string
+  sectionName: string
+  facultyName: string
+  studentCount: number
+  /** Class attendance % over the ACTIVE roster's records, or null
+   * when no session has been marked yet. */
+  avgAttendance: number | null
+  /** Submissions with no live grade — a soft-deleted grade counts as
+   * ungraded, the same rule as the F2 grading sheet (a resubmission
+   * clears the grade and the teacher grades the new file). */
+  ungradedCount: number
+  /** Personally assigned to this class — may mark and grade it. HoD
+   * view-only rows are false. */
+  canWrite: boolean
+}
+
+/** The caller's classes for the active term, with enrolment count,
+ * average attendance and ungraded-submission count. Exact-pair scoped
+ * (see assignmentPairs): a faculty member sees only their own
+ * classes, an HoD their department's. */
+export async function getFacultyClasses(scope: FacultyScope): Promise<FacultyClassListItem[]> {
+  if (scope.assignments.length === 0) return []
+
+  const [enrolments, records, submissions] = await Promise.all([
+    prisma.enrolment.findMany({
+      where: {
+        collegeId: scope.collegeId,
+        termId: scope.term.id,
+        OR: assignmentPairs(scope),
+        status: 'ACTIVE',
+      },
+      select: { subjectId: true, sectionId: true, studentId: true },
+    }),
+    prisma.attendanceRecord.findMany({
+      where: {
+        collegeId: scope.collegeId,
+        deletedAt: null,
+        session: {
+          termId: scope.term.id,
+          OR: assignmentPairs(scope),
+          deletedAt: null,
+        },
+      },
+      select: {
+        status: true,
+        studentId: true,
+        session: { select: { subjectId: true, sectionId: true } },
+      },
+    }),
+    prisma.submission.findMany({
+      where: {
+        collegeId: scope.collegeId,
+        deletedAt: null,
+        assignment: {
+          collegeId: scope.collegeId,
+          termId: scope.term.id,
+          OR: assignmentPairs(scope),
+          deletedAt: null,
+        },
+      },
+      select: {
+        assignment: { select: { subjectId: true, sectionId: true } },
+        grade: { where: { deletedAt: null }, select: { id: true } },
+      },
+    }),
+  ])
+
+  // ACTIVE roster ids per class — the average counts only students
+  // actually enrolled now, so it matches the roster the detail page
+  // shows (a student who left mid-term does not drag the average).
+  const rosterIds = new Map<string, Set<string>>()
+  const studentCount = new Map<string, number>()
+  for (const e of enrolments) {
+    const key = assignmentKey(e.subjectId, e.sectionId)
+    const ids = rosterIds.get(key) ?? new Set<string>()
+    ids.add(e.studentId)
+    rosterIds.set(key, ids)
+    studentCount.set(key, (studentCount.get(key) ?? 0) + 1)
+  }
+
+  const statusesByClass = new Map<string, AttendanceStatusValue[]>()
+  for (const r of records) {
+    const key = assignmentKey(r.session.subjectId, r.session.sectionId)
+    if (!rosterIds.get(key)?.has(r.studentId)) continue
+    const list = statusesByClass.get(key) ?? []
+    list.push(r.status as AttendanceStatusValue)
+    statusesByClass.set(key, list)
+  }
+
+  const ungradedByClass = new Map<string, number>()
+  for (const s of submissions) {
+    if (s.grade) continue
+    // Section-less assignments belong to no class (a class is a
+    // subject + section pair), so their submissions count nowhere.
+    if (!s.assignment.sectionId) continue
+    const key = assignmentKey(s.assignment.subjectId, s.assignment.sectionId)
+    ungradedByClass.set(key, (ungradedByClass.get(key) ?? 0) + 1)
+  }
+
+  return scope.assignments.map((a) => {
+    const key = assignmentKey(a.subjectId, a.sectionId)
+    const c = countAttendance(statusesByClass.get(key) ?? [])
+    return {
+      subjectId: a.subjectId,
+      subjectCode: a.subjectCode,
+      subjectName: a.subjectName,
+      sectionId: a.sectionId,
+      sectionName: a.sectionName,
+      facultyName: a.facultyName,
+      studentCount: studentCount.get(key) ?? 0,
+      avgAttendance: c.total > 0 ? pct(c.attended, c.total) : null,
+      ungradedCount: ungradedByClass.get(key) ?? 0,
+      canWrite: scope.ownKeys.includes(key),
+    }
+  })
+}
+
+export type ClassSubmissionStatus = 'submitted' | 'late' | 'missing' | 'graded' | 'not-submitted'
+
+export type ClassAssignmentSummary = {
+  id: string
+  title: string
+  dueDate: string
+  totalMarks: number | null
+  status: 'PUBLISHED' | 'CLOSED'
+}
+
+export type ClassStudentSubmission = {
+  status: ClassSubmissionStatus
+  submittedAt: string | null
+  marks: number | null
+  totalMarks: number | null
+  gradeLetter: string | null
+  released: boolean
+}
+
+export type ClassStudentRow = {
+  studentId: string
+  studentName: string
+  rollNumber: string | null
+  attended: number
+  total: number
+  attendancePct: number
+  atRisk: boolean
+  submissions: Record<string, ClassStudentSubmission>
+}
+
+export type FacultyClassDetail = {
+  subjectId: string
+  subjectCode: string
+  subjectName: string
+  sectionId: string
+  sectionName: string
+  facultyName: string
+  termName: string
+  threshold: number
+  studentCount: number
+  atRiskCount: number
+  avgAttendance: number | null
+  assignments: ClassAssignmentSummary[]
+  rows: ClassStudentRow[]
+  total: number
+  totalPages: number
+  page: number
+  /** Personally assigned to this class — may mark and grade it. HoD
+   * view-only rows are false; the page still links into the F2 grade
+   * sheet, which is itself read-only for HoD. */
+  canWrite: boolean
+}
+
+/**
+ * One class for the class view: the ACTIVE roster (paginated,
+ * roll-number order), per-student attendance % vs the college
+ * threshold with the at-risk flag, and per-assignment submission
+ * status. Returns null when the class does not exist or is outside
+ * the caller's scope — the page renders a notice, never data it
+ * should not see. Read-only: no writes happen here.
+ *
+ * Submission status follows the F2 grading sheet: a grade (released
+ * or not) is 'graded'; a submission without one is 'submitted' or
+ * 'late' by its isLate flag; no submission past the due date is
+ * 'missing'; no submission before the due date is 'not-submitted'
+ * (the spec's three states do not cover work that is not due yet).
+ */
+export async function getFacultyClassDetail(
+  scope: FacultyScope,
+  subjectId: string,
+  sectionId: string,
+  page: number,
+): Promise<FacultyClassDetail | null> {
+  const assignment = scope.assignments.find(
+    (a) => a.subjectId === subjectId && a.sectionId === sectionId,
+  )
+  if (!assignment) return null
+
+  const pageSize = 20
+  const total = await prisma.enrolment.count({
+    where: {
+      collegeId: scope.collegeId,
+      subjectId,
+      sectionId,
+      termId: scope.term.id,
+      status: 'ACTIVE',
+    },
+  })
+  // Page clamp, mirroring the shared paginate() helper — inlined here
+  // rather than imported because student-data.ts already imports this
+  // module (getFacultyScope for the shell), so importing it back would
+  // cycle the two data layers.
+  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safePage = Math.min(page, totalPages)
+
+  const [rosterPage, rosterIds, assignments] = await Promise.all([
+    prisma.enrolment.findMany({
+      where: {
+        collegeId: scope.collegeId,
+        subjectId,
+        sectionId,
+        termId: scope.term.id,
+        status: 'ACTIVE',
+      },
+      select: { student: { select: { id: true, name: true, rollNumber: true } } },
+      orderBy: [{ student: { rollNumber: 'asc' } }, { student: { name: 'asc' } }],
+      skip: (safePage - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.enrolment.findMany({
+      where: {
+        collegeId: scope.collegeId,
+        subjectId,
+        sectionId,
+        termId: scope.term.id,
+        status: 'ACTIVE',
+      },
+      select: { studentId: true },
+    }),
+    // Published + closed: a closed assignment was published, and its
+    // submissions and grades are still the class's work. Drafts are
+    // excluded — students cannot see or submit them.
+    prisma.assignment.findMany({
+      where: {
+        collegeId: scope.collegeId,
+        termId: scope.term.id,
+        subjectId,
+        sectionId,
+        status: { in: ['PUBLISHED', 'CLOSED'] },
+        deletedAt: null,
+      },
+      select: { id: true, title: true, dueDate: true, totalMarks: true, status: true },
+      orderBy: { dueDate: 'asc' },
+    }),
+  ])
+
+  const allStudentIds = rosterIds.map((r) => r.studentId)
+  const pageStudentIds = rosterPage.map((r) => r.student.id)
+  const now = new Date()
+
+  const [records, submissions] = await Promise.all([
+    allStudentIds.length === 0
+      ? []
+      : prisma.attendanceRecord.findMany({
+          where: {
+            collegeId: scope.collegeId,
+            studentId: { in: allStudentIds },
+            deletedAt: null,
+            session: { termId: scope.term.id, subjectId, sectionId, deletedAt: null },
+          },
+          select: { studentId: true, status: true },
+        }),
+    assignments.length === 0 || pageStudentIds.length === 0
+      ? []
+      : prisma.submission.findMany({
+          where: {
+            assignmentId: { in: assignments.map((a) => a.id) },
+            studentId: { in: pageStudentIds },
+            collegeId: scope.collegeId,
+            deletedAt: null,
+          },
+          select: {
+            assignmentId: true,
+            studentId: true,
+            submittedAt: true,
+            isLate: true,
+            grade: {
+              where: { deletedAt: null },
+              select: { marks: true, totalMarks: true, gradeLetter: true, released: true },
+            },
+          },
+        }),
+  ])
+
+  // Class aggregates over the whole roster (not just this page), so
+  // the header counts do not change when the caller flips pages.
+  const statusesByStudent = new Map<string, AttendanceStatusValue[]>()
+  for (const r of records) {
+    const list = statusesByStudent.get(r.studentId) ?? []
+    list.push(r.status as AttendanceStatusValue)
+    statusesByStudent.set(r.studentId, list)
+  }
+  let atRiskCount = 0
+  let classAttended = 0
+  let classTotal = 0
+  const countsByStudent = new Map<string, { attended: number; total: number; pct: number }>()
+  for (const studentId of allStudentIds) {
+    const c = countAttendance(statusesByStudent.get(studentId) ?? [])
+    const p = pct(c.attended, c.total)
+    countsByStudent.set(studentId, { attended: c.attended, total: c.total, pct: p })
+    classAttended += c.attended
+    classTotal += c.total
+    if (c.total > 0 && p < scope.attendanceThreshold) atRiskCount += 1
+  }
+
+  const submissionsByKey = new Map<string, (typeof submissions)[number]>()
+  for (const s of submissions) {
+    submissionsByKey.set(`${s.studentId}:${s.assignmentId}`, s)
+  }
+
+  const rows: ClassStudentRow[] = rosterPage.map((r) => {
+    const counts = countsByStudent.get(r.student.id) ?? { attended: 0, total: 0, pct: 0 }
+    const subs: Record<string, ClassStudentSubmission> = {}
+    for (const a of assignments) {
+      const sub = submissionsByKey.get(`${r.student.id}:${a.id}`)
+      if (sub?.grade) {
+        subs[a.id] = {
+          status: 'graded',
+          submittedAt: sub.submittedAt.toISOString(),
+          marks: sub.grade.marks === null ? null : Number(sub.grade.marks),
+          totalMarks: sub.grade.totalMarks === null ? null : Number(sub.grade.totalMarks),
+          gradeLetter: sub.grade.gradeLetter,
+          released: sub.grade.released,
+        }
+      } else if (sub) {
+        subs[a.id] = {
+          status: sub.isLate ? 'late' : 'submitted',
+          submittedAt: sub.submittedAt.toISOString(),
+          marks: null,
+          totalMarks: null,
+          gradeLetter: null,
+          released: false,
+        }
+      } else {
+        subs[a.id] = {
+          status: now > a.dueDate ? 'missing' : 'not-submitted',
+          submittedAt: null,
+          marks: null,
+          totalMarks: null,
+          gradeLetter: null,
+          released: false,
+        }
+      }
+    }
+    return {
+      studentId: r.student.id,
+      studentName: r.student.name,
+      rollNumber: r.student.rollNumber,
+      attended: counts.attended,
+      total: counts.total,
+      attendancePct: counts.pct,
+      // At-risk is strictly below the college threshold, and only
+      // when the student has any counted sessions at all.
+      atRisk: counts.total > 0 && counts.pct < scope.attendanceThreshold,
+      submissions: subs,
+    }
+  })
+
+  return {
+    subjectId: assignment.subjectId,
+    subjectCode: assignment.subjectCode,
+    subjectName: assignment.subjectName,
+    sectionId: assignment.sectionId,
+    sectionName: assignment.sectionName,
+    facultyName: assignment.facultyName,
+    termName: scope.term.name,
+    threshold: scope.attendanceThreshold,
+    studentCount: total,
+    atRiskCount,
+    avgAttendance: classTotal > 0 ? pct(classAttended, classTotal) : null,
+    assignments: assignments.map((a) => ({
+      id: a.id,
+      title: a.title,
+      dueDate: a.dueDate.toISOString(),
+      totalMarks: a.totalMarks,
+      // The query filters status to PUBLISHED | CLOSED, but Prisma
+      // does not narrow the enum from the `in` filter — the ternary
+      // makes the narrowing explicit.
+      status: a.status === 'PUBLISHED' ? 'PUBLISHED' : 'CLOSED',
+    })),
+    rows,
+    total,
+    totalPages,
+    page: safePage,
+    canWrite: scope.ownKeys.includes(assignmentKey(subjectId, sectionId)),
   }
 }
