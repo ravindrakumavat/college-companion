@@ -1,5 +1,6 @@
 import 'server-only'
 
+import type { ComplaintCategory } from '@prisma/client'
 import { z } from 'zod'
 
 import { prisma } from './prisma'
@@ -48,6 +49,26 @@ const collegeSettingsSchema = z.object({
   // the audit log. Keep the lock >= the edit window: when the lock is
   // shorter, it wins (the window check runs after the lock check).
   attendanceLockHours: z.number().int().min(0).max(720).default(168),
+  // Complaint SLA hours per category (A4): a complaint's slaDueAt is
+  // createdAt + these hours. The values are the defaults; A5 adds the
+  // admin UI to change them. Per-key defaults mean a settings row
+  // that only overrides one category still gets the rest.
+  complaintSlaHours: z
+    .object({
+      HOSTEL: z.number().int().min(1).max(720).default(72),
+      ACADEMIC: z.number().int().min(1).max(720).default(48),
+      INFRASTRUCTURE: z.number().int().min(1).max(720).default(72),
+      MESS: z.number().int().min(1).max(720).default(48),
+      OTHER: z.number().int().min(1).max(720).default(72),
+    })
+    .default({ HOSTEL: 72, ACADEMIC: 48, INFRASTRUCTURE: 72, MESS: 48, OTHER: 72 }),
+  // Categories students may file under (A4). A disabled category is
+  // rejected at filing with "That category is not open for complaints
+  // right now." The enum itself stays fixed (five values); A5 adds the
+  // admin UI to toggle these. Defaults to all five.
+  complaintCategoriesEnabled: z
+    .array(z.enum(['HOSTEL', 'ACADEMIC', 'INFRASTRUCTURE', 'MESS', 'OTHER']))
+    .default(['HOSTEL', 'ACADEMIC', 'INFRASTRUCTURE', 'MESS', 'OTHER']),
 })
 
 export type CollegeSettings = z.infer<typeof collegeSettingsSchema>
@@ -58,6 +79,26 @@ export type CollegeSettings = z.infer<typeof collegeSettingsSchema>
  * and the UI predicate (getAssignmentsData) so they cannot drift. */
 export function lateGraceMs(settings: CollegeSettings): number {
   return settings.lateGraceHours * 3600000
+}
+
+/** SLA hours for one complaint category, from the college settings. */
+export function complaintSlaHoursFor(
+  settings: CollegeSettings,
+  category: ComplaintCategory,
+): number {
+  return settings.complaintSlaHours[category]
+}
+
+/** The SLA due date for a complaint: filed/raised at + the category's
+ * SLA hours. ONE spelling, shared by filing (fileComplaint),
+ * the staff backfill, the queue display and the overdue check, so
+ * they cannot disagree about when a complaint is due. */
+export function complaintSlaDueAt(
+  raisedAt: Date,
+  category: ComplaintCategory,
+  settings: CollegeSettings,
+): Date {
+  return new Date(raisedAt.getTime() + complaintSlaHoursFor(settings, category) * 3600000)
 }
 
 export async function getCollegeSettings(collegeId: string): Promise<CollegeSettings> {

@@ -6,7 +6,7 @@ import { Prisma } from '@prisma/client'
 
 import { requireAuth } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
-import { getCollegeSettings, lateGraceMs } from '@/lib/college-settings'
+import { getCollegeSettings, complaintSlaDueAt, lateGraceMs } from '@/lib/college-settings'
 import { checkCollegeStorageQuota } from '@/lib/files/quota'
 import { scanUploadedFile } from '@/lib/files/scan'
 import {
@@ -302,6 +302,16 @@ export async function fileComplaint(formData: FormData): Promise<ActionResult> {
     const scope = await getStudentScope(ctx)
     if (!scope) return { ok: false, message: 'Your enrolment could not be found.' }
 
+    // A4: the college's enabled categories and per-category SLA.
+    // Filing under a disabled category is refused with the spec's
+    // message; slaDueAt is set at filing (createdAt + the category's
+    // SLA hours) so the queue never has to guess when it is due.
+    const settings = await getCollegeSettings(scope.collegeId)
+    if (!settings.complaintCategoriesEnabled.includes(parsed.data.category)) {
+      return { ok: false, message: 'That category is not open for complaints right now.' }
+    }
+    const slaDueAt = complaintSlaDueAt(new Date(), parsed.data.category, settings)
+
     const run = async () =>
       prisma.$transaction(async (tx) => {
         const number = await nextComplaintNumber(tx, scope.collegeId)
@@ -314,6 +324,7 @@ export async function fileComplaint(formData: FormData): Promise<ActionResult> {
             description: parsed.data.description,
             category: parsed.data.category,
             priority: parsed.data.priority,
+            slaDueAt,
           },
         })
         await tx.complaintHistory.create({
