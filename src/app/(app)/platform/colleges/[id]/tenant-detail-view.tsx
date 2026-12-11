@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { ShieldAlert, Ban, CheckCircle2, Users, GraduationCap, HardDrive } from 'lucide-react'
 
@@ -62,6 +63,7 @@ export function TenantDetailView({
   users: TenantUserItem[]
   sessions: ImpersonationListItem[]
 }) {
+  const router = useRouter()
   const [plan, setPlan] = useState<(typeof PLANS)[number]>(tenant.subscription?.plan ?? 'PLUS')
   const [isPending, startTransition] = useTransition()
   const [suspendReason, setSuspendReason] = useState('')
@@ -97,7 +99,7 @@ export function TenantDetailView({
         () => suspendCollege(fd),
         (res) => {
           toast.success(res.message)
-          window.location.reload()
+          router.refresh()
         },
       )
     })
@@ -111,7 +113,7 @@ export function TenantDetailView({
         () => reactivateCollege(fd),
         (res) => {
           toast.success(res.message)
-          window.location.reload()
+          router.refresh()
         },
       )
     })
@@ -145,7 +147,7 @@ export function TenantDetailView({
         () => endImpersonationFromTenant(fd),
         (res) => {
           toast.success(res.message)
-          window.location.reload()
+          router.refresh()
         },
       )
     })

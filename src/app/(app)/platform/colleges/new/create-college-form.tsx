@@ -36,8 +36,11 @@ export function CreateCollegeForm() {
         (result) => {
           toast.success(result.message)
           const collegeId = (result as { collegeId?: string }).collegeId
+          // Soft navigation: a hard redirect would kill the toast,
+          // which carries the honest warning when the admin invite
+          // email could not be sent.
           if (collegeId) {
-            window.location.href = `/platform/colleges/${collegeId}`
+            router.push(`/platform/colleges/${collegeId}`)
           } else {
             router.push('/platform')
           }
