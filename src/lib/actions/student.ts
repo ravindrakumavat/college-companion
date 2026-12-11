@@ -15,7 +15,7 @@ import {
   StorageNotConfiguredError,
   deleteBlobBestEffort,
   getFileStorage,
-  mimeFromFileName,
+  noteTypeFromMime,
   validateUploadFile,
 } from '@/lib/files/storage'
 import { fileFrom } from '@/lib/form-data'
@@ -549,16 +549,6 @@ const noteUploadSchema = z.object({
   subjectId: z.string().min(1),
   visibility: z.enum(['SECTION', 'SUBJECT', 'PRIVATE']),
 })
-
-function noteTypeFromMime(mimeType: string, fileName: string): 'PDF' | 'DOC' | 'SLIDES' {
-  // The MIME type decides; when the browser reports none, the
-  // extension does — exactly like validateUploadFile. One mapping,
-  // in storage.ts, so the two cannot drift.
-  const mime = mimeType || mimeFromFileName(fileName)
-  if (mime.includes('presentation') || mime.includes('powerpoint')) return 'SLIDES'
-  if (mime.includes('word') || mime.includes('msword')) return 'DOC'
-  return 'PDF'
-}
 
 export async function uploadNote(formData: FormData): Promise<ActionResult> {
   const ctx = await requireAuth()

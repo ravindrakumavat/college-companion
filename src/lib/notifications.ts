@@ -67,3 +67,94 @@ export async function notifyCollegeAdmins(input: {
     })),
   })
 }
+
+// ---------------------------------------------------------------------------
+// notifyScope() — THE ONLY scope → recipients resolver (Phase 2, F3).
+// Every place that notifies "everyone in a scope" goes through here —
+// actions never scatter recipient queries of their own, so a scope
+// rule can only be written (and fixed) once.
+//
+// Resolution, per the F3 spec:
+// - SECTION → students enrolled in that section in the active term.
+//   With subjectId given, the exact (subject, section) pair — that is
+//   how note notifications narrow a class note to its own students;
+//   without it, the whole section (that is how a class announcement,
+//   whose model stores only the section id, resolves).
+// - SUBJECT → students enrolled in that subject in the active term.
+// - DEPARTMENT → every active user whose department is the target.
+// - COLLEGE → every active user of the college.
+// The author (excludeUserId) is never notified of their own post.
+// Returns the number of recipients notified.
+// ---------------------------------------------------------------------------
+
+export type NotifyScopeTarget =
+  | { scope: 'SECTION'; sectionId: string; subjectId?: string }
+  | { scope: 'SUBJECT'; subjectId: string }
+  | { scope: 'DEPARTMENT'; departmentId: string }
+  | { scope: 'COLLEGE' }
+
+export async function notifyScope(input: {
+  collegeId: string
+  target: NotifyScopeTarget
+  title: string
+  body: string
+  type: NotificationType
+  relatedId?: string
+  excludeUserId?: string
+}): Promise<number> {
+  let userIds: string[] = []
+  if (input.target.scope === 'SECTION' || input.target.scope === 'SUBJECT') {
+    // Enrolment-based scopes need the active term; with no active
+    // term there is nobody to notify, never everybody.
+    const term = await prisma.term.findFirst({
+      where: { collegeId: input.collegeId, isActive: true },
+      select: { id: true },
+    })
+    if (!term) return 0
+    const enrolments = await prisma.enrolment.findMany({
+      where: {
+        collegeId: input.collegeId,
+        termId: term.id,
+        status: 'ACTIVE',
+        ...(input.target.scope === 'SECTION'
+          ? {
+              sectionId: input.target.sectionId,
+              ...(input.target.subjectId ? { subjectId: input.target.subjectId } : {}),
+            }
+          : { subjectId: input.target.subjectId }),
+      },
+      select: { studentId: true },
+    })
+    userIds = [...new Set(enrolments.map((e) => e.studentId))]
+  } else if (input.target.scope === 'DEPARTMENT') {
+    const users = await prisma.user.findMany({
+      where: {
+        collegeId: input.collegeId,
+        departmentId: input.target.departmentId,
+        isActive: true,
+      },
+      select: { id: true },
+    })
+    userIds = users.map((u) => u.id)
+  } else {
+    const users = await prisma.user.findMany({
+      where: { collegeId: input.collegeId, isActive: true },
+      select: { id: true },
+    })
+    userIds = users.map((u) => u.id)
+  }
+
+  const recipients = userIds.filter((id) => id !== input.excludeUserId)
+  if (recipients.length === 0) return 0
+  await prisma.notification.createMany({
+    data: recipients.map((userId) => ({
+      collegeId: input.collegeId,
+      userId,
+      title: input.title,
+      body: input.body,
+      type: input.type,
+      relatedId: input.relatedId ?? null,
+    })),
+  })
+  return recipients.length
+}

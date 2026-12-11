@@ -1164,7 +1164,19 @@ export async function getNotesData(
     OR: [
       { visibility: 'COLLEGE' as const },
       { visibility: 'SUBJECT' as const, subjectId: { in: scope.subjectIds } },
-      { visibility: 'SECTION' as const, file: { sectionId: { in: scope.sectionIds } } },
+      // SECTION notes need the exact (subject, section) pair the
+      // student is enrolled in — section alone would list another
+      // section's note for a subject they take (a student in
+      // (CSC601, A) + (CSC602, B) must not see CSC601/B). The
+      // download route already enforced the pair (F2 fix); the
+      // listing leaked it until now (fixed in F3).
+      {
+        visibility: 'SECTION' as const,
+        OR: scope.enrolmentPairs.map((p) => ({
+          subjectId: p.subjectId,
+          file: { sectionId: p.sectionId },
+        })),
+      },
       { visibility: 'PRIVATE' as const, uploadedById: ctx.user.id },
     ],
     ...(filter.subjectId ? { subjectId: filter.subjectId } : {}),
@@ -1441,6 +1453,7 @@ export async function getAnnouncementsForStudent(
   const rows = await prisma.announcement.findMany({
     where: {
       collegeId: scope.collegeId,
+      deletedAt: null,
       OR: [
         { targetScope: 'COLLEGE' },
         { targetScope: 'DEPARTMENT', targetId: scope.departmentId },

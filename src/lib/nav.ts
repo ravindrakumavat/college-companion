@@ -3,6 +3,7 @@ import {
   CalendarCheck,
   ClipboardList,
   FileText,
+  Megaphone,
   MessageSquareWarning,
   CalendarRange,
   Bell,
@@ -108,5 +109,17 @@ export const facultyNav: NavItem[] = [
     href: '/faculty/classes',
     icon: Users,
     description: 'Roster, risk and submissions',
+  },
+  {
+    title: 'Notes',
+    href: '/faculty/notes',
+    icon: FileText,
+    description: 'Publish notes for your classes',
+  },
+  {
+    title: 'Announcements',
+    href: '/faculty/announcements',
+    icon: Megaphone,
+    description: 'Post to a class, subject or department',
   },
 ]

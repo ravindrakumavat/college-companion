@@ -237,6 +237,18 @@ export function mimeFromFileName(fileName: string): string {
   return EXTENSION_TO_MIME[ext] ?? 'application/octet-stream'
 }
 
+/**
+ * Note type from the MIME type (falling back to the extension when
+ * the browser reports none) — one mapping, shared by the student and
+ * faculty note uploads so the two cannot drift.
+ */
+export function noteTypeFromMime(mimeType: string, fileName: string): 'PDF' | 'DOC' | 'SLIDES' {
+  const mime = mimeType || mimeFromFileName(fileName)
+  if (mime.includes('presentation') || mime.includes('powerpoint')) return 'SLIDES'
+  if (mime.includes('word') || mime.includes('msword')) return 'DOC'
+  return 'PDF'
+}
+
 /** Error message when the file is not acceptable, or null when it is. */
 export function validateUploadFile(file: File, allowedMimeTypes: readonly string[]): string | null {
   if (file.size <= 0) return 'That file is empty.'
