@@ -51,11 +51,24 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
         onClick={onNavigate}
         className="flex items-center gap-2.5 px-5 pt-5 pb-4"
       >
-        <span className="bg-primary text-primary-foreground flex h-9 w-9 items-center justify-center rounded-xl shadow-sm shadow-blue-500/20">
-          <GraduationCap className="h-5 w-5" strokeWidth={2.4} />
-        </span>
+        {shell.collegeLogoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={shell.collegeLogoUrl}
+            alt={`${shell.collegeName ?? 'College'} logo`}
+            className="border-border h-9 w-9 shrink-0 rounded-xl border object-cover"
+          />
+        ) : (
+          <span className="bg-primary text-primary-foreground flex h-9 w-9 items-center justify-center rounded-xl shadow-sm shadow-blue-500/20">
+            <GraduationCap className="h-5 w-5" strokeWidth={2.4} />
+          </span>
+        )}
         <div className="leading-tight">
-          <p className="text-sm font-semibold tracking-tight">College Companion</p>
+          {/* The college name comes from the College row (A5); a
+          college-less viewer (super-admin) keeps the product name. */}
+          <p className="truncate text-sm font-semibold tracking-tight">
+            {shell.collegeName ?? 'College Companion'}
+          </p>
           <p className="text-muted-foreground text-[11px]">Your campus, organised</p>
         </div>
       </Link>

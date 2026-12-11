@@ -47,8 +47,14 @@ export class StorageNotConfiguredError extends Error {
  * and the per-assignment grouping keeps one class's attachments from
  * ever appearing on another assignment. If a File.assignmentId
  * column is ever added, the prefix becomes redundant, not wrong.
+ *
+ * `branding` (A5) is the college logo: one key per upload,
+ * `college-<id>/branding/logo-<uuid>` (see brandingLogoKey). The
+ * logo is a College.logoUrl pathname, not a File row — it is college
+ * branding, not a user file, so it does not count toward the
+ * per-college file quota and never appears in file lists.
  */
-export type StorageKind = 'notes' | 'submissions' | 'assignments'
+export type StorageKind = 'notes' | 'submissions' | 'assignments' | 'branding'
 
 export type UploadInput = {
   collegeId: string
@@ -217,6 +223,8 @@ export const FILE_LIMITS = {
     'image/png',
     'image/jpeg',
   ],
+  // College logo (A5): same 10 MB family as notes, image types only.
+  logoMimeTypes: ['image/png', 'image/jpeg', 'image/webp'],
 } as const
 
 const EXTENSION_TO_MIME: Record<string, string> = {
@@ -274,7 +282,21 @@ export function buildStorageKey(
   if (kind === 'assignments' && assignmentId) {
     return `college-${collegeId}/assignments/${assignmentId}/${crypto.randomUUID()}/${safe}`
   }
+  // The logo key carries no original filename (spec A5): the uuid is
+  // the whole leaf name, so a re-upload never collides with the old
+  // logo and the old blob can be deleted by key.
+  if (kind === 'branding') {
+    return brandingLogoKey(collegeId)
+  }
   return `college-${collegeId}/${kind}/${crypto.randomUUID()}/${safe}`
+}
+
+/** Storage key for a college logo upload (A5): exactly
+ * `college-<id>/branding/logo-<uuid>`, per the spec. No file
+ * extension — the content type is set at upload, and the logo is
+ * served through GET /api/college/logo, never by key. */
+export function brandingLogoKey(collegeId: string): string {
+  return `college-${collegeId}/branding/logo-${crypto.randomUUID()}`
 }
 
 /** Prefix of every file attached to one assignment (see the

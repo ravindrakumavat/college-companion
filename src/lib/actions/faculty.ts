@@ -939,6 +939,7 @@ export async function updateAssignment(formData: FormData): Promise<ActionResult
             body: `The due date is now ${dueDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
             type: 'ASSIGNMENT',
             relatedId: assignment.id,
+            event: 'assignmentPosted',
           }),
         )
       }
@@ -1094,6 +1095,7 @@ export async function publishAssignment(formData: FormData): Promise<ActionResul
           body: `Due ${assignment.dueDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}.`,
           type: 'ASSIGNMENT',
           relatedId: assignment.id,
+          event: 'assignmentPosted',
         }),
       )
     }
@@ -1412,6 +1414,7 @@ export async function releaseGrades(formData: FormData): Promise<ActionResult> {
           body: 'Your grade is out — open the assignment to see it.',
           type: 'GRADE',
           relatedId: assignment.id,
+          event: 'gradeReleased',
         }),
       )
     }
@@ -1576,6 +1579,9 @@ export async function uploadFacultyNote(formData: FormData): Promise<ActionResul
           : parsed.data.visibility === 'SUBJECT'
             ? { scope: 'SUBJECT', subjectId: parsed.data.subjectId }
             : { scope: 'COLLEGE' }
+      // Deliberately ungated (A5 rebase): note notifications are
+      // type SYSTEM, which has no key in the notification events map
+      // — the map governs the events it names, nothing else.
       await bestEffort('Note notification', () =>
         notifyScope({
           collegeId: scope.collegeId,
@@ -1777,6 +1783,7 @@ export async function postAnnouncement(formData: FormData): Promise<ActionResult
         type: 'ANNOUNCEMENT',
         relatedId: announcement.id,
         excludeUserId: ctx.user.id,
+        event: 'announcement',
       }),
     )
     revalidatePath('/faculty/announcements')

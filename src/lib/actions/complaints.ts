@@ -126,6 +126,7 @@ export async function assignComplaint(formData: FormData): Promise<ActionResult>
         body: complaint.subject,
         type: 'COMPLAINT',
         relatedId: complaint.id,
+        event: 'complaintUpdated',
       }),
     )
 
@@ -234,6 +235,7 @@ export async function changeComplaintStatus(formData: FormData): Promise<ActionR
           body: complaint.subject,
           type: 'COMPLAINT',
           relatedId: complaint.id,
+          event: 'complaintUpdated',
         }),
       )
     }
@@ -376,6 +378,7 @@ export async function addStaffComplaintReply(formData: FormData): Promise<Action
           body: parsed.data.body.slice(0, 140),
           type: 'COMPLAINT',
           relatedId: complaint.id,
+          event: 'complaintUpdated',
         }),
       )
     }

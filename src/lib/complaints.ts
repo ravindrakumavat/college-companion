@@ -669,6 +669,7 @@ export async function evaluateComplaintEscalations(collegeId: string): Promise<v
         body: `${row.subject} — overdue by ${overdueBy}.`,
         type: 'COMPLAINT',
         relatedId: row.id,
+        event: 'complaintUpdated',
       }),
     )
     await bestEffort('Complaint escalation HoD notification', () =>
@@ -679,6 +680,7 @@ export async function evaluateComplaintEscalations(collegeId: string): Promise<v
         body: `${row.subject} — overdue by ${overdueBy}.`,
         type: 'COMPLAINT',
         relatedId: row.id,
+        event: 'complaintUpdated',
       }),
     )
   }

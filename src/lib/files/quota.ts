@@ -18,26 +18,36 @@ import { prisma } from '@/lib/prisma'
 // pilot scale — a hard guarantee would need a serialized counter,
 // which Phase 1 does not have.
 
+/** Bytes of live user files for one college — the single definition
+ * of "storage used", shared by the quota check and the settings page
+ * (A5). Seeded demo files carry placeholder storage keys and occupy
+ * zero Blob bytes, so they are excluded; soft-deleted files are
+ * excluded too. The college logo is not a File row and is not
+ * counted here. */
+export async function collegeStorageUsedBytes(collegeId: string): Promise<number> {
+  const used = await prisma.file.aggregate({
+    // Seeded demo files carry placeholder storage keys (see
+    // PLACEHOLDER_STORAGE_KEY_PREFIX) and occupy zero Blob bytes,
+    // so they must not count against the quota.
+    where: {
+      collegeId,
+      deletedAt: null,
+      NOT: { storageKey: { startsWith: PLACEHOLDER_STORAGE_KEY_PREFIX } },
+    },
+    _sum: { sizeBytes: true },
+  })
+  return used._sum.sizeBytes ?? 0
+}
+
 /** Error message when the upload would exceed the quota, or null when it fits. */
 export async function checkCollegeStorageQuota(
   collegeId: string,
   additionalBytes: number,
 ): Promise<string | null> {
-  const [settings, used] = await Promise.all([
+  const [settings, usedBytes] = await Promise.all([
     getCollegeSettings(collegeId),
-    prisma.file.aggregate({
-      // Seeded demo files carry placeholder storage keys (see
-      // PLACEHOLDER_STORAGE_KEY_PREFIX) and occupy zero Blob bytes,
-      // so they must not count against the quota.
-      where: {
-        collegeId,
-        deletedAt: null,
-        NOT: { storageKey: { startsWith: PLACEHOLDER_STORAGE_KEY_PREFIX } },
-      },
-      _sum: { sizeBytes: true },
-    }),
+    collegeStorageUsedBytes(collegeId),
   ])
-  const usedBytes = used._sum.sizeBytes ?? 0
   if (usedBytes + additionalBytes <= settings.storageQuotaBytes) return null
   // additionalBytes is a delta on the resubmit path (new file minus the
   // superseded one), so it can go negative when the new file is smaller.

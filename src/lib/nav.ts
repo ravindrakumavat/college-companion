@@ -9,10 +9,10 @@ import {
   Bell,
   User,
   Users,
+  UserPlus,
+  Upload,
   Settings,
   Layers,
-  Upload,
-  UserPlus,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -132,10 +132,10 @@ export const facultyNav: NavItem[] = [
   },
 ]
 
-// Admin nav (Phase 2, A1 + A2 + A3 + A4). Shown instead of the student nav
+// Admin nav (Phase 2, A1 + A2 + A3 + A4 + A5). Shown instead of the student nav
 // when the signed-in user is a college admin (see AppSidebar). HoD keeps the
-// faculty nav plus the Users, Structure and Timetable items (hodNav below) —
-// they see those pages read-only for their department.
+// faculty nav plus the Users, Structure, Timetable and Settings items
+// (hodNav below) — they see those pages read-only for their department.
 export const adminNav: NavItem[] = [
   {
     title: 'Dashboard',
@@ -167,6 +167,12 @@ export const adminNav: NavItem[] = [
     href: '/admin/timetable',
     icon: CalendarRange,
     description: 'Build the weekly timetable',
+  },
+  {
+    title: 'Settings',
+    href: '/admin/settings',
+    icon: Settings,
+    description: 'College policy and branding',
   },
   {
     title: 'Import',
@@ -201,5 +207,11 @@ export const hodNav: NavItem[] = [
     href: '/admin/timetable',
     icon: CalendarRange,
     description: 'Your department, read-only',
+  },
+  {
+    title: 'Settings',
+    href: '/admin/settings',
+    icon: Settings,
+    description: 'College settings, read-only',
   },
 ]

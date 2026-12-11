@@ -1610,11 +1610,23 @@ export type ShellData = {
   /** College admin — the sidebar shows the admin nav. */
   isAdmin: boolean
   /** Head of department — the sidebar shows the faculty nav plus
-   * the read-only Users and Structure items. Only meaningful
-   * together with isFaculty: a student who also holds HOD keeps the
-   * student nav, since the student branch runs first in
-   * getShellData. */
+   * the read-only Users, Structure, Timetable and Settings items.
+   * Only meaningful together with isFaculty: a student who also
+   * holds HOD keeps the student nav, since the student branch runs
+   * first in getShellData. */
   isHod: boolean
+  /** The college's name for the sidebar brand block (A5 — the name
+   * comes from the College row, not the product name), or null for a
+   * college-less viewer (super-admin), who keeps "College Companion". */
+  collegeName: string | null
+  /** The logo route URL when the college has a logo, else null — the
+   * sidebar shows the logo image when set, the graduation-cap icon
+   * otherwise (A5). Always the /api/college/logo route, never the
+   * raw storage key: the route mints a fresh signed URL per load. */
+  collegeLogoUrl: string | null
+  /** The college's primary colour (A5), applied as a CSS variable
+   * on the app shell by the layout; null means the theme default. */
+  primaryColor: string | null
 }
 
 /** Human label for a role — the shell card shows this, never the raw enum. */
@@ -1628,6 +1640,21 @@ const ROLE_LABELS: Record<Role, string> = {
 
 export async function getShellData(ctx: AuthContext): Promise<ShellData> {
   const initials = initialsOf(ctx.user.name)
+  const isAdmin = ctx.roles.includes('COLLEGE_ADMIN')
+  const isHod = ctx.roles.includes('HOD')
+
+  // College branding for the sidebar (A5): name, logo presence and
+  // primary colour come from the College row, loaded once here — the
+  // layout and sidebar both read them off ShellData.
+  const college = ctx.collegeId
+    ? await prisma.college.findUnique({
+        where: { id: ctx.collegeId },
+        select: { name: true, logoUrl: true, primaryColor: true },
+      })
+    : null
+  const collegeName = college?.name ?? null
+  const collegeLogoUrl = college?.logoUrl ? '/api/college/logo' : null
+  const primaryColor = college?.primaryColor ?? null
 
   const unreadNotifications = ctx.collegeId
     ? await prisma.notification.count({
@@ -1673,8 +1700,11 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       // isAdmin is computed from roles, not hardcoded. isHod stays
       // false here: a student who also holds HOD keeps the student
       // nav, and hodNav only applies with isFaculty.
-      isAdmin: ctx.roles.includes('COLLEGE_ADMIN'),
+      isAdmin,
       isHod: false,
+      collegeName,
+      collegeLogoUrl,
+      primaryColor,
     }
   }
 
@@ -1698,6 +1728,9 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       isFaculty: false,
       isAdmin: true,
       isHod: false,
+      collegeName,
+      collegeLogoUrl,
+      primaryColor,
     }
   }
 
@@ -1720,7 +1753,10 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       isStudent: false,
       isFaculty: true,
       isAdmin: false,
-      isHod: facultyScope.isHod,
+      isHod,
+      collegeName,
+      collegeLogoUrl,
+      primaryColor,
     }
   }
 
@@ -1742,5 +1778,8 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
     isFaculty: false,
     isAdmin: false,
     isHod: false,
+    collegeName,
+    collegeLogoUrl,
+    primaryColor,
   }
 }

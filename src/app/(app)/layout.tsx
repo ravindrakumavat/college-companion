@@ -31,7 +31,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <CompanionProvider>
       <TwoFactorGate needsSetup={requiresTwoFactor(ctx)} />
-      <div className="relative flex min-h-screen w-full">
+      {/* The college's primary colour (A5) is applied as a CSS
+      variable on the shell wrapper, so every accent element that
+      already uses the primary token picks it up. It does not retheme
+      the whole app: the variable overrides --primary (and its sidebar
+      twin) for descendants only, and the theme default applies when
+      no colour is set. */}
+      <div
+        className="relative flex min-h-screen w-full"
+        style={
+          shell.primaryColor
+            ? ({
+                '--primary': shell.primaryColor,
+                '--sidebar-primary': shell.primaryColor,
+              } as React.CSSProperties)
+            : undefined
+        }
+      >
         {/* Ambient backdrop tint */}
         <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
           <div className="absolute -top-40 -left-40 h-[420px] w-[420px] rounded-full bg-blue-500/10 blur-3xl" />
