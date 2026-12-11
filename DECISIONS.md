@@ -604,6 +604,84 @@ subjectCode, sectionName, batchName, termName`). Templates are
 - **Admin nav:** `adminNav` (Users, Invite, Import) shown when `shell.isAdmin`; a user with both admin and faculty roles gets the admin nav. Sidebar card shows "Admin console" for admins.
 - **No seed changes, no schema changes, no migration** in this slice.
 
+## Phase 2, A3 — Timetable builder (2026-12-11)
+
+- **Schema change (one of the two allowed in Phase 2):**
+  `TimetableSlot.published Boolean @default(true)`, migration
+  `20261211020000_a3_timetable_published`. The default backfills
+  `true`, so seeded and existing slots stay visible. A staging run is
+  needed after merge (migration, no seed change).
+- **Builder:** `/admin/timetable` — COLLEGE_ADMIN only for writes;
+  HoD views their department's timetable read-only (same page, no
+  write controls). Section picker + Mon–Sat day list (not a
+  multi-section grid — the demo college has one section and a grid
+  would hide the per-slot actions); exam panel and holidays on the
+  same page. Slot form: day, start/end (half-hour Selects, 07:00–
+  21:00), section, subject (optional — a subject-less slot needs a
+  title), faculty (defaults to the assigned teacher; picking someone
+  new creates the missing `FacultyAssignment` row in the same save,
+  per the spec, and the audit entry notes it), room (datalist of
+  rooms already in use), type, exam flag.
+- **Conflicts:** same section / faculty / room + same day + strictly
+  overlapping times. Back-to-back (end == start) is not a conflict.
+  Refused with the clashing slot named
+  ("Clashes with System Programming, A, Mon 09:00–10:00,
+  Room 301."). Shared `timesOverlap` in `src/lib/timetable.ts`.
+  Only published slots conflict: an unpublished slot is a cancelled
+  lecture and occupies no room, teacher, or section, so it blocks
+  nothing — an admin can create a replacement in its place without
+  deleting it first. Re-publishing runs the same check against live
+  slots (excluding itself) and is refused when it would clash.
+  Check-then-create race: the conflict check runs before the
+  transaction, so two concurrent creates could both pass — the same
+  accepted pattern as F1's duplicate-session guard; no DB unique
+  can express overlap.
+- **Publish/unpublish:** per-slot toggle. Unpublishing a slot whose
+  lecture already has a held attendance session is refused
+  ("Attendance was already marked for this lecture."). Publishing a
+  slot that would clash with a live slot is refused with the clash
+  named. Held means a
+  non-deleted session for the same subject + section + term whose
+  heldAt falls on the slot's weekday at the slot's start time (UTC
+  wall-clock, same as F1). Deleting a slot is a hard delete — a slot
+  is a plan, not a record; held sessions are unaffected.
+- **Student visibility (the cross-product fix):** student timetable
+  and dashboard next-exam now filter by exact (subject, section)
+  enrolment pairs + `published: true` via the shared
+  `studentSlotWhere` helper (`src/lib/timetable.ts`) — a student in
+  (CSC601, A) + (CSC602, B) no longer sees CSC601/B slots. Titled,
+  subject-less slots match on their section alone. The `.ics` export
+  reads `getTimetableData`, so it inherits both fixes (published
+  filter + exact pairs + holiday EXDATE, unchanged).
+- **Faculty visibility:** the faculty dashboard still lists
+  unpublished slots for today, marked with an "Unpublished" badge
+  and no Mark button (per the spec); the marking lecture list, the
+  "lectures to mark" badge count, and the `?slotId=` new-session
+  flow all exclude unpublished slots — a cancelled lecture has
+  nothing to mark, and the server action refuses an unpublished slot
+  outright ("That lecture was cancelled."), so a forged slot id
+  cannot mark one. The marking list and badge count share the
+  `publishedSlotWhere` helper (`src/lib/timetable.ts`) instead of
+  repeating the filter inline.
+- **Holidays:** edited on the same page from
+  `College.settings.holidays` (add/remove date + name); duplicate
+  dates refused. Holiday dates are shown as "No classes <date>" chips
+  on their weekday's day card and in the holidays panel; the `.ics`
+  export already skips them (Phase 1 rule, unchanged).
+- **Admin nav:** `adminNav` starts here with the Timetable item; A1
+  adds Dashboard/Structure/Import/Invite at rebase time. The sidebar
+  shows it for college admins (new `isAdmin`/`isHod` shell flags;
+  admin home is `/admin/timetable` until A1's `/admin` dashboard
+  lands). A3's admin scope lives in its own
+  `src/lib/admin-timetable.ts` (built on main before A1/A2 merged);
+  the parent reconciles the admin layers at rebase time.
+- **Audit:** `TIMETABLE_SLOT_CREATED/UPDATED/DELETED` (day/time/
+  section/subject/room in the values),
+  `TIMETABLE_SLOT_PUBLISHED/UNPUBLISHED`,
+  `HOLIDAY_ADDED/HOLIDAY_REMOVED` (date + name). All post-commit
+  `bestEffort`.
+- **No seed changes, no other schema changes** in this slice.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

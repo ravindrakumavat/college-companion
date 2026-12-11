@@ -151,6 +151,12 @@ export const adminNav: NavItem[] = [
     description: 'Accounts, roles and promotion',
   },
   {
+    title: 'Timetable',
+    href: '/admin/timetable',
+    icon: CalendarRange,
+    description: 'Build the weekly timetable',
+  },
+  {
     title: 'Import',
     href: '/admin/import',
     icon: Upload,
@@ -176,6 +182,12 @@ export const hodNav: NavItem[] = [
     title: 'Structure',
     href: '/admin/structure',
     icon: Layers,
+    description: 'Your department, read-only',
+  },
+  {
+    title: 'Timetable',
+    href: '/admin/timetable',
+    icon: CalendarRange,
     description: 'Your department, read-only',
   },
 ]

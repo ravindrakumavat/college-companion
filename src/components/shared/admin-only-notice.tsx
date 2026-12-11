@@ -8,9 +8,10 @@ import { PageHeader } from './page-header'
 //
 // The defaults are generic, so any admin page may render this bare.
 // Pages with a specific tool pass their own copy instead (import
-// keeps its CSV wording; the users page passes its own too). The old
-// default assumed the import page, which was wrong on the invite page
-// that also rendered it bare.
+// keeps its CSV wording; the users page passes its own too, and the
+// timetable page passes its own too). The old default assumed the
+// import page, which was wrong on the invite page that also rendered
+// it bare.
 export function AdminOnlyNotice({
   description = "This page is an admin tool — it changes other people's records.",
   body = 'You are signed in without an admin account. Ask your college admin, or sign in with an admin account.',

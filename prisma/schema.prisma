@@ -818,6 +818,10 @@ model TimetableSlot {
   room       String?
   type       SlotType @default(LECTURE)
   isExam     Boolean  @default(false)
+  // A3: an unpublished slot is a cancelled lecture — invisible to
+  // students and excluded from the .ics export. Faculty still see
+  // their own unpublished slots on their dashboard, marked as such.
+  published  Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
