@@ -1320,6 +1320,63 @@ email → C3 push. Full spec: `phase-3-spec.md` (outside the repo).
   from the form (S1 preserved stored values because the form had no
   inputs; the audit entry already carried both fields).
 
+### C2 — Email channel (schema: NotificationDelivery)
+
+- **Sender:** Resend free tier via plain `fetch` (the `resend` SDK
+  dependency is removed — spec rule: no SDK for Gemini/Resend).
+  `RESEND_API_KEY` env only. Sender var unified: `EMAIL_FROM`
+  canonical, Phase 1's `RESEND_FROM_EMAIL` still read as fallback,
+  default Resend's shared `onboarding@resend.dev` until a domain is
+  verified. Absolute links derive from `SITE_URL` (C4).
+- **LOGGED honesty:** without a key, notification email is composed
+  and logged, delivery status `LOGGED` — never claimed sent, never
+  silently dropped, flows still work in staging. Auth email keeps
+  the Phase 1 contract on top: production + no key throws so
+  invite/reset callers warn (PR #29); development logs the link.
+  Provider failures record only the HTTP status, never the error
+  body or key.
+- **Delivery log:** one `NotificationDelivery` row per channel
+  decision per recipient — `SENT` / `LOGGED` / `FAILED` /
+  `SUPPRESSED` (preference off, inactive account) / `QUEUED` (held
+  for digest). `PUSH` channel value exists now so C3 needs no enum
+  migration. Admins read the log at `/admin/notifications`
+  (status/channel filters, paginated) — "I never got the email" is
+  answerable with data. Channel failures never fail the triggering
+  action (`bestEffort` dispatch after in-app rows land).
+- **Who gets email:** event-keyed notifications only (the five A5
+  events). No-event notifications — submission receipts, note
+  publishes, support-session notices — stay in-app only and write
+  no delivery row. College event toggles (A5) gate first: a
+  switched-off event creates neither in-app nor delivery rows.
+- **Preference defaults:** per-event email toggles in Settings,
+  default ON for all five events (assignment posted, grade
+  released, complaint updates, announcement, attendance at-risk).
+  Stored merged in `User.notificationPrefs.email`; the Phase 1
+  `dailySummary` field is now the digest opt-in with real
+  behaviour. Malformed prefs JSON falls back to defaults.
+- **Quiet hours / digest:** college quiet hours (Asia/Kolkata,
+  may wrap midnight), user digest opt-in, or college digest mode
+  (A5 `notificationDefaults.digest`) hold email as `QUEUED`. The
+  daily digest cron (08:00 IST, `vercel.json` + `CRON_SECRET`
+  bearer, fail-closed when unset) sends ONE grouped email per user
+  and flips rows to their final status. The digest sends
+  regardless of quiet hours — it is the release mechanism,
+  otherwise the queue would never drain.
+- **Cron reminders:** deadline reminders (published, due within
+  24h, enrolled exact-pair, not submitted; college
+  `assignmentPosted` toggle; preference event `assignmentPosted`)
+  deduped forever per (user, assignment) via the delivery log.
+  Attendance at-risk alerts (active term, subject % strictly below
+  threshold; `attendanceAtRisk` toggle + preference) deduped per
+  (user, subject, IST day). Both create in-app rows too, join the
+  digest when the user is in digest mode, and skip suspended
+  colleges. Safe to run twice: second run sends nothing new.
+- **Auth emails logged:** invite/verify/reset write delivery rows
+  (`auth:verification` / `auth:reset`) when the user has a college.
+  Body is NOT stored — it carries the activation/reset link; title
+  - status + reason answer "was it sent?" without keeping a live
+    credential in the log.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

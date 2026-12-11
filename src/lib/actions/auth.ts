@@ -13,6 +13,11 @@ import { requireAuth, requireCollegeAdmin, impersonationMarker } from '@/lib/aut
 import { checkStudentLimit } from '@/lib/platform-data'
 import { getCalendarFeedUrl, rotateCalendarFeed } from '@/lib/calendar-feed'
 import { getStudentScope } from '@/lib/student-data'
+import {
+  notificationPrefsSchema,
+  parseNotificationPrefs,
+  type NotificationPrefs,
+} from '@/lib/notification-prefs'
 
 import type { ActionResult } from '@/lib/action-result'
 
@@ -287,32 +292,27 @@ export async function revokeAllSessions(): Promise<ActionResult> {
 // Notification preferences (Settings). Persisted on User.notificationPrefs.
 // ---------------------------------------------------------------------------
 
-const prefsSchema = z.object({
-  push: z.boolean(),
-  dailySummary: z.boolean(),
-})
+// Shape + defaults live in lib/notification-prefs.ts (C2): push master
+// switch, dailySummary = digest opt-in, per-event email toggles
+// (default on). Stored merged so the calendar feed nonce survives.
 
-export async function getNotificationPrefs(): Promise<{ push: boolean; dailySummary: boolean }> {
+export async function getNotificationPrefs(): Promise<NotificationPrefs> {
   const ctx = await requireAuth()
   const user = await prisma.user.findUnique({
     where: { id: ctx.user.id },
     select: { notificationPrefs: true },
   })
-  const parsed = prefsSchema.safeParse(user?.notificationPrefs ?? {})
-  return parsed.success ? parsed.data : { push: true, dailySummary: false }
+  return parseNotificationPrefs(user?.notificationPrefs)
 }
 
-export async function updateNotificationPrefs(prefs: {
-  push: boolean
-  dailySummary: boolean
-}): Promise<ActionResult> {
+export async function updateNotificationPrefs(prefs: NotificationPrefs): Promise<ActionResult> {
   const ctx = await requireAuth()
-  const parsed = prefsSchema.safeParse(prefs)
+  const parsed = notificationPrefsSchema.safeParse(prefs)
   if (!parsed.success) return { ok: false, message: 'Those preferences look invalid.' }
   try {
     // Merge into the stored JSON — notificationPrefs also carries the
-    // calendar feed nonce (C4) and, from C2, per-channel preferences;
-    // overwriting the whole object would silently rotate the feed URL.
+    // calendar feed nonce (C4); overwriting the whole object would
+    // silently rotate the feed URL.
     const user = await prisma.user.findUnique({
       where: { id: ctx.user.id },
       select: { notificationPrefs: true },

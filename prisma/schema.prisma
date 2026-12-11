@@ -203,6 +203,28 @@ enum AiFeedback {
   REPORTED
 }
 
+// Phase 3, C2: outbound notification channels beyond the in-app row.
+// PUSH exists in the enum now so C3 needs no enum migration; C2 only
+// writes EMAIL rows.
+enum DeliveryChannel {
+  EMAIL
+  PUSH
+}
+
+// Phase 3, C2: outcome of one channel delivery decision. Every
+// decision is a row — including SUPPRESSED (preference/quiet-hours)
+// and QUEUED (held for the daily digest) — so "I never got the
+// email" is answerable with data. LOGGED is the honest status when
+// no RESEND_API_KEY is configured: the email was composed and logged
+// instead of sent, never silently dropped or claimed sent.
+enum DeliveryStatus {
+  SENT
+  LOGGED
+  FAILED
+  SUPPRESSED
+  QUEUED
+}
+
 // ---------------------------------------------------------------------------
 // Tenancy & identity
 // ---------------------------------------------------------------------------
@@ -225,36 +247,37 @@ model College {
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
-  users              User[]
-  sessions           Session[]
-  userRoles          UserRole[]
-  departments        Department[]
-  programmes         Programme[]
-  batches            Batch[]
-  sections           Section[]
-  terms              Term[]
-  subjects           Subject[]
-  enrolments         Enrolment[]
-  facultyAssignments FacultyAssignment[]
-  attendanceSessions AttendanceSession[]
-  attendanceRecords  AttendanceRecord[]
-  assignments        Assignment[]
-  submissions        Submission[]
-  grades             Grade[]
-  files              File[]
-  notes              Note[]
-  announcements      Announcement[]
-  timetableSlots     TimetableSlot[]
-  complaints         Complaint[]
-  complaintReplies   ComplaintReply[]
-  complaintHistory   ComplaintHistory[]
-  notifications      Notification[]
-  auditLogs          AuditLog[]
-  subscriptions      Subscription[]
-  invoices           Invoice[]
-  importJobs         ImportJob[]
-  impersonations     ImpersonationSession[]
-  aiRequestLogs      AiRequestLog[]
+  users                  User[]
+  sessions               Session[]
+  userRoles              UserRole[]
+  departments            Department[]
+  programmes             Programme[]
+  batches                Batch[]
+  sections               Section[]
+  terms                  Term[]
+  subjects               Subject[]
+  enrolments             Enrolment[]
+  facultyAssignments     FacultyAssignment[]
+  attendanceSessions     AttendanceSession[]
+  attendanceRecords      AttendanceRecord[]
+  assignments            Assignment[]
+  submissions            Submission[]
+  grades                 Grade[]
+  files                  File[]
+  notes                  Note[]
+  announcements          Announcement[]
+  timetableSlots         TimetableSlot[]
+  complaints             Complaint[]
+  complaintReplies       ComplaintReply[]
+  complaintHistory       ComplaintHistory[]
+  notifications          Notification[]
+  notificationDeliveries NotificationDelivery[]
+  auditLogs              AuditLog[]
+  subscriptions          Subscription[]
+  invoices               Invoice[]
+  importJobs             ImportJob[]
+  impersonations         ImpersonationSession[]
+  aiRequestLogs          AiRequestLog[]
 
   @@map("colleges")
 }
@@ -295,35 +318,36 @@ model User {
   createdAt           DateTime    @default(now())
   updatedAt           DateTime    @updatedAt
 
-  roles                UserRole[]
-  sessions             Session[]
-  accounts             Account[]
-  twoFactor            TwoFactor?
-  enrolments           Enrolment[]            @relation("EnrolledStudent")
-  facultyAssignments   FacultyAssignment[]    @relation("AssignedFaculty")
-  markedSessions       AttendanceSession[]    @relation("MarkedBy")
-  attendanceRecords    AttendanceRecord[]     @relation("RecordStudent")
-  markedRecords        AttendanceRecord[]     @relation("RecordMarkedBy")
-  submissions          Submission[]           @relation("SubmissionStudent")
-  gradesGiven          Grade[]                @relation("GradedBy")
-  assignmentsCreated   Assignment[]           @relation("AssignmentCreator")
-  files                File[]                 @relation("FileOwner")
-  notes                Note[]                 @relation("NoteUploader")
-  announcements        Announcement[]         @relation("AnnouncementAuthor")
-  timetableSlots       TimetableSlot[]        @relation("SlotFaculty")
-  complaintsRaised     Complaint[]            @relation("ComplaintRaiser")
-  complaintsAssigned   Complaint[]            @relation("ComplaintAssignee")
-  complaintReplies     ComplaintReply[]       @relation("ReplyAuthor")
-  complaintHistory     ComplaintHistory[]     @relation("HistoryActor")
-  notifications        Notification[]         @relation("NotificationUser")
-  auditLogs            AuditLog[]             @relation("AuditActor")
-  importJobs           ImportJob[]            @relation("ImportCreator")
+  roles                  UserRole[]
+  sessions               Session[]
+  accounts               Account[]
+  twoFactor              TwoFactor?
+  enrolments             Enrolment[]            @relation("EnrolledStudent")
+  facultyAssignments     FacultyAssignment[]    @relation("AssignedFaculty")
+  markedSessions         AttendanceSession[]    @relation("MarkedBy")
+  attendanceRecords      AttendanceRecord[]     @relation("RecordStudent")
+  markedRecords          AttendanceRecord[]     @relation("RecordMarkedBy")
+  submissions            Submission[]           @relation("SubmissionStudent")
+  gradesGiven            Grade[]                @relation("GradedBy")
+  assignmentsCreated     Assignment[]           @relation("AssignmentCreator")
+  files                  File[]                 @relation("FileOwner")
+  notes                  Note[]                 @relation("NoteUploader")
+  announcements          Announcement[]         @relation("AnnouncementAuthor")
+  timetableSlots         TimetableSlot[]        @relation("SlotFaculty")
+  complaintsRaised       Complaint[]            @relation("ComplaintRaiser")
+  complaintsAssigned     Complaint[]            @relation("ComplaintAssignee")
+  complaintReplies       ComplaintReply[]       @relation("ReplyAuthor")
+  complaintHistory       ComplaintHistory[]     @relation("HistoryActor")
+  notifications          Notification[]         @relation("NotificationUser")
+  notificationDeliveries NotificationDelivery[] @relation("DeliveryUser")
+  auditLogs              AuditLog[]             @relation("AuditActor")
+  importJobs             ImportJob[]            @relation("ImportCreator")
   // Impersonation sessions this user started (as super-admin) and was
   // the target of (as a college user). Both relations are Restrict:
   // ending a session never deletes the people involved.
-  adminImpersonations  ImpersonationSession[] @relation("ImpersonationSuperAdmin")
-  impersonatedSessions ImpersonationSession[] @relation("ImpersonationTarget")
-  aiRequestLogs        AiRequestLog[]
+  adminImpersonations    ImpersonationSession[] @relation("ImpersonationSuperAdmin")
+  impersonatedSessions   ImpersonationSession[] @relation("ImpersonationTarget")
+  aiRequestLogs          AiRequestLog[]
 
   @@unique([collegeId, email])
   // Roll numbers are unique per college (backstop for the import
@@ -944,6 +968,8 @@ model Notification {
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
 
+  deliveries NotificationDelivery[]
+
   @@index([collegeId, userId, isRead])
   @@map("notifications")
 }
@@ -1103,4 +1129,49 @@ model ImportJob {
 
   @@index([collegeId, status])
   @@map("import_jobs")
+}
+
+// Notification delivery log (Phase 3, C2). One row per channel
+// decision for one recipient: sent, logged-instead-of-sent (no
+// RESEND_API_KEY), failed at the provider, suppressed by the user's
+// preferences, or queued for the daily digest (quiet hours / digest
+// opt-in / college digest mode). The digest cron flips QUEUED rows
+// to their final status when the grouped email goes out, so a row's
+// status is always the current truth. `event` is the A5 event key
+// (assignmentPosted, gradeReleased, complaintUpdated, announcement,
+// attendanceAtRisk) or a cron/auth marker (deadlineReminder,
+// auth:verification, auth:reset). `relatedId` carries the source
+// entity id (assignment/subject) the cron dedupes on. Title/body are
+// stored so the digest can compose without re-reading notifications
+// and the admin log can show what was (or was not) sent. Relations
+// are Restrict, like the audit log: delivery history never deletes
+// the people or college involved. `notificationId` is SetNull —
+// auth emails have no in-app row, and deleting a notification must
+// not erase its delivery history.
+model NotificationDelivery {
+  id             String          @id @default(cuid())
+  collegeId      String
+  college        College         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  userId         String
+  user           User            @relation("DeliveryUser", fields: [userId], references: [id], onDelete: Restrict)
+  notificationId String?
+  notification   Notification?   @relation(fields: [notificationId], references: [id], onDelete: SetNull)
+  channel        DeliveryChannel
+  event          String?
+  relatedId      String?
+  title          String
+  body           String?
+  status         DeliveryStatus
+  // Why: suppression/queue reason, provider error, or "no API key".
+  reason         String?
+  // Resend message id when actually sent.
+  providerId     String?
+  sentAt         DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([collegeId, createdAt])
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@map("notification_deliveries")
 }

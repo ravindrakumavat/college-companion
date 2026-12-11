@@ -8,7 +8,8 @@ import bcrypt from 'bcryptjs'
 
 import { prisma } from './prisma'
 import { SITE_URL } from './site'
-import { resetPasswordEmail, sendAuthEmail, verificationEmail } from './email'
+import { resetPasswordEmail, sendAuthEmail, verificationEmail, type SendEmailResult } from './email'
+import { bestEffort } from './action-result'
 // NOTE on the import below: impersonation.ts imports `auth` from this
 // file, so this is a cycle — it is safe because both sides only use
 // each other's bindings inside functions called after module
@@ -119,6 +120,72 @@ async function isInvitee(userId: string): Promise<boolean> {
     select: { mustSetPassword: true },
   })
   return dbUser?.mustSetPassword === true
+}
+
+// Delivery-log row for an auth email (Phase 3, C2): invite / verify /
+// reset attempts are logged like notification email, when the user
+// belongs to a college. bestEffort — logging never breaks auth. The
+// email body is NOT stored (it carries the activation/reset link);
+// title + status + reason answer "was it sent?" without keeping a
+// live credential in the log.
+async function logAuthEmailDelivery(input: {
+  userId: string
+  event: 'auth:verification' | 'auth:reset'
+  subject: string
+  result: SendEmailResult | { status: 'failed'; reason: string }
+}): Promise<void> {
+  await bestEffort('auth email delivery log', async () => {
+    const dbUser = await prisma.user.findUnique({
+      where: { id: input.userId },
+      select: { collegeId: true },
+    })
+    if (!dbUser?.collegeId) return
+    await prisma.notificationDelivery.create({
+      data: {
+        collegeId: dbUser.collegeId,
+        userId: input.userId,
+        channel: 'EMAIL',
+        event: input.event,
+        title: input.subject,
+        status:
+          input.result.status === 'sent'
+            ? 'SENT'
+            : input.result.status === 'logged'
+              ? 'LOGGED'
+              : 'FAILED',
+        reason: input.result.status === 'sent' ? null : input.result.reason,
+        providerId: input.result.status === 'sent' ? input.result.providerId : null,
+        sentAt: input.result.status === 'sent' ? new Date() : null,
+      },
+    })
+  })
+}
+
+async function sendLoggedAuthEmail(input: {
+  user: { id: string; email: string }
+  event: 'auth:verification' | 'auth:reset'
+  email: { subject: string; html: string; text: string }
+}): Promise<void> {
+  try {
+    const result = await sendAuthEmail({ to: input.user.email, ...input.email })
+    await logAuthEmailDelivery({
+      userId: input.user.id,
+      event: input.event,
+      subject: input.email.subject,
+      result,
+    })
+  } catch (error) {
+    await logAuthEmailDelivery({
+      userId: input.user.id,
+      event: input.event,
+      subject: input.email.subject,
+      result: {
+        status: 'failed',
+        reason: error instanceof Error ? error.message : 'Auth email failed.',
+      },
+    })
+    throw error
+  }
 }
 
 function isSignOutEndpoint(ctx: { request?: Request; path?: string }): boolean {
@@ -450,7 +517,7 @@ export const auth = betterAuth({
         url,
         isInvite: await isInvitee(user.id),
       })
-      await sendAuthEmail({ to: user.email, ...email })
+      await sendLoggedAuthEmail({ user, event: 'auth:reset', email })
     },
   },
   emailVerification: {
@@ -462,7 +529,7 @@ export const auth = betterAuth({
         url,
         isInvite: await isInvitee(user.id),
       })
-      await sendAuthEmail({ to: user.email, ...email })
+      await sendLoggedAuthEmail({ user, event: 'auth:verification', email })
     },
   },
   plugins: [twoFactor()],
