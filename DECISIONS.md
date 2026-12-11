@@ -1270,7 +1270,7 @@ email → C3 push. Full spec: `phase-3-spec.md` (outside the repo).
 
 - **Provider abstraction** (`src/lib/ai/provider.ts`): one
   `AiProvider` interface; Gemini Flash-Lite via plain `fetch` (no
-  SDK), model from `GEMINI_MODEL` (default `gemini-2.5-flash-lite`),
+  SDK), model from `GEMINI_MODEL` (default `gemini-flash-lite-latest`; `gemini-2.5-flash-lite` retired 2026-10-20, found live 2026-12-11),
   key from `GEMINI_API_KEY` server-side only, sent as the
   `x-goog-api-key` header (never in the URL, never logged, provider
   error bodies never echoed). 30s timeout, 800 max output tokens,
