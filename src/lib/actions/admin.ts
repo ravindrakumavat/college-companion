@@ -3,19 +3,35 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
+import { auth } from '@/lib/auth'
 import { requireCollegeAdmin, type CollegeAdminContext } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
+import { sendInviteEmail } from '@/lib/invite'
 import { prisma } from '@/lib/prisma'
 
 import { Prisma } from '@prisma/client'
+import type { Role } from '@prisma/client'
 import type { ActionResult } from '@/lib/action-result'
 import { bestEffort } from '@/lib/action-result'
 
-// Admin Server Actions (Phase 2, A1). Every action re-verifies the
+// Admin Server Actions (Phase 2, A1 + A2). Every action re-verifies the
 // session and the COLLEGE_ADMIN role against the database, scoped to
 // the admin's college — the client is never trusted. Every input goes
 // through Zod. Every result is { ok, message } so the UI can show it
 // as-is.
+//
+// A1 (structure CRUD) and A2 (user management + promotion) both
+// created this file on their own branches; the two versions are
+// union-merged here — A1's 21 structure actions above, A2's 8 user
+// actions below. Rebase unifications: A2's adminCtx was the same
+// one-line wrapper as A1's loadAdmin, so A2's actions now call
+// loadAdmin and return the shared NO_COLLEGE; A2's own
+// isUniqueViolation (same P2002 check as A1's) was dropped in favour
+// of A1's. auditStructure (A1) and auditBestEffort (A2) stay
+// separate on purpose — they differ in input type: auditStructure
+// takes flat scalar records and maps null to Prisma.JsonNull, while
+// auditBestEffort takes arbitrary InputJsonValue because A2's audit
+// payloads carry arrays (roles, unmapped subjects).
 //
 // Structure rules (spec A1):
 // - Codes are upper-cased and trimmed; names are trimmed; term dates
@@ -1468,5 +1484,561 @@ export async function deleteFacultyAssignment(formData: FormData): Promise<Actio
     return { ok: true, message: `${row.faculty.name} unassigned from ${row.subject.code}.` }
   } catch {
     return { ok: false, message: 'Could not remove that assignment — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// User management — deactivate/reactivate, reset access, re-send
+// invite, roles, promotion (A2).
+//
+// Session revocation for ANOTHER user is a direct Prisma delete of
+// their session rows. Better Auth's revokeUserSessions lives in the
+// admin plugin, which this app does not enable — enabling it would
+// also expose banUser / impersonateUser / setRole endpoints, and S1
+// designs impersonation separately with its own strict rules. Deleting
+// the row is exactly what better-auth's own revoke does (see the
+// Session model comment), and the dead cookie then fails loadSession
+// the same way a revoked-own-session does.
+// ---------------------------------------------------------------------------
+
+const userIdSchema = z.object({ userId: z.string().min(1) })
+
+/** Roles an admin may grant or revoke. SUPER_ADMIN is deliberately
+ * not in this list — it is never granted or revoked from here. */
+const GRANTABLE_ROLES: Role[] = ['STUDENT', 'FACULTY', 'HOD', 'COLLEGE_ADMIN']
+
+const roleSchema = z.object({ userId: z.string().min(1), role: z.string().min(1) })
+
+const promoteSchema = z.object({
+  sourceTermId: z.string().min(1),
+  targetTermId: z.string().min(1),
+  scopeType: z.enum(['section', 'batch']),
+  scopeId: z.string().min(1),
+})
+
+type TargetUser = {
+  id: string
+  name: string
+  email: string
+  isActive: boolean
+  mustSetPassword: boolean
+  roles: Role[]
+}
+
+/** College-scoped target lookup. Null reads as "not found" — the
+ * caller never learns whether the id exists at another college. */
+async function loadTargetUser(collegeId: string, userId: string): Promise<TargetUser | null> {
+  const user = await prisma.user.findFirst({
+    where: { id: userId, collegeId },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      isActive: true,
+      mustSetPassword: true,
+      roles: { select: { role: true } },
+    },
+  })
+  if (!user) return null
+  return { ...user, roles: user.roles.map((r) => r.role) }
+}
+
+async function countCollegeAdmins(collegeId: string): Promise<number> {
+  return prisma.userRole.count({ where: { collegeId, role: 'COLLEGE_ADMIN' } })
+}
+
+/** True when this user is the college's only COLLEGE_ADMIN. */
+async function isLastAdmin(collegeId: string, target: TargetUser): Promise<boolean> {
+  if (!target.roles.includes('COLLEGE_ADMIN')) return false
+  return (await countCollegeAdmins(collegeId)) <= 1
+}
+
+function lastAdminMessage(): string {
+  return 'This is the last college admin — grant another admin first.'
+}
+
+async function auditBestEffort(
+  ctx: CollegeAdminContext,
+  action: string,
+  entityType: string,
+  entityId: string,
+  previousValue?: Prisma.InputJsonValue,
+  newValue?: Prisma.InputJsonValue,
+): Promise<void> {
+  await bestEffort(`${action} audit`, () =>
+    writeAudit({
+      collegeId: ctx.collegeId,
+      actorId: ctx.user.id,
+      action,
+      entityType,
+      entityId,
+      previousValue,
+      newValue,
+    }),
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Deactivate / reactivate
+// ---------------------------------------------------------------------------
+
+export async function deactivateUser(formData: FormData): Promise<ActionResult> {
+  const ctx = await loadAdmin()
+  if (!ctx) {
+    return NO_COLLEGE
+  }
+  try {
+    const parsed = userIdSchema.safeParse({ userId: formData.get('userId') })
+    if (!parsed.success) {
+      return { ok: false, message: 'Check the user and try again.' }
+    }
+    const target = await loadTargetUser(ctx.collegeId, parsed.data.userId)
+    if (!target) return { ok: false, message: 'User not found.' }
+    if (target.id === ctx.user.id) {
+      return { ok: false, message: 'You cannot deactivate your own account.' }
+    }
+    if (!target.isActive) {
+      return { ok: false, message: 'This account is already deactivated.' }
+    }
+    if (await isLastAdmin(ctx.collegeId, target)) {
+      return { ok: false, message: lastAdminMessage() }
+    }
+    // One transaction: the flag and the session rows change together,
+    // so the user is signed out everywhere the moment they are
+    // deactivated. Records are never deleted — only isActive flips.
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: target.id }, data: { isActive: false } }),
+      prisma.session.deleteMany({ where: { userId: target.id } }),
+    ])
+    await auditBestEffort(
+      ctx,
+      'USER_DEACTIVATED',
+      'User',
+      target.id,
+      { isActive: true },
+      { isActive: false },
+    )
+    return { ok: true, message: `${target.name} has been deactivated and signed out everywhere.` }
+  } catch (error) {
+    console.error('Deactivating user failed:', error)
+    return { ok: false, message: 'Could not deactivate this account — try again.' }
+  }
+}
+
+export async function reactivateUser(formData: FormData): Promise<ActionResult> {
+  const ctx = await loadAdmin()
+  if (!ctx) {
+    return NO_COLLEGE
+  }
+  try {
+    const parsed = userIdSchema.safeParse({ userId: formData.get('userId') })
+    if (!parsed.success) {
+      return { ok: false, message: 'Check the user and try again.' }
+    }
+    const target = await loadTargetUser(ctx.collegeId, parsed.data.userId)
+    if (!target) return { ok: false, message: 'User not found.' }
+    if (target.isActive) {
+      return { ok: false, message: 'This account is already active.' }
+    }
+    await prisma.user.update({ where: { id: target.id }, data: { isActive: true } })
+    await auditBestEffort(
+      ctx,
+      'USER_REACTIVATED',
+      'User',
+      target.id,
+      { isActive: false },
+      { isActive: true },
+    )
+    return { ok: true, message: `${target.name} has been reactivated.` }
+  } catch (error) {
+    console.error('Reactivating user failed:', error)
+    return { ok: false, message: 'Could not reactivate this account — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reset access / sign out everywhere
+// ---------------------------------------------------------------------------
+
+export async function resetUserAccess(formData: FormData): Promise<ActionResult> {
+  const ctx = await loadAdmin()
+  if (!ctx) {
+    return NO_COLLEGE
+  }
+  try {
+    const parsed = userIdSchema.safeParse({ userId: formData.get('userId') })
+    if (!parsed.success) {
+      return { ok: false, message: 'Check the user and try again.' }
+    }
+    const target = await loadTargetUser(ctx.collegeId, parsed.data.userId)
+    if (!target) return { ok: false, message: 'User not found.' }
+    if (target.mustSetPassword) {
+      return {
+        ok: false,
+        message: 'This account has not been activated yet — re-send the invite instead.',
+      }
+    }
+    if (!target.isActive) {
+      return {
+        ok: false,
+        message: 'This account is deactivated — reactivate it first.',
+      }
+    }
+    // The security action first: revoke every session even if the
+    // email then fails. The reset email is never allowed to hold the
+    // revocation hostage.
+    await prisma.session.deleteMany({ where: { userId: target.id } })
+    let emailSent = true
+    try {
+      await auth.api.requestPasswordReset({
+        body: { email: target.email, redirectTo: '/reset-password' },
+      })
+    } catch {
+      emailSent = false
+    }
+    await auditBestEffort(ctx, 'ACCESS_RESET', 'User', target.id, undefined, {
+      sessionsRevoked: true,
+      emailSent,
+    })
+    if (!emailSent) {
+      return {
+        ok: true,
+        message: `${target.name} has been signed out everywhere, but the reset email could not be sent — no email service is configured.`,
+      }
+    }
+    return {
+      ok: true,
+      message: `Password-reset email sent to ${target.email}. They have been signed out everywhere.`,
+    }
+  } catch (error) {
+    console.error('Resetting user access failed:', error)
+    return { ok: false, message: 'Could not reset access for this account — try again.' }
+  }
+}
+
+export async function revokeUserSessions(formData: FormData): Promise<ActionResult> {
+  const ctx = await loadAdmin()
+  if (!ctx) {
+    return NO_COLLEGE
+  }
+  try {
+    const parsed = userIdSchema.safeParse({ userId: formData.get('userId') })
+    if (!parsed.success) {
+      return { ok: false, message: 'Check the user and try again.' }
+    }
+    const target = await loadTargetUser(ctx.collegeId, parsed.data.userId)
+    if (!target) return { ok: false, message: 'User not found.' }
+    await prisma.session.deleteMany({ where: { userId: target.id } })
+    await auditBestEffort(ctx, 'SESSIONS_REVOKED', 'User', target.id)
+    return { ok: true, message: `${target.name} has been signed out on all devices.` }
+  } catch (error) {
+    console.error('Revoking user sessions failed:', error)
+    return { ok: false, message: 'Could not sign this account out everywhere — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Re-send invite (invite-pending accounts)
+// ---------------------------------------------------------------------------
+
+export async function resendInvite(formData: FormData): Promise<ActionResult> {
+  const ctx = await loadAdmin()
+  if (!ctx) {
+    return NO_COLLEGE
+  }
+  try {
+    const parsed = userIdSchema.safeParse({ userId: formData.get('userId') })
+    if (!parsed.success) {
+      return { ok: false, message: 'Check the user and try again.' }
+    }
+    const target = await loadTargetUser(ctx.collegeId, parsed.data.userId)
+    if (!target) return { ok: false, message: 'User not found.' }
+    if (!target.mustSetPassword) {
+      return { ok: false, message: 'This account is already activated.' }
+    }
+    try {
+      await sendInviteEmail(target.email)
+    } catch {
+      return {
+        ok: false,
+        message: `Could not send the activation email to ${target.email} — try again.`,
+      }
+    }
+    // The audit payload matches Phase 1's re-send branch in
+    // inviteUser ({ email, role, resent: true }) — one shape for the
+    // same event, so the log reads the same whichever page re-sent
+    // it. No shared helper: Phase 1's branch has the single role off
+    // the invite form, while this target carries a role list, so the
+    // two branches cannot call one function without inventing a role.
+    // The invite role is the user's first role — an invited account
+    // holds one role until an admin grants more; a role-less account
+    // records none.
+    const inviteRole = target.roles[0]
+    await auditBestEffort(ctx, 'USER_INVITED', 'User', target.id, undefined, {
+      email: target.email,
+      ...(inviteRole ? { role: inviteRole } : {}),
+      resent: true,
+    })
+    return { ok: true, message: `Invitation re-sent to ${target.email}.` }
+  } catch (error) {
+    console.error('Re-sending invite failed:', error)
+    return { ok: false, message: 'Could not re-send the invite — try again.' }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Role grant / revoke
+// ---------------------------------------------------------------------------
+
+export async function grantRole(formData: FormData): Promise<ActionResult> {
+  const ctx = await loadAdmin()
+  if (!ctx) {
+    return NO_COLLEGE
+  }
+  try {
+    const parsed = roleSchema.safeParse({
+      userId: formData.get('userId'),
+      role: formData.get('role'),
+    })
+    if (!parsed.success) {
+      return { ok: false, message: 'Check the user and role and try again.' }
+    }
+    if (parsed.data.role === 'SUPER_ADMIN') {
+      return { ok: false, message: 'Super-admin cannot be granted from here.' }
+    }
+    if (!GRANTABLE_ROLES.includes(parsed.data.role as Role)) {
+      return { ok: false, message: 'Unknown role.' }
+    }
+    const role = parsed.data.role as Role
+    const target = await loadTargetUser(ctx.collegeId, parsed.data.userId)
+    if (!target) return { ok: false, message: 'User not found.' }
+    if (target.roles.includes(role)) {
+      return { ok: false, message: `${target.name} already has the ${roleLabel(role)} role.` }
+    }
+    await prisma.userRole.create({ data: { collegeId: ctx.collegeId, userId: target.id, role } })
+    await auditBestEffort(ctx, 'ROLE_GRANTED', 'User', target.id, undefined, { role })
+    return { ok: true, message: `${roleLabel(role)} role granted to ${target.name}.` }
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      // A concurrent grant landed between the pre-check above and
+      // the create — the unique constraint held, so the role is
+      // there. Report it as already-held, not a generic failure.
+      return { ok: false, message: 'This account already has that role.' }
+    }
+    console.error('Granting role failed:', error)
+    return { ok: false, message: 'Could not grant this role — try again.' }
+  }
+}
+
+export async function revokeRole(formData: FormData): Promise<ActionResult> {
+  const ctx = await loadAdmin()
+  if (!ctx) {
+    return NO_COLLEGE
+  }
+  try {
+    const parsed = roleSchema.safeParse({
+      userId: formData.get('userId'),
+      role: formData.get('role'),
+    })
+    if (!parsed.success) {
+      return { ok: false, message: 'Check the user and role and try again.' }
+    }
+    if (parsed.data.role === 'SUPER_ADMIN') {
+      return { ok: false, message: 'Super-admin cannot be revoked from here.' }
+    }
+    if (!GRANTABLE_ROLES.includes(parsed.data.role as Role)) {
+      return { ok: false, message: 'Unknown role.' }
+    }
+    const role = parsed.data.role as Role
+    const target = await loadTargetUser(ctx.collegeId, parsed.data.userId)
+    if (!target) return { ok: false, message: 'User not found.' }
+    if (!target.roles.includes(role)) {
+      return { ok: false, message: `${target.name} does not have the ${roleLabel(role)} role.` }
+    }
+    if (role === 'COLLEGE_ADMIN' && (await isLastAdmin(ctx.collegeId, target))) {
+      return { ok: false, message: lastAdminMessage() }
+    }
+    await prisma.userRole.deleteMany({
+      where: { userId: target.id, role, collegeId: ctx.collegeId },
+    })
+    await auditBestEffort(ctx, 'ROLE_REVOKED', 'User', target.id, { role }, undefined)
+    return { ok: true, message: `${roleLabel(role)} role revoked from ${target.name}.` }
+  } catch (error) {
+    console.error('Revoking role failed:', error)
+    return { ok: false, message: 'Could not revoke this role — try again.' }
+  }
+}
+
+function roleLabel(role: Role): string {
+  return (
+    {
+      STUDENT: 'Student',
+      FACULTY: 'Faculty',
+      HOD: 'Head of Department',
+      COLLEGE_ADMIN: 'College Admin',
+      SUPER_ADMIN: 'Platform Admin',
+    } satisfies Record<Role, string>
+  )[role]
+}
+
+// ---------------------------------------------------------------------------
+// Promotion between terms
+// ---------------------------------------------------------------------------
+
+export async function promoteStudents(formData: FormData): Promise<ActionResult> {
+  const ctx = await loadAdmin()
+  if (!ctx) {
+    return NO_COLLEGE
+  }
+  try {
+    const parsed = promoteSchema.safeParse({
+      sourceTermId: formData.get('sourceTermId'),
+      targetTermId: formData.get('targetTermId'),
+      scopeType: formData.get('scopeType'),
+      scopeId: formData.get('scopeId'),
+    })
+    if (!parsed.success) {
+      return { ok: false, message: 'Check the terms and section or batch and try again.' }
+    }
+    const { sourceTermId, targetTermId, scopeType, scopeId } = parsed.data
+    if (sourceTermId === targetTermId) {
+      return { ok: false, message: 'Choose a different target term.' }
+    }
+    const [sourceTerm, targetTerm, scopeRow] = await Promise.all([
+      prisma.term.findFirst({ where: { id: sourceTermId, collegeId: ctx.collegeId } }),
+      prisma.term.findFirst({ where: { id: targetTermId, collegeId: ctx.collegeId } }),
+      scopeType === 'section'
+        ? prisma.section.findFirst({ where: { id: scopeId, collegeId: ctx.collegeId } })
+        : prisma.batch.findFirst({ where: { id: scopeId, collegeId: ctx.collegeId } }),
+    ])
+    if (!sourceTerm || !targetTerm) {
+      return { ok: false, message: 'Term not found.' }
+    }
+    if (!scopeRow) {
+      return {
+        ok: false,
+        message: scopeType === 'section' ? 'Section not found.' : 'Batch not found.',
+      }
+    }
+    const scopeLabel =
+      scopeType === 'section' ? `section ${scopeRow.name}` : `batch ${scopeRow.name}`
+
+    const result = await prisma.$transaction(async (tx) => {
+      // Every ACTIVE enrolment in the source term for the chosen
+      // section (or whole batch). Subjects are per-term, matched by
+      // code — the section and batch ids are college-level, so the
+      // same ids are valid in the target term.
+      const sourceEnrolments = await tx.enrolment.findMany({
+        where: {
+          collegeId: ctx.collegeId,
+          termId: sourceTermId,
+          status: 'ACTIVE',
+          ...(scopeType === 'section' ? { sectionId: scopeId } : { batchId: scopeId }),
+        },
+        select: {
+          studentId: true,
+          sectionId: true,
+          batchId: true,
+          subject: { select: { code: true } },
+        },
+      })
+      if (sourceEnrolments.length === 0) {
+        return { empty: true as const, enrolled: 0, skipped: 0, unmapped: [] as string[] }
+      }
+      const targetSubjects = await tx.subject.findMany({
+        where: { collegeId: ctx.collegeId, termId: targetTermId },
+        select: { id: true, code: true },
+      })
+      const targetByCode = new Map(targetSubjects.map((s) => [s.code, s.id]))
+      const unmapped = new Set<string>()
+      const wanted: {
+        studentId: string
+        subjectId: string
+        sectionId: string
+        batchId: string | null
+      }[] = []
+      for (const e of sourceEnrolments) {
+        const targetSubjectId = targetByCode.get(e.subject.code)
+        if (!targetSubjectId) {
+          unmapped.add(e.subject.code)
+          continue
+        }
+        wanted.push({
+          studentId: e.studentId,
+          subjectId: targetSubjectId,
+          sectionId: e.sectionId,
+          batchId: e.batchId,
+        })
+      }
+      if (wanted.length === 0) {
+        return { empty: false as const, enrolled: 0, skipped: 0, unmapped: [...unmapped].sort() }
+      }
+      const existing = await tx.enrolment.findMany({
+        where: {
+          collegeId: ctx.collegeId,
+          termId: targetTermId,
+          studentId: { in: [...new Set(wanted.map((w) => w.studentId))] },
+        },
+        select: { studentId: true, subjectId: true },
+      })
+      const existingKeys = new Set(existing.map((e) => `${e.studentId}:${e.subjectId}`))
+      const toCreate = wanted.filter((w) => !existingKeys.has(`${w.studentId}:${w.subjectId}`))
+      const skipped = wanted.length - toCreate.length
+      if (toCreate.length > 0) {
+        // skipDuplicates makes the run idempotent against a
+        // concurrent promotion of the same scope: both runs can pass
+        // the existingKeys pre-check, and the second would otherwise
+        // hit a P2002 unique violation and fail generically. The
+        // summary counts below come from the pre-check, so a raced
+        // row is still counted as enrolled.
+        await tx.enrolment.createMany({
+          data: toCreate.map((w) => ({
+            collegeId: ctx.collegeId,
+            studentId: w.studentId,
+            subjectId: w.subjectId,
+            sectionId: w.sectionId,
+            batchId: w.batchId,
+            termId: targetTermId,
+            status: 'ACTIVE',
+          })),
+          skipDuplicates: true,
+        })
+      }
+      return {
+        empty: false as const,
+        enrolled: toCreate.length,
+        skipped,
+        unmapped: [...unmapped].sort(),
+      }
+    })
+
+    if (result.empty) {
+      return {
+        ok: false,
+        message: `No active enrolments found in ${sourceTerm.name} for this ${scopeLabel}.`,
+      }
+    }
+    if (result.enrolled === 0 && result.skipped === 0) {
+      return { ok: false, message: 'No matching subjects in the target term — create them first.' }
+    }
+    const summary = `${result.enrolled} enrolled, ${result.skipped} already enrolled — skipped.`
+    const unmappedNote =
+      result.unmapped.length > 0 ? ` Unmapped subjects: ${result.unmapped.join(', ')}.` : ''
+    await auditBestEffort(ctx, 'STUDENTS_PROMOTED', 'Term', targetTermId, undefined, {
+      sourceTermId,
+      targetTermId,
+      scopeType,
+      scopeId,
+      enrolled: result.enrolled,
+      skipped: result.skipped,
+      unmapped: result.unmapped,
+    })
+    return {
+      ok: true,
+      message: `Promoted ${scopeLabel} from ${sourceTerm.name} to ${targetTerm.name} — ${summary}${unmappedNote}`,
+    }
+  } catch (error) {
+    console.error('Promoting students failed:', error)
+    return { ok: false, message: 'Could not promote these students — try again.' }
   }
 }

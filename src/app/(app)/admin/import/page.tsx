@@ -15,7 +15,12 @@ import ImportForm from './import-form'
 export default async function ImportPage() {
   const ctx = await requireAuth('/admin/import')
   if (!ctx.roles.includes('COLLEGE_ADMIN')) {
-    return <AdminOnlyNotice />
+    return (
+      <AdminOnlyNotice
+        description="CSV import is an admin tool — it writes other people's records."
+        body="You are signed in with a student account. Ask your college admin to run the import, or sign in with an admin account."
+      />
+    )
   }
   const jobs = await getImportJobs()
   return (

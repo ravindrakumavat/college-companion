@@ -19,10 +19,13 @@ type AppSidebarProps = {
 export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
   const pathname = usePathname()
   // Role-aware nav: college admins get the admin nav, HoD gets the
-  // faculty nav plus the read-only Structure item, faculty/HoD get
+  // faculty nav plus the read-only Users and Structure items, faculty/HoD get
   // the faculty nav, everyone else keeps the student nav. A user
   // holding both admin and faculty roles sees the admin nav — the
   // broader scope wins, and faculty pages stay reachable by URL.
+  // isHod is only ever true together with isFaculty (see
+  // getShellData: the student and fallback branches set it false),
+  // so no extra isFaculty guard is needed here.
   const nav = shell.isAdmin
     ? adminNav
     : shell.isHod

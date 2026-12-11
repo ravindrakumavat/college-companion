@@ -1591,7 +1591,10 @@ export type ShellData = {
   /** College admin — the sidebar shows the admin nav. */
   isAdmin: boolean
   /** Head of department — the sidebar shows the faculty nav plus
-   * the read-only Structure item. */
+   * the read-only Users and Structure items. Only meaningful
+   * together with isFaculty: a student who also holds HOD keeps the
+   * student nav, since the student branch runs first in
+   * getShellData. */
   isHod: boolean
 }
 
@@ -1647,7 +1650,11 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       lecturesToMark: 0,
       isStudent: true,
       isFaculty: false,
-      isAdmin: false,
+      // A STUDENT+COLLEGE_ADMIN user gets the admin nav (A2 fix) —
+      // isAdmin is computed from roles, not hardcoded. isHod stays
+      // false here: a student who also holds HOD keeps the student
+      // nav, and hodNav only applies with isFaculty.
+      isAdmin: ctx.roles.includes('COLLEGE_ADMIN'),
       isHod: false,
     }
   }
@@ -1698,6 +1705,10 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
     }
   }
 
+  // Admins (and anyone else with no student/faculty scope): the card
+  // shows their role. Admins get the admin nav; the "staff tools
+  // arrive" line no longer applies to them now that A2 ships the
+  // admin console.
   return {
     name: ctx.user.name,
     initials,
