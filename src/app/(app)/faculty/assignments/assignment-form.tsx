@@ -119,7 +119,14 @@ export function AssignmentForm({
               </p>
             </>
           ) : (
-            <Select value={classKey} onValueChange={(v) => setClassKey(v ?? '')}>
+            <Select
+              value={classKey}
+              onValueChange={(v) => setClassKey(v ?? '')}
+              items={classes.map((c) => ({
+                value: `${c.subjectId}:${c.sectionId}`,
+                label: `${c.subjectName} (${c.subjectCode}) · Section ${c.sectionName}`,
+              }))}
+            >
               <SelectTrigger id="class">
                 <SelectValue placeholder="Choose a class" />
               </SelectTrigger>

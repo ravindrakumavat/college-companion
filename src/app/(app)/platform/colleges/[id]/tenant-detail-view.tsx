@@ -313,7 +313,14 @@ export function TenantDetailView({
               <input type="hidden" name="collegeId" value={tenant.id} />
               <div className="grid gap-1.5">
                 <Label htmlFor="targetUserId">Impersonate user</Label>
-                <Select value={impUserId} onValueChange={(v) => setImpUserId(v ?? '')}>
+                <Select
+                  value={impUserId}
+                  onValueChange={(v) => setImpUserId(v ?? '')}
+                  items={users.map((u) => ({
+                    value: u.id,
+                    label: `${u.name} — ${u.email}`,
+                  }))}
+                >
                   <SelectTrigger id="targetUserId">
                     <SelectValue placeholder="Choose a user in this college" />
                   </SelectTrigger>
@@ -341,7 +348,15 @@ export function TenantDetailView({
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor="durationMinutes">Duration</Label>
-                <Select value={impDuration} onValueChange={(v) => setImpDuration(v ?? '30')}>
+                <Select
+                  value={impDuration}
+                  onValueChange={(v) => setImpDuration(v ?? '30')}
+                  items={{
+                    '10': '10 minutes',
+                    '15': '15 minutes',
+                    '30': '30 minutes (maximum)',
+                  }}
+                >
                   <SelectTrigger id="durationMinutes">
                     <SelectValue />
                   </SelectTrigger>

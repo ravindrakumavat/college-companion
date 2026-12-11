@@ -117,6 +117,10 @@ function GradeRowForm({
             value={letter}
             onValueChange={(v) => setLetter(!v || v === '__none' ? '' : v)}
             disabled={!canWrite || isPending}
+            items={[
+              { value: '__none', label: '—' },
+              ...GRADE_LETTERS.map((l) => ({ value: l, label: l })),
+            ]}
           >
             <SelectTrigger id={`letter-${row.studentId}`}>
               <SelectValue placeholder="—" />

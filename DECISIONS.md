@@ -621,6 +621,24 @@ subjectCode, sectionName, batchName, termName`). Templates are
   `admin-users-view.tsx` (the only `onSelect` usages in the codebase).
   Rule going forward: Base UI menu items take `onClick`; `onSelect`
   belongs to Radix and will compile but never run here.
+- **Live defects, fixed 2026-12-11 (PR #28): select labels + success
+  toasts.** (1) Base UI `Select` triggers showed raw values (cuids)
+  instead of labels wherever the root lacked an `items` prop — the
+  promote form showed term IDs, and the same pattern affected 28
+  selects across structure forms, timetable builder, promote form,
+  roles dialog, grade sheet, assignment form, audit filters and
+  tenant detail. Fix: pass `items` (value → label, exactly matching
+  the item text) on every select whose value differs from its label;
+  section/batch options now carry the department code
+  ("A · 2021-2025 · COMP" vs "… · IT") so same-named sections in
+  different departments are distinguishable. Rule going forward:
+  every ID-valued Base UI Select gets `items`. (2) The user actions
+  (deactivate/reactivate/reset/sign-out/resend) and role grant/revoke
+  showed no success toast — `runAction` only toasts errors, and these
+  callers' `onSuccess` only refreshed, swallowing the result message
+  including the honest "reset email could not be sent" warning. Fix:
+  `toast.success(result.message)` in both callers, matching every
+  other caller in the app.
 
 - **Routes:** `/admin/users` (list + promotion form). College admins manage every user of their college; HoD sees their department read-only (no actions); anyone else gets the polite `AdminOnlyNotice`. Extends `/admin/invite` and CSV import unchanged.
 - **Files created in this slice (rebase note):** `src/lib/admin-data.ts` and `src/lib/actions/admin.ts` have the SAME names as A1's files on the `phase-2/a1-structure` branch (A1's hold getAdminScope and 21 structure actions). A2 was written against main, which has no admin helpers yet — the two files must be merged at rebase time, not overwritten. A2 also touched `src/lib/nav.ts` (adminNav), `src/lib/student-data.ts` (ShellData.isAdmin), `src/components/shell/app-sidebar.tsx` (admin nav pick), and `src/components/shared/admin-only-notice.tsx` (optional description/body props; import page unchanged).

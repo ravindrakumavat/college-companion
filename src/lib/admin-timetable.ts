@@ -96,7 +96,9 @@ export type AdminSlotView = {
 export type AdminTimetableData = {
   termName: string
   canWrite: boolean
-  sections: { id: string; name: string; batchName: string }[]
+  // Department code keeps same-named sections in different
+  // departments distinguishable in the picker.
+  sections: { id: string; name: string; batchName: string; departmentCode: string }[]
   subjects: { id: string; code: string; name: string; departmentId: string }[]
   faculty: { id: string; name: string; email: string }[]
   slots: AdminSlotView[]
@@ -126,7 +128,16 @@ export async function getAdminTimetableData(
         collegeId: scope.collegeId,
         ...(dept ? { batch: { programme: { departmentId: dept } } } : {}),
       },
-      select: { id: true, name: true, batch: { select: { name: true } } },
+      select: {
+        id: true,
+        name: true,
+        batch: {
+          select: {
+            name: true,
+            programme: { select: { department: { select: { code: true } } } },
+          },
+        },
+      },
       orderBy: [{ batch: { name: 'asc' } }, { name: 'asc' }],
     }),
     prisma.subject.findMany({
@@ -179,7 +190,12 @@ export async function getAdminTimetableData(
   return {
     termName: scope.term.name,
     canWrite: scope.canWrite,
-    sections: sections.map((s) => ({ id: s.id, name: s.name, batchName: s.batch.name })),
+    sections: sections.map((s) => ({
+      id: s.id,
+      name: s.name,
+      batchName: s.batch.name,
+      departmentCode: s.batch.programme.department.code,
+    })),
     subjects: subjects.map((s) => ({
       id: s.id,
       code: s.code,

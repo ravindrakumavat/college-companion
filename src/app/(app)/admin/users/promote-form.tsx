@@ -29,8 +29,8 @@ export function PromoteForm({
   batches,
 }: {
   terms: { id: string; name: string; isActive: boolean }[]
-  sections: { id: string; name: string }[]
-  batches: { id: string; name: string }[]
+  sections: { id: string; name: string; label: string }[]
+  batches: { id: string; name: string; label: string }[]
 }) {
   const router = useRouter()
   const [isPending, startTransition] = React.useTransition()
@@ -46,7 +46,7 @@ export function PromoteForm({
   const sourceTerm = terms.find((t) => t.id === sourceTermId)
   const targetTerm = terms.find((t) => t.id === targetTermId)
   const targetTerms = terms.filter((t) => t.id !== sourceTermId)
-  const scopeName = scopeOptions.find((s) => s.id === scopeId)?.name
+  const scopeName = scopeOptions.find((s) => s.id === scopeId)?.label
   const canSubmit =
     sourceTermId !== '' && targetTermId !== '' && scopeId !== '' && sourceTermId !== targetTermId
 
@@ -78,7 +78,14 @@ export function PromoteForm({
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1.5">
           <Label htmlFor="promote-source">From term</Label>
-          <Select value={sourceTermId} onValueChange={(v) => setSourceTermId(v ?? '')}>
+          <Select
+            value={sourceTermId}
+            onValueChange={(v) => setSourceTermId(v ?? '')}
+            items={terms.map((t) => ({
+              value: t.id,
+              label: `${t.name}${t.isActive ? ' (active)' : ''}`,
+            }))}
+          >
             <SelectTrigger id="promote-source" className="w-full">
               <SelectValue placeholder="Source term" />
             </SelectTrigger>
@@ -94,7 +101,11 @@ export function PromoteForm({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="promote-target">To term</Label>
-          <Select value={targetTermId} onValueChange={(v) => setTargetTermId(v ?? '')}>
+          <Select
+            value={targetTermId}
+            onValueChange={(v) => setTargetTermId(v ?? '')}
+            items={terms.map((t) => ({ value: t.id, label: t.name }))}
+          >
             <SelectTrigger id="promote-target" className="w-full">
               <SelectValue placeholder="Target term" />
             </SelectTrigger>
@@ -115,6 +126,7 @@ export function PromoteForm({
               setScopeType(v === 'batch' ? 'batch' : 'section')
               setScopeId('')
             }}
+            items={{ section: 'One section', batch: 'Whole batch' }}
           >
             <SelectTrigger id="promote-scope-type" className="w-full">
               <SelectValue />
@@ -127,14 +139,18 @@ export function PromoteForm({
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="promote-scope">{scopeType === 'section' ? 'Section' : 'Batch'}</Label>
-          <Select value={scopeId} onValueChange={(v) => setScopeId(v ?? '')}>
+          <Select
+            value={scopeId}
+            onValueChange={(v) => setScopeId(v ?? '')}
+            items={scopeOptions.map((s) => ({ value: s.id, label: s.label }))}
+          >
             <SelectTrigger id="promote-scope" className="w-full">
               <SelectValue placeholder={scopeType === 'section' ? 'Section' : 'Batch'} />
             </SelectTrigger>
             <SelectContent>
               {scopeOptions.map((s) => (
                 <SelectItem key={s.id} value={s.id}>
-                  {s.name}
+                  {s.label}
                 </SelectItem>
               ))}
             </SelectContent>

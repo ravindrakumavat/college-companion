@@ -228,14 +228,21 @@ export function TimetableBuilderView({ data }: { data: AdminTimetableData }) {
             <Label htmlFor="section-picker" className="text-sm font-medium">
               Section
             </Label>
-            <Select value={section?.id ?? ''} onValueChange={(v) => setSectionId(v ?? '')}>
+            <Select
+              value={section?.id ?? ''}
+              onValueChange={(v) => setSectionId(v ?? '')}
+              items={data.sections.map((s) => ({
+                value: s.id,
+                label: `Section ${s.name} · ${s.batchName} · ${s.departmentCode}`,
+              }))}
+            >
               <SelectTrigger id="section-picker" className="w-64">
                 <SelectValue placeholder="Pick a section" />
               </SelectTrigger>
               <SelectContent>
                 {data.sections.map((s) => (
                   <SelectItem key={s.id} value={s.id}>
-                    Section {s.name} · {s.batchName}
+                    Section {s.name} · {s.batchName} · {s.departmentCode}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -582,7 +589,14 @@ function SlotFormDialog({
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="slot-day">Day</Label>
-              <Select value={dayOfWeek} onValueChange={(v) => setDayOfWeek(v ?? '0')}>
+              <Select
+                value={dayOfWeek}
+                onValueChange={(v) => setDayOfWeek(v ?? '0')}
+                items={WEEKDAY_LONG.map((_, i) => ({
+                  value: String(i),
+                  label: WEEKDAY_SHORT[i],
+                }))}
+              >
                 <SelectTrigger id="slot-day">
                   <SelectValue />
                 </SelectTrigger>
@@ -630,14 +644,21 @@ function SlotFormDialog({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="slot-section">Section</Label>
-              <Select value={sectionId} onValueChange={(v) => setSectionId(v ?? '')}>
+              <Select
+                value={sectionId}
+                onValueChange={(v) => setSectionId(v ?? '')}
+                items={data.sections.map((s) => ({
+                  value: s.id,
+                  label: `Section ${s.name} · ${s.batchName} · ${s.departmentCode}`,
+                }))}
+              >
                 <SelectTrigger id="slot-section">
                   <SelectValue placeholder="Pick a section" />
                 </SelectTrigger>
                 <SelectContent>
                   {data.sections.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      Section {s.name} · {s.batchName}
+                      Section {s.name} · {s.batchName} · {s.departmentCode}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -645,7 +666,11 @@ function SlotFormDialog({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="slot-type">Type</Label>
-              <Select value={type} onValueChange={(v) => setType(v ?? 'LECTURE')}>
+              <Select
+                value={type}
+                onValueChange={(v) => setType(v ?? 'LECTURE')}
+                items={TYPE_LABEL}
+              >
                 <SelectTrigger id="slot-type">
                   <SelectValue />
                 </SelectTrigger>
@@ -667,6 +692,13 @@ function SlotFormDialog({
             <Select
               value={subjectId === '' ? 'NONE_SUBJECT' : subjectId}
               onValueChange={(v) => setSubjectId(v === 'NONE_SUBJECT' || v === null ? '' : v)}
+              items={[
+                { value: 'NONE_SUBJECT', label: 'No subject — titled slot' },
+                ...data.subjects.map((s) => ({
+                  value: s.id,
+                  label: `${s.name} (${s.code})`,
+                })),
+              ]}
             >
               <SelectTrigger id="slot-subject">
                 <SelectValue placeholder="Pick a subject" />
@@ -706,6 +738,10 @@ function SlotFormDialog({
               <Select
                 value={facultyId === '' ? 'AUTO_FACULTY' : facultyId}
                 onValueChange={(v) => setFacultyId(v === 'AUTO_FACULTY' || v === null ? '' : v)}
+                items={[
+                  { value: 'AUTO_FACULTY', label: 'Auto — assigned teacher' },
+                  ...data.faculty.map((f) => ({ value: f.id, label: f.name })),
+                ]}
               >
                 <SelectTrigger id="slot-faculty">
                   <SelectValue placeholder="Assigned teacher" />

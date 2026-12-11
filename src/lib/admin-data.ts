@@ -278,6 +278,10 @@ export type SectionRow = {
   name: string
   batchId: string
   batchName: string
+  /** Department code via batch → programme, so two sections with the
+   * same name in different departments stay distinguishable in
+   * pickers ("Section A · 2021-2025 · COMP" vs "… · IT"). */
+  departmentCode: string
   counts: {
     enrolments: number
     facultyAssignments: number
@@ -448,7 +452,12 @@ export async function getStructureData(scope: AdminScope, q?: string): Promise<S
         id: true,
         name: true,
         batchId: true,
-        batch: { select: { name: true } },
+        batch: {
+          select: {
+            name: true,
+            programme: { select: { department: { select: { code: true } } } },
+          },
+        },
         _count: {
           select: {
             enrolments: true,
@@ -601,6 +610,7 @@ export async function getStructureData(scope: AdminScope, q?: string): Promise<S
       name: s.name,
       batchId: s.batchId,
       batchName: s.batch.name,
+      departmentCode: s.batch.programme.department.code,
       counts: {
         enrolments: s._count.enrolments,
         facultyAssignments: s._count.facultyAssignments,
@@ -847,8 +857,12 @@ export async function getHoDUsersData(
 
 export type PromotionFormData = {
   terms: { id: string; name: string; isActive: boolean }[]
-  sections: { id: string; name: string }[]
-  batches: { id: string; name: string }[]
+  // Sections and batches carry a display label with the department
+  // code ("A · 2021-2025 · COMP") — bare names collide as soon as a
+  // second department exists (two sections "A", two batches
+  // "2021-2025"), and the admin must be able to tell them apart.
+  sections: { id: string; name: string; label: string }[]
+  batches: { id: string; name: string; label: string }[]
 }
 
 /** Terms, sections and batches for the promotion form — all
@@ -864,13 +878,38 @@ export async function getPromotionFormData(collegeId: string): Promise<Promotion
     prisma.section.findMany({
       where: { collegeId },
       orderBy: [{ name: 'asc' }],
-      select: { id: true, name: true },
+      select: {
+        id: true,
+        name: true,
+        batch: {
+          select: {
+            name: true,
+            programme: { select: { department: { select: { code: true } } } },
+          },
+        },
+      },
     }),
     prisma.batch.findMany({
       where: { collegeId },
       orderBy: [{ name: 'asc' }],
-      select: { id: true, name: true },
+      select: {
+        id: true,
+        name: true,
+        programme: { select: { department: { select: { code: true } } } },
+      },
     }),
   ])
-  return { terms, sections, batches }
+  return {
+    terms,
+    sections: sections.map((s) => ({
+      id: s.id,
+      name: s.name,
+      label: `${s.name} · ${s.batch.name} · ${s.batch.programme.department.code}`,
+    })),
+    batches: batches.map((b) => ({
+      id: b.id,
+      name: b.name,
+      label: `${b.name} · ${b.programme.department.code}`,
+    })),
+  }
 }
