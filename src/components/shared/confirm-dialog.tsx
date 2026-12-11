@@ -20,6 +20,9 @@ type ConfirmDialogProps = {
   confirmLabel?: string
   cancelLabel?: string
   destructive?: boolean
+  /** Disable the confirm button — used when the dialog explains why
+   * the action cannot run (e.g. a delete refused for dependents). */
+  confirmDisabled?: boolean
   onConfirm: () => void
 }
 
@@ -31,6 +34,7 @@ export function ConfirmDialog({
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   destructive = false,
+  confirmDisabled = false,
   onConfirm,
 }: ConfirmDialogProps) {
   return (
@@ -46,6 +50,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             variant={destructive ? 'destructive' : 'default'}
+            disabled={confirmDisabled}
             onClick={() => {
               onConfirm()
               onOpenChange(false)

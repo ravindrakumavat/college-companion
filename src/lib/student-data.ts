@@ -6,6 +6,7 @@ import type { NotificationType, Prisma, Role } from '@prisma/client'
 
 import { prisma } from './prisma'
 import type { AuthContext } from './auth-server'
+import { getAdminScope } from './admin-data'
 import { getCollegeSettings, lateGraceMs } from './college-settings'
 import { getFacultyScope, getFacultyShellCounts } from './faculty-data'
 import { computeGpa, type GradeInput } from './grading'
@@ -1587,6 +1588,11 @@ export type ShellData = {
   lecturesToMark: number
   isStudent: boolean
   isFaculty: boolean
+  /** College admin — the sidebar shows the admin nav. */
+  isAdmin: boolean
+  /** Head of department — the sidebar shows the faculty nav plus
+   * the read-only Structure item. */
+  isHod: boolean
 }
 
 /** Human label for a role — the shell card shows this, never the raw enum. */
@@ -1641,6 +1647,31 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       lecturesToMark: 0,
       isStudent: true,
       isFaculty: false,
+      isAdmin: false,
+      isHod: false,
+    }
+  }
+
+  // College admin: the card shows the college name and the role; the
+  // sidebar shows the admin nav (see AppSidebar). HoD is handled by
+  // the faculty branch below — getFacultyScope already resolves
+  // their department scope.
+  const adminScope = await getAdminScope(ctx)
+  if (adminScope?.canWrite) {
+    return {
+      name: ctx.user.name,
+      initials,
+      email: ctx.user.email,
+      cardLine1: adminScope.collegeName,
+      cardLine2: 'College Admin',
+      rank: null,
+      pendingAssignments: 0,
+      unreadNotifications,
+      lecturesToMark: 0,
+      isStudent: false,
+      isFaculty: false,
+      isAdmin: true,
+      isHod: false,
     }
   }
 
@@ -1662,6 +1693,8 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       lecturesToMark: counts.lecturesToMark,
       isStudent: false,
       isFaculty: true,
+      isAdmin: false,
+      isHod: facultyScope.isHod,
     }
   }
 
@@ -1670,12 +1703,14 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
     initials,
     email: ctx.user.email,
     cardLine1: ctx.roles[0] ? (ROLE_LABELS[ctx.roles[0]] ?? 'Member') : 'Member',
-    cardLine2: 'Staff tools arrive in Phase 2',
+    cardLine2: 'No college scope',
     rank: null,
     pendingAssignments: 0,
     unreadNotifications,
     lecturesToMark: 0,
     isStudent: false,
     isFaculty: false,
+    isAdmin: false,
+    isHod: false,
   }
 }
