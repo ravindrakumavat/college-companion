@@ -989,6 +989,15 @@ subjectCode, sectionName, batchName, termName`). Templates are
   `router.push`/`router.refresh()`; hard navigation remains only
   where the session cookie actually changes (impersonation
   start/end).
+- **Staff notifications + support-access timezone, fixed
+  2026-12-11 (PR #32):** the bell's "View all" dead-ended for staff
+  — `/notifications` gated on student scope even though
+  notifications are per-user and faculty/admins receive them
+  (complaint assignments, support sessions). Staff now get their
+  own list (no student announcements sidebar); the super-admin
+  keeps the polite notice. The support-access table formatted
+  times server-side without a zone and rendered UTC; pinned to
+  Asia/Kolkata like the lockout message.
 - **Scope:** SUPER_ADMIN only, `collegeId === null`, never
   impersonated. The super-admin has no direct access to any college's
   data — the T5 isolation fix stands (see below); the only way in is

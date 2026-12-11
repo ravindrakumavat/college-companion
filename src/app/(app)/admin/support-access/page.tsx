@@ -10,6 +10,19 @@ import { cn } from '@/lib/utils'
 // the platform team started in their college — who impersonated whom,
 // when, why, and whether it is still active. Read-only; sessions are
 // ended from the platform console or by the target user in Settings.
+//
+// Times are formatted server-side, so the zone is pinned to
+// Asia/Kolkata — without it this page rendered UTC while every
+// client-rendered page showed local time.
+function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Kolkata',
+  })
+}
 export default async function SupportAccessPage() {
   const ctx = await requireCollegeAdmin()
   if (!ctx) {
@@ -66,28 +79,9 @@ export default async function SupportAccessPage() {
                       <span className="text-muted-foreground block text-xs">{s.targetEmail}</span>
                     </td>
                     <td className="px-4 py-3">{s.superAdminName}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">{formatDateTime(s.startedAt)}</td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {new Date(s.startedAt).toLocaleString('en-GB', {
-                        day: 'numeric',
-                        month: 'short',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      {s.endedAt
-                        ? new Date(s.endedAt).toLocaleString('en-GB', {
-                            day: 'numeric',
-                            month: 'short',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : new Date(s.expiresAt).toLocaleString('en-GB', {
-                            day: 'numeric',
-                            month: 'short',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                      {formatDateTime(s.endedAt ?? s.expiresAt)}
                     </td>
                     <td className="px-4 py-3">{s.reason}</td>
                   </tr>

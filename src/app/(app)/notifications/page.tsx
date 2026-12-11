@@ -24,14 +24,19 @@ const TYPES = [
 export default async function NotificationsPage({ searchParams }: { searchParams: SearchParams }) {
   const ctx = await requireAuth()
   const scope = await getStudentScope(ctx)
-  if (!scope) {
+  // Notifications are per-user, not student-only: faculty, HoDs and
+  // college admins receive them too (complaint assignments, support
+  // sessions) and the bell's "View all" lands here. Staff get their
+  // own list without the student announcements sidebar. The
+  // super-admin belongs to no college and keeps the polite notice.
+  if (!scope && !ctx.collegeId) {
     return <StudentOnlyNotice reason={studentNoticeReason(ctx)} />
   }
   const sp = await searchParams
   const type = parseEnumParam(sp.type, TYPES, undefined)
   const [data, announcements] = await Promise.all([
     getNotificationsData(ctx, { type, page: parsePageParam(sp.page) }),
-    getAnnouncementsForStudent(ctx, scope, 10),
+    scope ? getAnnouncementsForStudent(ctx, scope, 10) : Promise.resolve([]),
   ])
   return (
     <NotificationsView
