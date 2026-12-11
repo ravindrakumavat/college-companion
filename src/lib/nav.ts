@@ -124,12 +124,18 @@ export const facultyNav: NavItem[] = [
     icon: Megaphone,
     description: 'Post to a class, subject or department',
   },
+  {
+    title: 'Complaints',
+    href: '/faculty/complaints',
+    icon: MessageSquareWarning,
+    description: 'Assigned to you',
+  },
 ]
 
-// Admin nav (Phase 2, A1 + A2). Shown instead of the student nav when the
-// signed-in user is a college admin (see AppSidebar). HoD keeps the
-// faculty nav plus the Users and Structure items (hodNav below) — they see
-// those pages read-only for their department.
+// Admin nav (Phase 2, A1 + A2 + A3 + A4). Shown instead of the student nav
+// when the signed-in user is a college admin (see AppSidebar). HoD keeps the
+// faculty nav plus the Users, Structure and Timetable items (hodNav below) —
+// they see those pages read-only for their department.
 export const adminNav: NavItem[] = [
   {
     title: 'Dashboard',
@@ -149,6 +155,12 @@ export const adminNav: NavItem[] = [
     href: '/admin/users',
     icon: Users,
     description: 'Accounts, roles and promotion',
+  },
+  {
+    title: 'Complaints',
+    href: '/admin/complaints',
+    icon: MessageSquareWarning,
+    description: 'Queue, SLA and escalation',
   },
   {
     title: 'Timetable',

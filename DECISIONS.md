@@ -682,6 +682,111 @@ subjectCode, sectionName, batchName, termName`). Templates are
   `bestEffort`.
 - **No seed changes, no other schema changes** in this slice.
 
+## Phase 2, A4 — Complaint operations (2026-12-10)
+
+- **Settings keys:** `complaintSlaHours` (per-category hours, defaults
+  HOSTEL 72 / ACADEMIC 48 / INFRASTRUCTURE 72 / MESS 48 / OTHER 72)
+  and `complaintCategoriesEnabled` (default all five) in
+  `College.settings`, Zod-typed with defaults. A4 adds the keys and
+  enforces them; A5 adds the admin UI to edit them. The five-value
+  `ComplaintCategory` enum stays fixed.
+- **SLA:** one spelling, `complaintSlaDueAt` in college-settings.ts —
+  createdAt + the category's SLA hours. `fileComplaint` sets
+  `slaDueAt` at filing; Phase 1 rows (null) are backfilled when staff
+  first open them in a queue, with an AuditLog row
+  `COMPLAINT_SLA_BACKFILLED` noting the backfill. Until stored, every
+  display and overdue check computes the same value from createdAt +
+  settings, so a pre-A4 complaint is never "undue" for lack of a
+  stored date. Filing under a disabled category is refused with
+  "That category is not open for complaints right now."; the student
+  file form only offers enabled categories. If all five categories
+  were disabled the form would be empty and the server would still
+  refuse correctly (safe but degenerate) — A5's settings UI must
+  therefore enforce at least one enabled category (A4 fix round).
+- **Scope:** admin queue is the whole college; faculty queue is
+  complaints assigned to the caller, or (HoD) complaints whose raiser
+  is in the HoD's department (department via the raiser's
+  `departmentId` — complaints carry no department of their own).
+  The faculty queue resolves its scope from the caller (college +
+  HoD department, `getFacultyComplaintScope`) with NO active term
+  required — complaints have no term, so a term gap must not cut
+  faculty/HoD off from the queue (A4 fix round). `loadComplaintForStaff`
+  is the one scope check for actions: `canView` / `canAct` (admin,
+  HoD of the raiser's department, or assignee) / `canAssign` (admin
+  or HoD of the raiser's department). A plain faculty member who is
+  not the assignee sees nothing.
+- **Student visibility of the assignment (A4 fix round, coordinator
+  decision):** the assignee's NAME stays visible to the student —
+  Phase 1 transparency, useful for knowing who is handling the
+  complaint, and the spec says the student /complaints page is
+  unchanged. The exit test means the student sees no assignment
+  ACTION (no assign control) and no internal notes — the name itself
+  (detail header and the ASSIGNED history row) is the transparency,
+  not a leak.
+- **Status workflow:** OPEN → IN_PROGRESS → RESOLVED → CLOSED, plus
+  RESOLVED → IN_PROGRESS (reopen). Nothing else is allowed — OPEN
+  cannot jump to RESOLVED, CLOSED is terminal — and a refused
+  transition names the allowed ones. History actions: RESOLVED /
+  CLOSED / REOPENED use their dedicated enum values; the plain
+  OPEN → IN_PROGRESS step is STATUS_CHANGED.
+- **Priority:** changeable by the same staff who may change status.
+  Recorded as a ComplaintHistory row with action STATUS_CHANGED and
+  note "Priority changed to X" — the enum has no PRIORITY_CHANGED
+  and adding one is a schema change this slice does not need. The
+  note prefix is the mapping; a later reader should not mistake it
+  for a status change.
+- **Escalation:** no cron in Phase 2. Evaluated when a staff queue is
+  loaded (best-effort, never breaking the page). An overdue OPEN /
+  IN_PROGRESS complaint has its priority raised to HIGH on first
+  detection, with one history row (STATUS_CHANGED, note starting
+  "Escalated:") and one `COMPLAINT_ESCALATED` AuditLog row, and
+  college admins + the raiser's department HoD are notified once
+  (type COMPLAINT). "Once" is enforced by the escalation history row,
+  re-checked inside the transaction; the residual race under
+  read-committed isolation can only duplicate a notification, never
+  a wrong state. The sweep is college-wide BY DESIGN: any staff queue
+  load evaluates every overdue complaint in the college, including
+  ones outside the viewing faculty member's scope — there is no cron
+  in Phase 2, so the queue load IS the sweep. It loads every OPEN /
+  IN_PROGRESS complaint on every queue load; fine at Phase 2 scale,
+  revisit if the queue grows. The `COMPLAINT_ESCALATED` audit row
+  records the resulting priority ('HIGH') AND `previousPriority`, so
+  a reader can tell whether the escalation actually raised it (A4
+  fix round — the old row always claimed HIGH even when the
+  complaint was already HIGH). A computed `slaDueAt` stored by the
+  escalation path gets the same `COMPLAINT_SLA_BACKFILLED` audit row
+  as the queue backfill (A4 fix round); the queue backfill's update
+  is guarded on `slaDueAt` still being null so two concurrent loads
+  cannot both audit the same row — a residual race between the two
+  paths can still duplicate a backfill audit row, never a wrong
+  state.
+- **Replies vs audit:** staff replies (student-visible) and internal
+  notes are ComplaintHistory rows, not AuditLog rows — replies are
+  content, not access changes. Staff may add internal notes to a
+  RESOLVED / CLOSED complaint, but a student-visible reply to one is
+  refused. Notifications: the ASSIGNEE is notified on assignment;
+  the RAISER is notified on a student-visible staff reply and on
+  RESOLVED / CLOSED only (A4 fix round — the earlier record wrongly
+  said the raiser is notified on assignment). Internal notes never
+  reach the student thread — not just the body (the Phase 1 reply
+  query filters `isInternal = false`) but the history marker too:
+  `getComplaintsData` excludes the `REPLY_ADDED` / "Internal note
+  added" row server-side, so the student never sees an internal
+  note's existence, author or timing (A4 fix round). Escalation
+  notes ("Escalated: ...") and priority-change notes ("Priority
+  changed to ...") DO stay in the student thread (coordinator
+  decision): they carry no staff-only content — status and priority
+  are already student-visible — and hiding them would strip useful
+  timeline context.
+- **Admin nav:** A4 adds the Complaints item to `adminNav` (union
+  after A1/A2/A3: Dashboard, Structure, Users, Complaints, Timetable,
+  Import, Invite) and Complaints to the faculty nav. The admin home
+  is `/admin` (A1's dashboard) — A4's `/admin/complaints` home was
+  superseded at rebase. Sidebar precedence is admin > HoD > faculty;
+  a user holding both admin and faculty roles gets the admin nav,
+  with faculty pages still reachable by URL.
+- **No seed changes, no schema changes, no migration** in this slice.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

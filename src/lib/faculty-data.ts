@@ -177,6 +177,47 @@ export const getFacultyScope = cache(async (ctx: AuthContext): Promise<FacultySc
 })
 
 // ---------------------------------------------------------------------------
+// Faculty complaint scope — complaints carry no term, so, unlike
+// getFacultyScope, this does not require an active term: a term gap
+// must not cut faculty/HoD off from the complaint queue (A4 fix
+// round). The HoD's department comes from their own user row, the
+// same source loadComplaintForStaff uses.
+// ---------------------------------------------------------------------------
+
+export type FacultyComplaintScope = {
+  collegeId: string
+  isHod: boolean
+  /** The HoD's department; null for plain faculty (their queue is
+   * their assigned complaints, not a department). */
+  department: { id: string; name: string } | null
+}
+
+export async function getFacultyComplaintScope(
+  ctx: AuthContext,
+): Promise<FacultyComplaintScope | null> {
+  const isHod = ctx.roles.includes('HOD')
+  const isFaculty = ctx.roles.includes('FACULTY')
+  if ((!isFaculty && !isHod) || !ctx.collegeId) return null
+
+  let department: FacultyComplaintScope['department'] = null
+  if (isHod) {
+    const user = await prisma.user.findUnique({
+      where: { id: ctx.user.id },
+      select: { departmentId: true },
+    })
+    if (user?.departmentId) {
+      const d = await prisma.department.findUnique({
+        where: { id: user.departmentId },
+        select: { id: true, name: true },
+      })
+      if (d) department = d
+    }
+  }
+
+  return { collegeId: ctx.collegeId, isHod, department }
+}
+
+// ---------------------------------------------------------------------------
 // Dates — wall-clock UTC, see the header note.
 // ---------------------------------------------------------------------------
 

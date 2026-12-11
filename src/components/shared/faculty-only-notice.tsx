@@ -3,11 +3,13 @@ import { PageHeader } from './page-header'
 
 // Shown on faculty pages when the signed-in user cannot use them:
 // either they hold neither FACULTY nor HOD, the college has no active
-// term, or the class/session they asked for is outside their scope.
-// Never an empty page, never a crash — the role check does not throw
-// from a page (a throw lands in the error boundary).
+// term, the class/session they asked for is outside their scope, or
+// their account is not linked to a college (the complaint queue,
+// which needs no term — A4 fix round). Never an empty page, never a
+// crash — the role check does not throw from a page (a throw lands in
+// the error boundary).
 
-export type FacultyNoticeReason = 'not-faculty' | 'no-term' | 'no-scope'
+export type FacultyNoticeReason = 'not-faculty' | 'no-term' | 'no-scope' | 'no-college'
 
 const COPY: Record<FacultyNoticeReason, { title: string; body: string }> = {
   'not-faculty': {
@@ -21,6 +23,10 @@ const COPY: Record<FacultyNoticeReason, { title: string; body: string }> = {
   'no-scope': {
     title: 'Not your class',
     body: 'That class or session is not assigned to you. You can only mark classes in your own assignment list — heads of department can view their department\u2019s sessions, but not mark for another faculty member.',
+  },
+  'no-college': {
+    title: 'No college linked',
+    body: 'Your account is not linked to a college, so there are no complaints to show. Ask your college admin to check your account.',
   },
 }
 

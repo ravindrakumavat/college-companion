@@ -2,7 +2,7 @@ import 'server-only'
 
 import { cache } from 'react'
 
-import type { NotificationType, Prisma, Role } from '@prisma/client'
+import type { ComplaintCategory, NotificationType, Prisma, Role } from '@prisma/client'
 
 import { prisma } from './prisma'
 import type { AuthContext } from './auth-server'
@@ -1285,7 +1285,14 @@ export type ComplaintDetail = ComplaintListItem & {
 export async function getComplaintsData(
   ctx: AuthContext,
   scope: StudentScope,
-): Promise<{ items: ComplaintDetail[]; avgResponseHours: number | null }> {
+): Promise<{
+  items: ComplaintDetail[]
+  avgResponseHours: number | null
+  /** Categories the college currently accepts filings under (A4):
+   * the file form only offers these; the server action enforces it. */
+  enabledCategories: ComplaintCategory[]
+}> {
+  const settings = await getCollegeSettings(scope.collegeId)
   const rows = await prisma.complaint.findMany({
     where: { collegeId: scope.collegeId, raisedById: ctx.user.id, deletedAt: null },
     select: {
@@ -1299,6 +1306,18 @@ export async function getComplaintsData(
       createdAt: true,
       assignedTo: { select: { name: true } },
       history: {
+        // Internal notes are staff-only (spec A4): the REPLY_ADDED
+        // row written for an internal note ("Internal note added")
+        // would otherwise reach the student thread and leak the
+        // note's existence, author and timing — the reply body is
+        // already hidden, but the marker is not. It is filtered
+        // here, in the query, so it never leaves the server.
+        // Escalation notes ("Escalated: ...") and priority-change
+        // notes ("Priority changed to ...") stay visible: they carry
+        // no staff-only content — status and priority are already
+        // student-visible — and hiding them would strip useful
+        // timeline context (A4 fix round, coordinator decision).
+        where: { NOT: { action: 'REPLY_ADDED', note: 'Internal note added' } },
         select: {
           action: true,
           fromStatus: true,
@@ -1370,6 +1389,7 @@ export async function getComplaintsData(
       })),
     })),
     avgResponseHours,
+    enabledCategories: settings.complaintCategoriesEnabled,
   }
 }
 

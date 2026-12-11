@@ -108,16 +108,30 @@ const historyDot: Record<string, string> = {
 type ComplaintsData = {
   items: ComplaintDetail[]
   avgResponseHours: number | null
+  enabledCategories: string[]
 }
+
+const ALL_CATEGORIES = [
+  { value: 'HOSTEL', label: 'Hostel' },
+  { value: 'ACADEMIC', label: 'Academic' },
+  { value: 'INFRASTRUCTURE', label: 'Infrastructure' },
+  { value: 'MESS', label: 'Mess' },
+  { value: 'OTHER', label: 'Other' },
+] as const
 
 export function ComplaintsView({ data }: { data: ComplaintsData }) {
   const router = useRouter()
   const [activeId, setActiveId] = useState<string | null>(data.items[0]?.id ?? null)
   const [reply, setReply] = useState('')
   const [newOpen, setNewOpen] = useState(false)
+  // Only categories the college currently accepts (A4) are offered;
+  // the server action enforces it as well. The default is the first
+  // enabled one, so a disabled default can never be submitted.
+  const enabledCategories = ALL_CATEGORIES.filter((c) => data.enabledCategories.includes(c.value))
+  const defaultCategory = enabledCategories[0]?.value ?? 'OTHER'
   const [draft, setDraft] = useState({
     subject: '',
-    category: 'INFRASTRUCTURE',
+    category: defaultCategory,
     priority: 'MEDIUM',
     description: '',
   })
@@ -169,7 +183,7 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
         () => fileComplaint(fd),
         (res) => {
           setNewOpen(false)
-          setDraft({ subject: '', category: 'INFRASTRUCTURE', priority: 'MEDIUM', description: '' })
+          setDraft({ subject: '', category: defaultCategory, priority: 'MEDIUM', description: '' })
           toast.success(res.message)
           router.refresh()
         },
@@ -472,26 +486,18 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
                 <Label>Category</Label>
                 <Select
                   value={draft.category}
-                  onValueChange={(v) =>
-                    setDraft((d) => ({ ...d, category: v ?? 'INFRASTRUCTURE' }))
-                  }
-                  items={{
-                    HOSTEL: 'Hostel',
-                    ACADEMIC: 'Academic',
-                    INFRASTRUCTURE: 'Infrastructure',
-                    MESS: 'Mess',
-                    OTHER: 'Other',
-                  }}
+                  onValueChange={(v) => setDraft((d) => ({ ...d, category: v ?? defaultCategory }))}
+                  items={Object.fromEntries(enabledCategories.map((c) => [c.value, c.label]))}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="HOSTEL">Hostel</SelectItem>
-                    <SelectItem value="ACADEMIC">Academic</SelectItem>
-                    <SelectItem value="INFRASTRUCTURE">Infrastructure</SelectItem>
-                    <SelectItem value="MESS">Mess</SelectItem>
-                    <SelectItem value="OTHER">Other</SelectItem>
+                    {enabledCategories.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

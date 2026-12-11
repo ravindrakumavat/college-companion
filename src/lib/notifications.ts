@@ -158,3 +158,42 @@ export async function notifyScope(input: {
   })
   return recipients.length
 }
+
+// ---------------------------------------------------------------------------
+// notifyCollegeHods() — the same notification for every active HoD of
+// the college (A4: an escalated overdue complaint notifies admins and
+// the HoD, so the department head sees it without opening the queue).
+// ---------------------------------------------------------------------------
+
+export async function notifyCollegeHods(input: {
+  collegeId: string
+  /** When set, only HoDs of this department are notified (an
+   * escalation about one department's complaint is not every HoD's
+   * business). When omitted, every HoD of the college is notified. */
+  departmentId?: string | null
+  title: string
+  body: string
+  type: NotificationType
+  relatedId?: string
+}): Promise<void> {
+  const hods = await prisma.user.findMany({
+    where: {
+      collegeId: input.collegeId,
+      ...(input.departmentId ? { departmentId: input.departmentId } : {}),
+      isActive: true,
+      roles: { some: { role: 'HOD' } },
+    },
+    select: { id: true },
+  })
+  if (hods.length === 0) return
+  await prisma.notification.createMany({
+    data: hods.map((h) => ({
+      collegeId: input.collegeId,
+      userId: h.id,
+      title: input.title,
+      body: input.body,
+      type: input.type,
+      relatedId: input.relatedId ?? null,
+    })),
+  })
+}
