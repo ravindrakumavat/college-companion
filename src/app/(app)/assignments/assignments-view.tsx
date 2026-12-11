@@ -166,25 +166,30 @@ export function AssignmentsView({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Pending" value={counts.pending} icon={ClipboardList} accent="amber" />
+        <StatCard
+          label="Pending"
+          value={counts.pending}
+          icon={<ClipboardList className="h-5 w-5" />}
+          accent="amber"
+        />
         <StatCard
           label="Submitted"
           value={counts.submitted}
-          icon={Upload}
+          icon={<Upload className="h-5 w-5" />}
           accent="cyan"
           delay={0.05}
         />
         <StatCard
           label="Graded"
           value={counts.graded}
-          icon={CheckCircle2}
+          icon={<CheckCircle2 className="h-5 w-5" />}
           accent="emerald"
           delay={0.1}
         />
         <StatCard
           label="Overdue"
           value={counts.overdue}
-          icon={TimerReset}
+          icon={<TimerReset className="h-5 w-5" />}
           accent="rose"
           delay={0.15}
         />

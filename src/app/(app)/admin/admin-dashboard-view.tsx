@@ -66,14 +66,19 @@ export function AdminDashboardView({ data }: { data: AdminDashboardData }) {
         <StatCard
           label="Students"
           value={data.counts.students}
-          icon={GraduationCap}
+          icon={<GraduationCap className="h-5 w-5" />}
           accent="blue"
         />
-        <StatCard label="Faculty" value={data.counts.faculty} icon={Users} accent="cyan" />
+        <StatCard
+          label="Faculty"
+          value={data.counts.faculty}
+          icon={<Users className="h-5 w-5" />}
+          accent="cyan"
+        />
         <StatCard
           label="Subjects"
           value={data.counts.subjects}
-          icon={BookOpen}
+          icon={<BookOpen className="h-5 w-5" />}
           accent="violet"
           hint={data.subjectsTermName ? `In ${data.subjectsTermName}` : 'No active term'}
         />

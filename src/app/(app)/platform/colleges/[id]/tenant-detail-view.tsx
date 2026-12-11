@@ -173,25 +173,25 @@ export function TenantDetailView({
         <StatCard
           label="Students"
           value={health.usersByRole.STUDENT ?? 0}
-          icon={Users}
+          icon={<Users className="h-5 w-5" />}
           hint={studentLimit !== null ? `of ${studentLimit} seats` : 'no seat limit'}
         />
         <StatCard
           label="Faculty"
           value={health.usersByRole.FACULTY ?? 0}
-          icon={GraduationCap}
+          icon={<GraduationCap className="h-5 w-5" />}
           hint={`${health.usersByRole.HOD ?? 0} HoD · ${health.usersByRole.COLLEGE_ADMIN ?? 0} admins`}
         />
         <StatCard
           label="Storage used"
           value={health.storageUsed}
-          icon={HardDrive}
+          icon={<HardDrive className="h-5 w-5" />}
           hint={storageLimitMb !== null ? `of ${storageLimitMb} MB` : 'no storage limit'}
         />
         <StatCard
           label="Failed sign-ins · 7 days"
           value={health.lockoutsLast7Days}
-          icon={ShieldAlert}
+          icon={<ShieldAlert className="h-5 w-5" />}
           hint={`${health.importsLast30Days.reduce((n, i) => n + i.count, 0)} imports in 30 days`}
         />
       </div>

@@ -189,12 +189,23 @@ export function FacultyAnnouncementsView({
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <StatCard label="Announcements" value={data.total} icon={Megaphone} accent="blue" />
-        <StatCard label="Pinned" value={data.pinnedCount} icon={Pin} accent="amber" delay={0.05} />
+        <StatCard
+          label="Announcements"
+          value={data.total}
+          icon={<Megaphone className="h-5 w-5" />}
+          accent="blue"
+        />
+        <StatCard
+          label="Pinned"
+          value={data.pinnedCount}
+          icon={<Pin className="h-5 w-5" />}
+          accent="amber"
+          delay={0.05}
+        />
         <StatCard
           label="This week"
           value={data.weekCount}
-          icon={Plus}
+          icon={<Plus className="h-5 w-5" />}
           accent="emerald"
           delay={0.1}
           hint="New announcements"
