@@ -980,6 +980,15 @@ subjectCode, sectionName, batchName, termName`). Templates are
 
 ## Phase 2, S1 — Platform super-admin console (2026-12-11)
 
+- **Toast-killing navigations, fixed 2026-12-11 (PR #31):** live
+  verification created a test college and saw no result message —
+  the create-college form toasted the honest "activation email could
+  not be sent" warning and immediately hard-navigated, killing the
+  toast. Same pattern on suspend/reactivate/end-session-from-tenant
+  (toast + `window.location.reload()`). Those now use
+  `router.push`/`router.refresh()`; hard navigation remains only
+  where the session cookie actually changes (impersonation
+  start/end).
 - **Scope:** SUPER_ADMIN only, `collegeId === null`, never
   impersonated. The super-admin has no direct access to any college's
   data — the T5 isolation fix stands (see below); the only way in is
