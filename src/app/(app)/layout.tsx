@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 
 import { AppSidebar } from '@/components/shell/app-sidebar'
 import { Topbar } from '@/components/shell/topbar'
+import { ImpersonationBanner } from '@/components/shell/impersonation-banner'
 import { CompanionProvider } from '@/components/shell/companion-provider'
 import { TwoFactorGate } from '@/components/shell/two-factor-gate'
 import { enforceTwoFactor, requireAuth, requiresTwoFactor } from '@/lib/auth-server'
@@ -31,6 +32,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <CompanionProvider>
       <TwoFactorGate needsSetup={requiresTwoFactor(ctx)} />
+      {/* Impersonation banner (S1): rendered server-side from the
+      session, above everything else, while the browser holds an
+      impersonation session. Never a client flag. */}
+      {ctx.impersonation ? (
+        <ImpersonationBanner
+          impersonation={ctx.impersonation}
+          targetName={ctx.user.name}
+          targetRoles={ctx.roles}
+        />
+      ) : null}
       {/* The college's primary colour (A5) is applied as a CSS
       variable on the shell wrapper, so every accent element that
       already uses the primary token picks it up. It does not retheme

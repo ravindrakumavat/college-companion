@@ -911,6 +911,193 @@ subjectCode, sectionName, batchName, termName`). Templates are
   touching the same nav/shell files is reconciled by the parent at
   rebase, as noted above.)
 
+## Phase 2, S1 — Platform super-admin console (2026-12-11)
+
+- **Scope:** SUPER_ADMIN only, `collegeId === null`, never
+  impersonated. The super-admin has no direct access to any college's
+  data — the T5 isolation fix stands (see below); the only way in is
+  the logged, time-boxed impersonation. `/platform` and
+  `/platform/colleges/*` / `/platform/audit` are guarded by
+  `requireSuperAdmin` (actions) and a page-level check + polite
+  notice (pages). A super-admin who lands on the student dashboard
+  is redirected to `/platform`.
+- **Schema change — the slice's one allowed change:** new model
+  `ImpersonationSession` (migration
+  `20261211031500_s1_impersonation`): college, super-admin, target
+  user, the Better Auth session id it rides on (`sessionId`, unique),
+  reason, started/expires/ended timestamps, `revokedById` (plain
+  string — the ended-by detail lives on the IMPERSONATION_ENDED audit
+  entry). **A staging run is needed after merge.**
+- **No admin plugin:** better-auth's admin plugin is NOT registered.
+  Its `impersonateUser` needs an `impersonatedBy` column on the
+  sessions table (a schema change Phase 2 forbids) and exposes a whole
+  admin API surface (ban, setRole, removeUser…). The manual swap
+  mirrors the plugin's proven mechanics instead: create a Better Auth
+  session for the target via `internalAdapter.createSession(targetId,
+false, { expiresAt }, true)` (`overrideAll=true` so the expiresAt
+  override wins over the 7-day default), create the
+  `ImpersonationSession` row, swap the browser's session cookie, keep
+  the super-admin's token in a signed httpOnly cookie
+  (`cc.impersonator`) for restore.
+- **Cookie signing:** session cookies are signed
+  (`${value}.${base64(hmac-sha256(secret, value))}`) and `getSession`
+  verifies via `getSignedCookie` — an unsigned value resolves to no
+  session. Signing uses `makeSignature` from `better-auth/crypto` +
+  `auth.$context.secret`; the cookie name/attributes come from
+  `auth.$context.authCookies.sessionToken` (so the `__Secure-` prefix
+  - secure flag apply in production, plain on localhost).
+- **Session link:** the `ImpersonationSession` is linked by Better
+  Auth session id, not by target user id — so the target's own
+  concurrent sessions are never mistaken for impersonation. Every
+  request costs one extra indexed lookup in `loadSession`. Ended or
+  expired rows trigger a best-effort `endImpersonationSession(id,
+'expiry', null)` and the session is treated as dead.
+- **Expiry:** 30-minute maximum, non-renewable, duration chosen at
+  start (10 / 15 / 30). Two mechanisms enforce it. (1) The Better
+  Auth session row keeps the 30-minute expiry it was created with:
+  the auth before hook sets better-auth's per-request
+  `setShouldSkipSessionRefresh` whenever the session is an
+  impersonation session, so the normal 7-day refresh never rewrites
+  the row (verified against node_modules/better-auth internals —
+  without the skip the refresh fires on the first getSession after
+  the swap; the global `disableSessionRefresh` stays unset, so
+  other users' sessions refresh normally). (2) The
+  `ImpersonationSession` row check in `loadSession` rejects the
+  session once past `expiresAt`, whatever the BA row says. Ending
+  deletes the BA session row, so its token cannot be replayed.
+- **Refuse, don't replace:** the spec's step 4 says "a new one ends
+  the old one" but its Error states say starting while one is active
+  is refused with the active one named — the error state wins. A
+  second start is refused, naming the target and end time.
+- **Two-factor gate:** starting requires the super-admin to have 2FA
+  enabled (checked via `requiresTwoFactor`). A super-admin without
+  2FA cannot impersonate — the support session inherits the target's
+  trust, so the operator's identity must be second-factor proven.
+- **Lock-out blocks (judgement calls, same class as the spec's
+  explicit 2FA-disable block):** the better-auth before hook blocks
+  the raw account-security endpoints for any session whose token was
+  ever a support token — active, ended, or expired (403
+  `IMPERSONATION_ACTIVE` while active, `IMPERSONATION_ENDED`
+  after): `/revoke-sessions`, `/revoke-session`,
+  `/revoke-other-sessions`, `/update-user`,
+  `/two-factor/enable`, `/two-factor/generate-backup-codes`,
+  `/two-factor/get-totp-uri`, plus `/two-factor/disable` and
+  `/change-password` once the session has ended. The action-layer
+  guards alone were bypassable via a direct call (e.g.
+  `authClient.revokeSessions()` → `/revoke-sessions` deletes all of
+  the target's sessions), so the hook is the enforcement point.
+  Reads (`/get-session`, `/list-sessions`) and the sign-in /
+  verification / reset flows pass through — a stale cookie must
+  never brick re-login. `setInitialPassword`, `revokeAllSessions`
+  and `inviteUser` (role-granting) are blocked in the actions. A
+  support session must never be able to lock the real user out of
+  their own account.
+- **Sign-out during impersonation:** the auth after hook ends the
+  `ImpersonationSession` row (ended by the target user, whose
+  session signed out) so the tenant list stops showing it as
+  active, and restores the super-admin's session via response
+  headers — the restore has to travel as headers, because the
+  next-cookies plugin re-applies sign-out's cookie-clear over
+  Next's cookie store after the hook runs.
+- **Banner:** server-rendered in the app layout from
+  `ctx.impersonation` — never a client flag — full-width amber, above
+  everything: who is being impersonated, who started it, when it ends,
+  the reason, and an End button. End is a hard navigation (the
+  session cookie changed; client state is stale).
+- **Audit marker:** `writeAudit` takes an optional `impersonation`
+  param merged into `newValue`; every in-session action carries it
+  (23 call sites in auth/faculty/student actions; the import Ctx
+  threads it too). The platform audit page renders the marker as an
+  "impersonation" badge. `IMPERSONATION_STARTED` / `IMPERSONATION_ENDED`
+  (endedBy: super-admin | target-user | expiry) are the session
+  lifecycle entries.
+- **Notification:** college admins are notified on start
+  (`notifyCollegeAdmins`, type SYSTEM, message names the super-admin
+  and target). Admins can see every session in their college at
+  `/admin/support-access` (read-only); the target user can end their
+  own session from Settings (their own sessions are untouched).
+- **Suspend:** `COLLEGE_SUSPENDED` is a read-only state, not a delete.
+  Sign-in is refused (403, "Your college's access is suspended —
+  contact support."), live sessions are refused at `loadSession` and
+  redirected to `/login?suspended=1` (the proxy exempts that flag the
+  same way it exempts `session=expired`). Suspended users never see
+  college data after suspension. Reactivation restores sign-in
+  immediately; both transitions are audited. Starting an
+  impersonation into a suspended college is refused, and a live
+  impersonation session is rejected by `loadSession` once its college
+  is suspended — support cannot help a suspended college at all
+  (spec-silent; recorded so nobody expects otherwise).
+- **Student limit:** counted as STUDENT-role rows in the college;
+  deactivated students still hold a seat (a seat is a record, not an
+  active login). Enforced at invite time (new student invites only —
+  re-sends are not limited) and at CSV commit (the whole STUDENTS
+  commit is refused when valid rows would pass the limit; the job goes
+  back to PENDING, not FAILED, so the admin can retry after the limit
+  is raised). Null limit = unlimited. The check is check-then-write
+  with no transaction: concurrent invites/imports could overshoot
+  the limit (advisory only, no DB constraint). Accepted limitation.
+- **Tenant creation:** one action creates College (TRIAL) +
+  Subscription (TRIALING, limits from the form) in one
+  `$transaction`, then invites the first COLLEGE_ADMIN — the invite
+  runs outside the transaction, with a compensating delete on
+  failure (both deletes guarded, and the rollback verified: a
+  surviving college burns the slug, so that failure names the slug
+  and tells the admin to delete it before retrying). If the
+  activation email fails (Resend unconfigured), the college still
+  exists and the action returns ok with an honest warning — the
+  admin cannot sign in until an invite is re-sent. **Known gap:**
+  there is no super-admin "re-send admin invite" UI; a college
+  created while email is down leaves its admin unable to sign in
+  until an invite is re-sent (A2 has re-send for college admins
+  only).
+- **Concurrent impersonation starts:** two concurrent
+  `startImpersonation` calls can both pass the active-session check
+  (check-then-create, no DB constraint) — the second session is
+  visible and endable; no data corruption. Accepted limitation; the
+  UI disables the button while pending. A DB constraint would be a
+  second migration.
+- **AI plan fields:** the plan form has no `aiEnabled` /
+  `aiDailyCap` inputs in this slice, so `updatePlan` preserves the
+  stored values instead of reading them from the form (which
+  clobbered them to false / 0 on every save). AI plan editing is a
+  later slice.
+- **Impersonator cookie name:** `cc.impersonator`, with the
+  `__Secure-` prefix exactly when better-auth's own session cookie
+  carries it (production / https) — derived from the session cookie
+  name at the set and read sites, since a `__Secure-` cookie without
+  the Secure attribute is rejected by browsers.
+- **T5 isolation still holds:** `getStudentForViewer` still returns
+  null when `ctx.collegeId` is null and `/api/students/[id]` still
+  returns the permission error for a college-less viewer. Verified
+  by reading the code after this slice's changes (no live re-check —
+  live verification waits for the morning, like F2's).
+- **No seed changes** in this slice.
+- **Rebase onto main 59c7e54 (2026-12-11, S1 last):** nav/sidebar/shell
+  merged as a union (adminNav all nine items, facultyNav with
+  Classes/Notes/Announcements/Complaints, platformNav Tenants/Audit;
+  sidebar precedence platform > admin > HoD > faculty > student;
+  ShellData carries isAdmin/isHod/collegeName/collegeLogoUrl/
+  primaryColor AND isPlatform). The impersonation audit-marker sweep
+  covered every writeAudit site added by F3/A1/A2/A3/A4/A5/A6:
+  F3 NOTE_PUBLISHED/NOTE_DELETED/ANNOUNCEMENT_POSTED/
+  ANNOUNCEMENT_DELETED; A1+A2 via the two shared helpers
+  (auditStructure, auditBestEffort); A3 all six timetable/holiday
+  audits; A4 COMPLAINT_ASSIGNED/COMPLAINT_STATUS_CHANGED; A5
+  SETTINGS_CHANGED; A6 REPORT_EXPORTED; A4 backfill
+  (COMPLAINT_SLA_BACKFILLED) and escalation (COMPLAINT_ESCALATED)
+  threaded from the queue pages through loadComplaintQueue. Two
+  A4 actions had no audit entry at all, so the sweep added them
+  (best-effort, with the marker): staff replies now write
+  COMPLAINT_REPLIED, mirroring the student-side reply the fix round
+  added, and priority changes now write COMPLAINT_PRIORITY_CHANGED —
+  a history row alone attributes both to the target with no way to
+  tell support did it. Platform-only actions (actions/platform.ts)
+  need no marker: requireSuperAdmin throws on any impersonation
+  session. Login audits (LOGIN_FAILED/ACCOUNT_LOCKED/LOGIN_SUCCESS)
+  need none either: a login precedes any session, so it can never
+  run inside one. IMPERSONATION_ENDED already carries the marker
+  fields in its own newValue.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

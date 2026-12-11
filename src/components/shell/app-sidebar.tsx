@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { GraduationCap } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
-import { primaryNav, adminNav, facultyNav, hodNav, secondaryNav } from '@/lib/nav'
+import { primaryNav, adminNav, facultyNav, hodNav, platformNav, secondaryNav } from '@/lib/nav'
 import type { ShellData } from '@/lib/student-data'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 
@@ -18,26 +18,30 @@ type AppSidebarProps = {
 
 export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
   const pathname = usePathname()
-  // Role-aware nav: college admins get the admin nav, HoD gets the
-  // faculty nav plus the read-only Users and Structure items, faculty/HoD get
-  // the faculty nav, everyone else keeps the student nav. A user
+  // Platform super-admins see the platform nav; college admins get
+  // the admin nav; HoD gets the faculty nav plus the read-only
+  // Users/Structure/Timetable/Reports/Settings items; faculty get
+  // the faculty nav; everyone else keeps the student nav. A user
   // holding both admin and faculty roles sees the admin nav — the
   // broader scope wins, and faculty pages stay reachable by URL.
-  // isHod is only ever true together with isFaculty (see
-  // getShellData: the student and fallback branches set it false),
-  // so no extra isFaculty guard is needed here.
-  const nav = shell.isAdmin
-    ? adminNav
-    : shell.isHod
-      ? hodNav
-      : shell.isFaculty
-        ? facultyNav
-        : primaryNav
-  const homeHref = shell.isAdmin
-    ? '/admin'
-    : shell.isFaculty || shell.isHod
-      ? '/faculty'
-      : '/dashboard'
+  // An impersonated session is the target user's identity, so it
+  // sees the target's nav, never the platform nav.
+  const nav = shell.isPlatform
+    ? platformNav
+    : shell.isAdmin
+      ? adminNav
+      : shell.isHod
+        ? hodNav
+        : shell.isFaculty
+          ? facultyNav
+          : primaryNav
+  const homeHref = shell.isPlatform
+    ? '/platform'
+    : shell.isAdmin
+      ? '/admin'
+      : shell.isFaculty || shell.isHod
+        ? '/faculty'
+        : '/dashboard'
 
   return (
     <aside

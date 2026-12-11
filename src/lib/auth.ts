@@ -1,12 +1,26 @@
 import 'server-only'
 
 import { APIError, betterAuth } from 'better-auth'
+import { setShouldSkipSessionRefresh } from 'better-auth/api'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { twoFactor } from 'better-auth/plugins'
 import bcrypt from 'bcryptjs'
 
 import { prisma } from './prisma'
 import { resetPasswordEmail, sendAuthEmail, verificationEmail } from './email'
+// NOTE on the import below: impersonation.ts imports `auth` from this
+// file, so this is a cycle — it is safe because both sides only use
+// each other's bindings inside functions called after module
+// evaluation (the hooks here; the session mechanics there). Neither
+// module dereferences the other at top level. The hook needs the
+// end/restore helpers: sign-out during impersonation must end the
+// row and restore the super-admin, and that cannot live anywhere
+// else (the after hook is the only code that runs after sign-out).
+import {
+  endImpersonationSession,
+  impersonationSignOutHeaders,
+  verifySignedCookieValue,
+} from './impersonation'
 import {
   LOCKOUT_MINUTES,
   MAX_LOGIN_ATTEMPTS,
@@ -72,23 +86,28 @@ function clientIp(ctx: { headers?: HeadersInit }): string | null {
 }
 
 // The hook context type does not declare `path` (the runtime does set it),
-// so identify endpoints from the request URL instead.
-function isSignInEmailEndpoint(ctx: { request?: Request }): boolean {
-  if (!ctx.request) return false
+// so identify endpoints from the request URL instead — falling back
+// to `ctx.path` for direct auth.api calls, which carry no request.
+function endpointPath(ctx: { request?: Request; path?: string }): string {
+  if (typeof ctx.path === 'string' && ctx.path) return ctx.path
+  if (!ctx.request) return ''
   try {
-    return new URL(ctx.request.url).pathname.endsWith('/sign-in/email')
+    return new URL(ctx.request.url).pathname
   } catch {
-    return false
+    return ''
   }
 }
 
-function isTwoFactorDisableEndpoint(ctx: { request?: Request }): boolean {
-  if (!ctx.request) return false
-  try {
-    return new URL(ctx.request.url).pathname.endsWith('/two-factor/disable')
-  } catch {
-    return false
-  }
+function isSignInEmailEndpoint(ctx: { request?: Request; path?: string }): boolean {
+  return endpointPath(ctx).endsWith('/sign-in/email')
+}
+
+function isTwoFactorDisableEndpoint(ctx: { request?: Request; path?: string }): boolean {
+  return endpointPath(ctx).endsWith('/two-factor/disable')
+}
+
+function isChangePasswordEndpoint(ctx: { request?: Request; path?: string }): boolean {
+  return endpointPath(ctx).endsWith('/change-password')
 }
 
 // True while an admin-invited account has not set its first password.
@@ -101,12 +120,173 @@ async function isInvitee(userId: string): Promise<boolean> {
   return dbUser?.mustSetPassword === true
 }
 
+function isSignOutEndpoint(ctx: { request?: Request; path?: string }): boolean {
+  return endpointPath(ctx).endsWith('/sign-out')
+}
+
+// Raw better-auth endpoints that mutate the signed-in user's account
+// or sessions without a password, plus the 2FA mutations (password-
+// gated today, same class — a support session must never be able to
+// change the target's account security: enabling 2FA hands the
+// impersonator the target's TOTP secret, regenerating backup codes
+// invalidates the target's recovery codes, and get-totp-uri discloses
+// the secret). Blocked whenever the session's token was ever a
+// support token (active, ended, or expired). Reads (get-session,
+// list-sessions) and the sign-in / verification / reset flows pass
+// through: a stale cookie must never brick re-login, and those flows
+// do not mutate the account. /two-factor/disable and
+// /change-password are handled by the existing branches below for an
+// active session (specific messages); the expired-session list adds
+// them, so an ended token cannot replay them either.
+const IMPERSONATION_BLOCKED_SUFFIXES = [
+  '/revoke-sessions',
+  '/revoke-session',
+  '/revoke-other-sessions',
+  '/update-user',
+  '/two-factor/enable',
+  '/two-factor/generate-backup-codes',
+  '/two-factor/get-totp-uri',
+]
+const EXPIRED_IMPERSONATION_BLOCKED_SUFFIXES = [
+  ...IMPERSONATION_BLOCKED_SUFFIXES,
+  '/two-factor/disable',
+  '/change-password',
+]
+
+// The impersonation behind one request, resolved from its session
+// cookie. `active` is false once the row is ended or past expiresAt
+// — the token must still never mutate the account.
+type RequestImpersonation = {
+  id: string
+  sessionId: string
+  targetUserId: string
+  superAdminId: string
+  active: boolean
+}
+
+// The impersonation behind the request's session cookie, if any.
+// Resolved WITHOUT calling auth.api.getSession (S1 fix round): a
+// getSession dispatch would run this hook again, and its refresh
+// would extend the impersonation session's Better Auth row — the
+// hole this fix closes. Instead the signed cookie is read directly
+// (same signing scheme as impersonation.ts) and the row is looked up
+// by session id. The row is returned whatever its state (active,
+// ended, expired): a token that was ever a support token can never
+// do account-security mutations.
+async function getRequestImpersonation(ctx: {
+  headers?: HeadersInit
+  request?: Request
+  context?: {
+    secret?: string
+    authCookies?: { sessionToken?: { name?: string } }
+  }
+}): Promise<RequestImpersonation | null> {
+  const cookieName = ctx.context?.authCookies?.sessionToken?.name
+  if (!cookieName) return null
+  const headers = ctx.headers ? new Headers(ctx.headers) : ctx.request?.headers
+  const cookieHeader = headers?.get('cookie')
+  if (!cookieHeader) return null
+  const raw = cookieHeader
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${cookieName}=`))
+    ?.slice(cookieName.length + 1)
+  if (!raw) return null
+  const token = await verifySignedCookieValue(raw)
+  if (!token) return null
+  const baSession = await prisma.session.findUnique({
+    where: { token },
+    select: { id: true, userId: true },
+  })
+  if (!baSession) return null
+  const imp = await prisma.impersonationSession.findUnique({
+    where: { sessionId: baSession.id },
+    select: { id: true, targetUserId: true, superAdminId: true, endedAt: true, expiresAt: true },
+  })
+  if (!imp) return null
+  return {
+    id: imp.id,
+    sessionId: baSession.id,
+    targetUserId: imp.targetUserId,
+    superAdminId: imp.superAdminId,
+    active: imp.endedAt === null && imp.expiresAt > new Date(),
+  }
+}
+
+// True while the current session is an impersonation session (S1):
+// its id has an active ImpersonationSession row behind it. Used to
+// block account-security changes that would let a support session lock
+// the target user out of their own account (2FA disable, password
+// change).
+async function isImpersonationSession(ctx: { headers?: HeadersInit }): Promise<boolean> {
+  const imp = await getRequestImpersonation(ctx)
+  return imp?.active === true
+}
+
+// The before hook stashes the impersonation behind a sign-out here
+// (same `ctx.context` object the after hook reads — the dispatch
+// runner shallow-copies the context, so the inner object is shared).
+// The after hook then ends the row and restores the super-admin.
+const SIGN_OUT_STASH_KEY = '__impersonationSignOut'
+
+function stashImpersonationSignOut(ctx: { context?: object }, imp: RequestImpersonation): void {
+  const inner = ctx.context as Record<string, unknown> | undefined
+  if (!inner) return
+  inner[SIGN_OUT_STASH_KEY] = {
+    id: imp.id,
+    superAdminId: imp.superAdminId,
+    targetUserId: imp.targetUserId,
+  }
+}
+
+function readImpersonationSignOut(ctx: { context?: object }): {
+  id: string
+  superAdminId: string
+  targetUserId: string
+} | null {
+  const inner = ctx.context as Record<string, unknown> | undefined
+  const stashed = inner?.[SIGN_OUT_STASH_KEY] as
+    { id: string; superAdminId: string; targetUserId: string } | undefined
+  if (!stashed || typeof stashed.id !== 'string') return null
+  return stashed
+}
+
+// Sign-out during an impersonation session (after hook): the
+// impersonation ends — the row is marked ended (ended by the target
+// user, whose session signed out) so the tenant list stops showing
+// it as active — and the super-admin's session is restored via
+// response headers (see impersonationSignOutHeaders). Best-effort
+// throughout: sign-out itself already succeeded, so a failure here
+// only means the super-admin signs in again.
+async function endImpersonationOnSignOut(ctx: { context?: object }): Promise<Headers | null> {
+  const stashed = readImpersonationSignOut(ctx)
+  if (!stashed) return null
+  try {
+    await endImpersonationSession(stashed.id, 'target-user', stashed.targetUserId)
+  } catch (error) {
+    console.error('Ending the impersonation on sign-out failed:', error)
+  }
+  try {
+    return await impersonationSignOutHeaders(stashed.superAdminId)
+  } catch (error) {
+    console.error('Restoring the super-admin session on sign-out failed:', error)
+    return null
+  }
+}
+
 // Staff and admin roles must keep 2FA enabled. The Settings page calls
 // better-auth's /two-factor/disable endpoint directly, so the block has
-// to live here — a client-side check would be bypassable. The inner
-// getSession call re-enters this hook, but its path is /get-session, so
-// neither guard below fires for it — no recursion.
+// to live here — a client-side check would be bypassable.
 async function blockTwoFactorDisableForStaff(ctx: { headers?: HeadersInit }): Promise<void> {
+  // An impersonation session cannot disable 2FA at all — not even for
+  // a student target (S1): the support session must never change the
+  // target's account security.
+  if (await isImpersonationSession(ctx)) {
+    throw new APIError(403, {
+      message: 'Cannot change two-factor settings during a support session.',
+      code: 'IMPERSONATION_ACTIVE',
+    })
+  }
   const session = await auth.api.getSession({ headers: new Headers(ctx.headers) })
   if (!session?.user) return // no session: the endpoint itself rejects it
   const roles = await prisma.userRole.findMany({
@@ -175,9 +355,70 @@ export const auth = betterAuth({
   hooks: {
     // Login lockout, enforced before better-auth checks the password.
     // 2FA disable is blocked for staff/admin before the endpoint runs.
+    // Password change is blocked during an impersonation session (S1).
+    // The impersonation gate below runs first for every endpoint (S1
+    // fix round): it stops the session refresh from extending an
+    // impersonation session, blocks the raw account-security
+    // endpoints a support token must never reach, and stashes a
+    // sign-out for the after hook.
     before: async (ctx) => {
+      // Impersonation gate (S1 fix round). A token that was ever a
+      // support token can never mutate the target's account — not
+      // while active, and not after the session ended or expired,
+      // when the row check in loadSession no longer applies and the
+      // raw endpoints have no guard of their own. Reads and the
+      // sign-in flows pass through.
+      const imp = await getRequestImpersonation(ctx)
+      if (imp) {
+        // Never extend an impersonation session: better-auth's
+        // getSession refreshes any session whose expiry is within a
+        // day of the 7-day window, which would rewrite this row's
+        // 30-minute expiry to 7 days on the first loadSession after
+        // the swap. Skipping the refresh is per-request and
+        // per-session (public better-auth/api export); the global
+        // disableSessionRefresh stays unset, so other users'
+        // sessions refresh normally. Best-effort — if the request
+        // has no request-state store, the refresh proceeds and the
+        // row check in loadSession still enforces expiry.
+        try {
+          await setShouldSkipSessionRefresh(true)
+        } catch {
+          // ignore — expiry is still enforced by the row check
+        }
+        if (isSignOutEndpoint(ctx)) {
+          // The endpoint deletes the session; the after hook ends
+          // the row and restores the super-admin. (`context` is on
+          // the runtime object — the hook type does not declare it —
+          // so this is cast, like the after hook's `returned` read.)
+          stashImpersonationSignOut(ctx as unknown as { context?: object }, imp)
+          return
+        }
+        const path = endpointPath(ctx)
+        const blocked = imp.active
+          ? IMPERSONATION_BLOCKED_SUFFIXES
+          : EXPIRED_IMPERSONATION_BLOCKED_SUFFIXES
+        if (blocked.some((suffix) => path.endsWith(suffix))) {
+          throw new APIError(403, {
+            message: imp.active
+              ? 'This cannot be changed during a support session.'
+              : 'This support session has ended — sign in again to continue.',
+            code: imp.active ? 'IMPERSONATION_ACTIVE' : 'IMPERSONATION_ENDED',
+          })
+        }
+      }
       if (isTwoFactorDisableEndpoint(ctx)) {
         await blockTwoFactorDisableForStaff(ctx)
+        return
+      }
+      if (isChangePasswordEndpoint(ctx)) {
+        // Changing the target's password during a support session
+        // would lock the real user out of their own account (S1).
+        if (await isImpersonationSession(ctx)) {
+          throw new APIError(403, {
+            message: 'Cannot change the password during a support session.',
+            code: 'IMPERSONATION_ACTIVE',
+          })
+        }
         return
       }
       if (!isSignInEmailEndpoint(ctx)) return
@@ -199,6 +440,21 @@ export const auth = betterAuth({
           code: 'ACCOUNT_DEACTIVATED',
         })
       }
+      // A suspended college is read-only, never deleted — but its users
+      // cannot sign in at all (S1). Existing sessions are rejected in
+      // loadSession, so a suspension also signs everyone out.
+      if (user.collegeId) {
+        const college = await prisma.college.findUnique({
+          where: { id: user.collegeId },
+          select: { status: true },
+        })
+        if (college?.status === 'SUSPENDED') {
+          throw new APIError(403, {
+            message: "Your college's access is suspended — contact support.",
+            code: 'COLLEGE_SUSPENDED',
+          })
+        }
+      }
       if (isLocked(user.lockedUntil)) {
         throw new APIError(423, {
           message: `Account locked after ${MAX_LOGIN_ATTEMPTS} failed attempts. Try again after ${user.lockedUntil?.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} (about ${LOCKOUT_MINUTES} minutes).`,
@@ -215,6 +471,13 @@ export const auth = betterAuth({
     // runner has no `?.` here, unlike the before-hook runner). Verified
     // in node_modules/better-auth/dist/api/dispatch.mjs runAfterHooks.
     after: async (ctx) => {
+      // Sign-out during impersonation ends the row and restores the
+      // super-admin (S1 fix round). The returned headers are merged
+      // into the response — see endImpersonationOnSignOut.
+      if (isSignOutEndpoint(ctx)) {
+        const headers = await endImpersonationOnSignOut(ctx as unknown as { context?: object })
+        return headers ? { headers } : {}
+      }
       if (!isSignInEmailEndpoint(ctx)) return {}
       const email = await getSignInEmail(ctx)
       if (!email) return {}

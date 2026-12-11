@@ -1627,6 +1627,10 @@ export type ShellData = {
   /** The college's primary colour (A5), applied as a CSS variable
    * on the app shell by the layout; null means the theme default. */
   primaryColor: string | null
+  /** Platform super-admin (no college): the sidebar shows the
+   * platform nav instead of the student/faculty nav. Never true for
+   * an impersonated session — its identity is the target user's. */
+  isPlatform: boolean
 }
 
 /** Human label for a role — the shell card shows this, never the raw enum. */
@@ -1705,6 +1709,7 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       collegeName,
       collegeLogoUrl,
       primaryColor,
+      isPlatform: false,
     }
   }
 
@@ -1731,6 +1736,7 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       collegeName,
       collegeLogoUrl,
       primaryColor,
+      isPlatform: false,
     }
   }
 
@@ -1757,6 +1763,33 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       collegeName,
       collegeLogoUrl,
       primaryColor,
+      isPlatform: false,
+    }
+  }
+
+  // Platform super-admin (no college): the card says so plainly and
+  // the sidebar switches to the platform nav (S1). A college-less
+  // user who is NOT a super-admin is a misconfiguration — the generic
+  // card below still renders, but no platform page will let them in.
+  if (ctx.roles.includes('SUPER_ADMIN') && !ctx.collegeId) {
+    return {
+      name: ctx.user.name,
+      initials,
+      email: ctx.user.email,
+      cardLine1: 'Platform Admin',
+      cardLine2: 'All colleges',
+      rank: null,
+      pendingAssignments: 0,
+      unreadNotifications,
+      lecturesToMark: 0,
+      isStudent: false,
+      isFaculty: false,
+      isAdmin: false,
+      isHod: false,
+      collegeName,
+      collegeLogoUrl,
+      primaryColor,
+      isPlatform: true,
     }
   }
 
@@ -1781,5 +1814,6 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
     collegeName,
     collegeLogoUrl,
     primaryColor,
+    isPlatform: false,
   }
 }

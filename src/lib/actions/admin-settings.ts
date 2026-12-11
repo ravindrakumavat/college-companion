@@ -5,7 +5,7 @@ import { z } from 'zod'
 
 import type { Prisma } from '@prisma/client'
 
-import { requireCollegeAdmin } from '@/lib/auth-server'
+import { impersonationMarker, requireCollegeAdmin } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import {
   getCollegeSettings,
@@ -427,6 +427,7 @@ export async function updateCollegeSettings(formData: FormData): Promise<ActionR
       writeAudit({
         collegeId,
         actorId: admin.user.id,
+        impersonation: impersonationMarker(admin),
         action: 'SETTINGS_CHANGED',
         entityType: 'College',
         entityId: collegeId,

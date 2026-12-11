@@ -4,7 +4,11 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
 import { auth } from '@/lib/auth'
-import { requireCollegeAdmin, type CollegeAdminContext } from '@/lib/auth-server'
+import {
+  impersonationMarker,
+  requireCollegeAdmin,
+  type CollegeAdminContext,
+} from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import { sendInviteEmail } from '@/lib/invite'
 import { prisma } from '@/lib/prisma'
@@ -94,6 +98,7 @@ async function auditStructure(
     writeAudit({
       collegeId: admin.collegeId,
       actorId: admin.user.id,
+      impersonation: impersonationMarker(admin),
       action,
       entityType,
       entityId,
@@ -1569,6 +1574,7 @@ async function auditBestEffort(
     writeAudit({
       collegeId: ctx.collegeId,
       actorId: ctx.user.id,
+      impersonation: impersonationMarker(ctx),
       action,
       entityType,
       entityId,

@@ -14,6 +14,8 @@ import {
   Settings,
   Layers,
   BarChart3,
+  Building2,
+  ScrollText,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -226,5 +228,25 @@ export const hodNav: NavItem[] = [
     href: '/admin/settings',
     icon: Settings,
     description: 'College settings, read-only',
+  },
+]
+
+// Platform nav (Phase 2, S1). Shown instead of the student/faculty nav
+// when the signed-in user is a platform super-admin (see AppSidebar).
+// A super-admin never sees college pages; an impersonated session never
+// sees this nav, because its identity is the target user's.
+export const platformNav: NavItem[] = [
+  {
+    title: 'Tenants',
+    href: '/platform',
+    icon: Building2,
+    description: 'Colleges, plans and health',
+    exact: true,
+  },
+  {
+    title: 'Audit log',
+    href: '/platform/audit',
+    icon: ScrollText,
+    description: 'Every action, all colleges',
   },
 ]

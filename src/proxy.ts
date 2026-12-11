@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { getSessionCookie } from 'better-auth/cookies'
 
-import { SESSION_EXPIRED_PARAM, SESSION_EXPIRED_VALUE } from './lib/session-flag'
+import {
+  SESSION_EXPIRED_PARAM,
+  SESSION_EXPIRED_VALUE,
+  SUSPENDED_PARAM,
+  SUSPENDED_VALUE,
+} from './lib/session-flag'
 
 // Route protection (Phase 1, Next.js 16 `proxy` convention — `middleware`
 // is deprecated and renamed to `proxy`; see
@@ -25,6 +30,7 @@ const PROTECTED_PREFIXES = [
   '/settings',
   '/admin',
   '/faculty',
+  '/platform',
 ]
 
 const AUTH_PAGES = ['/login', '/register', '/forgot-password', '/reset-password']
@@ -55,9 +61,11 @@ export function proxy(request: NextRequest) {
   // redirect with ?session=expired, so let a browser carrying the flag
   // reach the sign-in form. The flag grants nothing: /login still requires
   // credentials, and a signed-in user who lands on /login with it simply
-  // sees the form.
+  // sees the form. The same exemption covers ?suspended=1 (S1): a
+  // suspended college's users also hold a dead-but-present cookie.
   const sessionExpired =
-    request.nextUrl.searchParams.get(SESSION_EXPIRED_PARAM) === SESSION_EXPIRED_VALUE
+    request.nextUrl.searchParams.get(SESSION_EXPIRED_PARAM) === SESSION_EXPIRED_VALUE ||
+    request.nextUrl.searchParams.get(SUSPENDED_PARAM) === SUSPENDED_VALUE
   if (isAuthPage && sessionCookie && !sessionExpired) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }

@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireCollegeAdmin } from '@/lib/auth-server'
+import { impersonationMarker, requireCollegeAdmin } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import { getCollegeSettings } from '@/lib/college-settings'
 import { prisma } from '@/lib/prisma'
@@ -269,6 +269,7 @@ export async function createTimetableSlot(formData: FormData): Promise<ActionRes
       writeAudit({
         collegeId: admin.collegeId,
         actorId: admin.user.id,
+        impersonation: impersonationMarker(admin),
         action: 'TIMETABLE_SLOT_CREATED',
         entityType: 'TimetableSlot',
         entityId: created.slot.id,
@@ -357,6 +358,7 @@ export async function updateTimetableSlot(formData: FormData): Promise<ActionRes
       writeAudit({
         collegeId: admin.collegeId,
         actorId: admin.user.id,
+        impersonation: impersonationMarker(admin),
         action: 'TIMETABLE_SLOT_UPDATED',
         entityType: 'TimetableSlot',
         entityId: updated.slot.id,
@@ -413,6 +415,7 @@ export async function deleteTimetableSlot(formData: FormData): Promise<ActionRes
       writeAudit({
         collegeId: admin.collegeId,
         actorId: admin.user.id,
+        impersonation: impersonationMarker(admin),
         action: 'TIMETABLE_SLOT_DELETED',
         entityType: 'TimetableSlot',
         entityId: slotId,
@@ -477,6 +480,7 @@ export async function setTimetableSlotPublished(formData: FormData): Promise<Act
       writeAudit({
         collegeId: admin.collegeId,
         actorId: admin.user.id,
+        impersonation: impersonationMarker(admin),
         action: published ? 'TIMETABLE_SLOT_PUBLISHED' : 'TIMETABLE_SLOT_UNPUBLISHED',
         entityType: 'TimetableSlot',
         entityId: slotId,
@@ -542,6 +546,7 @@ export async function addHoliday(formData: FormData): Promise<ActionResult> {
       writeAudit({
         collegeId: admin.collegeId,
         actorId: admin.user.id,
+        impersonation: impersonationMarker(admin),
         action: 'HOLIDAY_ADDED',
         entityType: 'College',
         entityId: admin.collegeId,
@@ -575,6 +580,7 @@ export async function removeHoliday(formData: FormData): Promise<ActionResult> {
       writeAudit({
         collegeId: admin.collegeId,
         actorId: admin.user.id,
+        impersonation: impersonationMarker(admin),
         action: 'HOLIDAY_REMOVED',
         entityType: 'College',
         entityId: admin.collegeId,

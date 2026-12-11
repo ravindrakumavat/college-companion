@@ -9,7 +9,8 @@ import { writeAudit } from '@/lib/auth-lockout'
 import { createInvitedUser, sendInviteEmail } from '@/lib/invite'
 import { prisma } from '@/lib/prisma'
 import { bestEffort } from '@/lib/action-result'
-import { requireAuth, requireCollegeAdmin } from '@/lib/auth-server'
+import { requireAuth, requireCollegeAdmin, impersonationMarker } from '@/lib/auth-server'
+import { checkStudentLimit } from '@/lib/platform-data'
 
 import type { ActionResult } from '@/lib/action-result'
 
@@ -70,6 +71,11 @@ export async function inviteUser(formData: FormData): Promise<ActionResult> {
   if (!ctx) {
     return { ok: false, message: 'Your account belongs to no college.' }
   }
+  // An impersonation session cannot grant roles (S1): inviting creates
+  // a user with a role, and support must never mint accounts.
+  if (ctx.impersonation) {
+    return { ok: false, message: 'Cannot invite users during a support session.' }
+  }
   try {
     const input = parseInviteForm(formData)
     if (!input) {
@@ -101,6 +107,7 @@ export async function inviteUser(formData: FormData): Promise<ActionResult> {
         await writeAudit({
           collegeId: ctx.collegeId,
           actorId: ctx.user.id,
+          impersonation: impersonationMarker(ctx),
           action: 'USER_INVITED',
           entityType: 'User',
           entityId: existing.id,
@@ -110,6 +117,13 @@ export async function inviteUser(formData: FormData): Promise<ActionResult> {
         console.error('Failed to write USER_INVITED audit entry', error)
       }
       return { ok: true, message: `Invitation re-sent to ${input.email}.` }
+    }
+    // Student limit (S1): inviting a student past the plan's limit is
+    // refused. Re-sends above do not create a student, so they are not
+    // limited.
+    if (input.role === 'STUDENT') {
+      const limitError = await checkStudentLimit(ctx.collegeId, 1)
+      if (limitError) return { ok: false, message: limitError }
     }
     const user = await createInvitedUser(ctx.collegeId, input)
     // Same throw as the re-send branch: the account is created, but the
@@ -129,6 +143,7 @@ export async function inviteUser(formData: FormData): Promise<ActionResult> {
       await writeAudit({
         collegeId: ctx.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'USER_INVITED',
         entityType: 'User',
         entityId: user.id,
@@ -162,6 +177,12 @@ const setPasswordSchema = z
 
 export async function setInitialPassword(formData: FormData): Promise<ActionResult> {
   const ctx = await requireAuth()
+  // An impersonation session cannot set the target's password (S1) —
+  // that would let a support session lock the real user out of their
+  // own account. Same rule as the change-password endpoint block.
+  if (ctx.impersonation) {
+    return { ok: false, message: 'Cannot set a password during a support session.' }
+  }
   const parsed = setPasswordSchema.safeParse({
     password: formData.get('password'),
     confirm: formData.get('confirm'),
@@ -197,6 +218,7 @@ export async function setInitialPassword(formData: FormData): Promise<ActionResu
       writeAudit({
         collegeId: user.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'PASSWORD_SET',
         entityType: 'User',
         entityId: ctx.user.id,
@@ -233,12 +255,20 @@ export async function getSecurityStatus(): Promise<{ twoFactorEnabled: boolean }
 
 export async function revokeAllSessions(): Promise<ActionResult> {
   const ctx = await requireAuth()
+  // An impersonation session cannot revoke the target's sessions (S1):
+  // it would sign the real user out everywhere and kill the support
+  // session itself. The target ends a support session from Settings
+  // instead; their own sign-out-everywhere still works.
+  if (ctx.impersonation) {
+    return { ok: false, message: 'Cannot sign out everywhere during a support session.' }
+  }
   try {
     await auth.api.revokeSessions({ headers: await headers() })
     await bestEffort('Session revocation audit', () =>
       writeAudit({
         collegeId: ctx.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'SESSIONS_REVOKED',
         entityType: 'User',
         entityId: ctx.user.id,
@@ -302,6 +332,7 @@ export async function requestAccountDeletion(): Promise<ActionResult> {
     await writeAudit({
       collegeId: ctx.collegeId,
       actorId: ctx.user.id,
+      impersonation: impersonationMarker(ctx),
       action: 'ACCOUNT_DELETION_REQUESTED',
       entityType: 'User',
       entityId: ctx.user.id,

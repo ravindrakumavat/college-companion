@@ -3,7 +3,8 @@
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 
-import { requireCollegeAdmin } from '@/lib/auth-server'
+import { requireCollegeAdmin, impersonationMarker } from '@/lib/auth-server'
+import { checkStudentLimit } from '@/lib/platform-data'
 import { prisma } from '@/lib/prisma'
 import { fileFrom } from '@/lib/form-data'
 import { MAX_CSV_BYTES, parseCsvFile, validateRowShape } from '@/lib/imports/csv'
@@ -219,8 +220,22 @@ export async function commitImport(formData: FormData): Promise<CommitResult> {
 
     try {
       const { valid, errors } = await validateAll(ctx.collegeId, job.type, parsed.rows)
+      // Student limit (S1): refuse the whole commit when the valid
+      // rows would pass the plan's student limit. The job goes back
+      // to PENDING (not FAILED) so the admin can retry after the
+      // limit is raised — nothing was applied yet.
+      if (job.type === 'STUDENTS') {
+        const limitError = await checkStudentLimit(ctx.collegeId, valid.length)
+        if (limitError) {
+          await prisma.importJob.update({
+            where: { id: job.id },
+            data: { status: 'PENDING' },
+          })
+          return { ok: false, message: limitError }
+        }
+      }
       const outcome = await applyRows(
-        { collegeId: ctx.collegeId, actorId: ctx.user.id },
+        { collegeId: ctx.collegeId, actorId: ctx.user.id, impersonation: impersonationMarker(ctx) },
         job.type,
         valid,
       )
@@ -237,11 +252,20 @@ export async function commitImport(formData: FormData): Promise<CommitResult> {
       // FAILED: the rows already landed, so a failed audit is logged
       // and the import still reports what happened.
       try {
-        await auditImport({ collegeId: ctx.collegeId, actorId: ctx.user.id }, job.id, job.type, {
-          totalRows: parsed.rows.length,
-          successRows: outcome.successRows,
-          errorRows: allErrors.length,
-        })
+        await auditImport(
+          {
+            collegeId: ctx.collegeId,
+            actorId: ctx.user.id,
+            impersonation: impersonationMarker(ctx),
+          },
+          job.id,
+          job.type,
+          {
+            totalRows: parsed.rows.length,
+            successRows: outcome.successRows,
+            errorRows: allErrors.length,
+          },
+        )
       } catch (error) {
         console.error('Import audit failed (import itself succeeded):', error)
       }
