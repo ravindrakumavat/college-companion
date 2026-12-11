@@ -8,7 +8,12 @@ import { ArrowRight, Lock, Mail, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { authClient } from '@/lib/auth-client'
-import { SESSION_EXPIRED_PARAM, SESSION_EXPIRED_VALUE } from '@/lib/session-flag'
+import {
+  SESSION_EXPIRED_PARAM,
+  SESSION_EXPIRED_VALUE,
+  SUSPENDED_PARAM,
+  SUSPENDED_VALUE,
+} from '@/lib/session-flag'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -22,6 +27,9 @@ function errorMessage(error: { status?: number; code?: string; message?: string 
   }
   if (error.code === 'ACCOUNT_DEACTIVATED') {
     return 'This account has been deactivated. Contact your college admin.'
+  }
+  if (error.code === 'COLLEGE_SUSPENDED') {
+    return "Your college's access is suspended — contact support."
   }
   if (error.code === 'EMAIL_NOT_VERIFIED') {
     return 'Email not verified yet — check your inbox for the verification link.'
@@ -52,6 +60,9 @@ export default function LoginPage() {
     }
     if (searchParams.get(SESSION_EXPIRED_PARAM) === SESSION_EXPIRED_VALUE) {
       toast.info('Your session expired — sign in again.')
+    }
+    if (searchParams.get(SUSPENDED_PARAM) === SUSPENDED_VALUE) {
+      toast.info("Your college's access is suspended — contact support.")
     }
   }, [searchParams])
 

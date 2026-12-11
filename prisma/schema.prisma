@@ -233,6 +233,7 @@ model College {
   subscriptions      Subscription[]
   invoices           Invoice[]
   importJobs         ImportJob[]
+  impersonations     ImpersonationSession[]
 
   @@map("colleges")
 }
@@ -296,6 +297,11 @@ model User {
   notifications      Notification[]      @relation("NotificationUser")
   auditLogs          AuditLog[]          @relation("AuditActor")
   importJobs         ImportJob[]         @relation("ImportCreator")
+  // Impersonation sessions this user started (as super-admin) and was
+  // the target of (as a college user). Both relations are Restrict:
+  // ending a session never deletes the people involved.
+  adminImpersonations ImpersonationSession[] @relation("ImpersonationSuperAdmin")
+  impersonatedSessions ImpersonationSession[] @relation("ImpersonationTarget")
 
   @@unique([collegeId, email])
   // Roll numbers are unique per college (backstop for the import
@@ -939,6 +945,41 @@ model AuditLog {
   @@index([collegeId, entityType, entityId])
   @@index([collegeId, createdAt])
   @@map("audit_logs")
+}
+
+// Impersonation session (Phase 2, S1). The ONE sanctioned exception to
+// "a college-less viewer reads no student data": a super-admin may act
+// as a college user for support, for at most 30 minutes, with the
+// session logged, visible to the college, and auditable. The session
+// runs as the TARGET user's identity — every college-scoped query,
+// permission check and audit rule applies exactly as if that user had
+// signed in (see src/lib/impersonation.ts).
+//
+// `sessionId` links this row to exactly one Better Auth session row
+// (the one created for the target user at start). The link is what
+// lets loadSession tell an impersonation session apart from the
+// target user's own sessions — a lookup by targetUserId alone would
+// wrongly mark the target's own concurrent actions as impersonated.
+// `revokedById` is a plain id (no relation): the ended-by detail lives
+// on the IMPERSONATION_ENDED audit entry.
+model ImpersonationSession {
+  id           String   @id @default(cuid())
+  collegeId    String
+  college      College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  superAdminId String
+  superAdmin   User     @relation("ImpersonationSuperAdmin", fields: [superAdminId], references: [id], onDelete: Restrict)
+  targetUserId String
+  targetUser   User     @relation("ImpersonationTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+  sessionId    String   @unique
+  reason       String
+  startedAt    DateTime @default(now())
+  expiresAt    DateTime
+  endedAt      DateTime?
+  revokedById  String?
+  createdAt    DateTime @default(now())
+
+  @@index([collegeId, startedAt])
+  @@map("impersonation_sessions")
 }
 
 model Subscription {

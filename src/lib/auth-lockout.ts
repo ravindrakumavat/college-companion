@@ -29,6 +29,7 @@ export async function writeAudit({
   ipAddress,
   previousValue,
   newValue,
+  impersonation,
 }: {
   collegeId: string | null
   actorId?: string | null
@@ -38,9 +39,21 @@ export async function writeAudit({
   ipAddress?: string | null
   previousValue?: Prisma.InputJsonValue
   newValue?: Prisma.InputJsonValue
+  // S1: when the action runs inside an impersonation session, the
+  // entry carries the marker so the college can tell support actions
+  // from the target user's own actions. Call sites pass
+  // `impersonation: impersonationMarker(ctx)` (undefined when not
+  // impersonating — the entry is then written unchanged).
+  impersonation?: { impersonatedBy: string; impersonationId: string }
 }): Promise<void> {
   // collegeId is nullable: platform super-admins belong to no college,
   // and their actions are still audit rows — never silently dropped.
+  const mergedNewValue =
+    impersonation && typeof newValue === 'object' && newValue !== null && !Array.isArray(newValue)
+      ? { ...newValue, ...impersonation }
+      : impersonation
+        ? { ...impersonation }
+        : newValue
   await prisma.auditLog.create({
     data: {
       collegeId,
@@ -50,7 +63,7 @@ export async function writeAudit({
       entityId,
       ipAddress: ipAddress ?? null,
       previousValue: previousValue ?? undefined,
-      newValue: newValue ?? undefined,
+      newValue: mergedNewValue ?? undefined,
     },
   })
 }

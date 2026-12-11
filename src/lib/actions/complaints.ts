@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireRole } from '@/lib/auth-server'
+import { impersonationMarker, requireRole } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import { prisma } from '@/lib/prisma'
 import { notify } from '@/lib/notifications'
@@ -108,6 +108,7 @@ export async function assignComplaint(formData: FormData): Promise<ActionResult>
       writeAudit({
         collegeId: complaint.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'COMPLAINT_ASSIGNED',
         entityType: 'Complaint',
         entityId: complaint.id,
@@ -219,6 +220,7 @@ export async function changeComplaintStatus(formData: FormData): Promise<ActionR
       writeAudit({
         collegeId: complaint.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'COMPLAINT_STATUS_CHANGED',
         entityType: 'Complaint',
         entityId: complaint.id,
@@ -301,6 +303,24 @@ export async function changeComplaintPriority(formData: FormData): Promise<Actio
       })
     })
 
+    // Priority changes are history rows by A4 design, but S1 requires
+    // every action taken during an impersonation session to be audited
+    // with the marker — a history row alone attributes the change to
+    // the target with no way to tell support did it (same precedent
+    // as COMPLAINT_REPLIED on the student reply, S1 fix round).
+    await bestEffort('Complaint priority audit', () =>
+      writeAudit({
+        collegeId: complaint.collegeId,
+        actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
+        action: 'COMPLAINT_PRIORITY_CHANGED',
+        entityType: 'Complaint',
+        entityId: complaint.id,
+        previousValue: { priority: complaint.priority },
+        newValue: { priority: parsed.data.priority, complaintNumber: complaint.complaintNumber },
+      }),
+    )
+
     revalidateComplaintPaths()
     return { ok: true, message: `Priority set to ${parsed.data.priority.toLowerCase()}.` }
   } catch (error) {
@@ -368,6 +388,23 @@ export async function addStaffComplaintReply(formData: FormData): Promise<Action
         },
       })
     })
+
+    // Staff replies are history rows by A4 design, but S1 requires
+    // every action taken during an impersonation session to be audited
+    // with the marker — the student-side reply already writes
+    // COMPLAINT_REPLIED (S1 fix round); the staff side had none
+    // because A4 was unmerged at fix-round time. Mirrors it.
+    await bestEffort('Complaint reply audit', () =>
+      writeAudit({
+        collegeId: complaint.collegeId,
+        actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
+        action: 'COMPLAINT_REPLIED',
+        entityType: 'Complaint',
+        entityId: complaint.id,
+        newValue: { complaintNumber: complaint.complaintNumber, isInternal },
+      }),
+    )
 
     if (!isInternal) {
       await bestEffort('Complaint reply notification', () =>

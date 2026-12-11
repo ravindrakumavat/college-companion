@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { Prisma } from '@prisma/client'
 
-import { requireAuth } from '@/lib/auth-server'
+import { requireAuth, impersonationMarker } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import { getCollegeSettings, complaintSlaDueAt, lateGraceMs } from '@/lib/college-settings'
 import { checkCollegeStorageQuota } from '@/lib/files/quota'
@@ -222,6 +222,7 @@ export async function submitAssignment(formData: FormData): Promise<ActionResult
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: existing ? 'SUBMISSION_RESUBMITTED' : 'SUBMISSION_CREATED',
         entityType: 'Submission',
         entityId: submission.id,
@@ -364,6 +365,7 @@ export async function fileComplaint(formData: FormData): Promise<ActionResult> {
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'COMPLAINT_FILED',
         entityType: 'Complaint',
         entityId: complaint.id,
@@ -442,6 +444,17 @@ export async function addComplaintReply(formData: FormData): Promise<ActionResul
       })
     })
 
+    await bestEffort('Complaint reply audit', () =>
+      writeAudit({
+        collegeId: scope.collegeId,
+        actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
+        action: 'COMPLAINT_REPLIED',
+        entityType: 'Complaint',
+        entityId: complaint.id,
+        newValue: { complaintNumber: complaint.complaintNumber },
+      }),
+    )
     await bestEffort('Complaint reply notification', () =>
       notifyCollegeAdmins({
         collegeId: scope.collegeId,
@@ -539,6 +552,7 @@ export async function updateProfile(formData: FormData): Promise<ActionResult> {
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'PROFILE_UPDATED',
         entityType: 'User',
         entityId: ctx.user.id,
@@ -661,6 +675,7 @@ export async function uploadNote(formData: FormData): Promise<ActionResult> {
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'NOTE_UPLOADED',
         entityType: 'Note',
         entityId: note.id,
@@ -710,6 +725,7 @@ export async function deleteNote(formData: FormData): Promise<ActionResult> {
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'NOTE_DELETED',
         entityType: 'Note',
         entityId: note.id,

@@ -1,4 +1,4 @@
-import { requireAuth } from '@/lib/auth-server'
+import { impersonationMarker, requireAuth } from '@/lib/auth-server'
 import { evaluateComplaintEscalations, getFacultyComplaints } from '@/lib/complaints'
 import { getFacultyComplaintScope } from '@/lib/faculty-data'
 import { parseEnumParam, parsePageParam } from '@/lib/student-data'
@@ -58,7 +58,7 @@ export default async function FacultyComplaintsPage({
   // Escalation has no cron in Phase 2: it is evaluated when the queue
   // is loaded. Best-effort — a failed evaluation never breaks the page.
   await bestEffort('Complaint escalation evaluation', () =>
-    evaluateComplaintEscalations(scope.collegeId),
+    evaluateComplaintEscalations(scope.collegeId, impersonationMarker(ctx)),
   )
   const data = await getFacultyComplaints(ctx, scope, filters)
   return (

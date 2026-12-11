@@ -76,7 +76,14 @@ export type ValidateResult<T extends ImportType> = {
   errors: RowError[]
 }
 
-type Ctx = { collegeId: string; actorId: string }
+type Ctx = {
+  collegeId: string
+  actorId: string
+  // S1: the impersonation marker, threaded from the commit action so
+  // the import's audit entry carries it when an impersonated admin
+  // commits an import.
+  impersonation?: { impersonatedBy: string; impersonationId: string }
+}
 
 // Reference lookups, cached per validation run so a 1000-row file
 // does not issue 1000 identical queries. Code/name keys are stored
@@ -517,5 +524,6 @@ export async function auditImport(
     entityType: 'ImportJob',
     entityId: jobId,
     newValue: { type, ...counts },
+    impersonation: ctx.impersonation,
   })
 }

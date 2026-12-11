@@ -3,7 +3,7 @@ import 'server-only'
 import type { ComplaintCategory, ComplaintPriority, ComplaintStatus, Prisma } from '@prisma/client'
 
 import { prisma } from './prisma'
-import type { AuthContext } from './auth-server'
+import { impersonationMarker, type AuthContext } from './auth-server'
 import { writeAudit } from './auth-lockout'
 import { complaintSlaDueAt, getCollegeSettings, type CollegeSettings } from './college-settings'
 import type { FacultyComplaintScope } from './faculty-data'
@@ -11,6 +11,13 @@ import { notifyCollegeAdmins, notifyCollegeHods } from './notifications'
 import { paginate } from './student-data'
 import type { ComplaintHistoryItem, ComplaintReplyItem } from './student-data'
 import { bestEffort } from './action-result'
+
+// The S1 impersonation marker, threaded from the page's session
+// through the queue loaders so backfill and escalation audit rows
+// written during an impersonation session carry it (S1 rebase).
+// Undefined when nobody is impersonating — writeAudit then writes
+// the entry unchanged.
+type AuditImpersonation = { impersonatedBy: string; impersonationId: string } | undefined
 
 // Staff complaint data-access layer (Phase 2, A4). Mirrors the Phase 1
 // getStudentScope / getComplaintsData pattern: ONE place where staff
@@ -278,10 +285,12 @@ async function writeSlaBackfillAudit(
   row: { id: string; complaintNumber: string; category: ComplaintCategory },
   settings: CollegeSettings,
   due: Date,
+  impersonation?: AuditImpersonation,
 ): Promise<void> {
   await writeAudit({
     collegeId,
     actorId,
+    impersonation,
     action: 'COMPLAINT_SLA_BACKFILLED',
     entityType: 'Complaint',
     entityId: row.id,
@@ -306,6 +315,7 @@ async function backfillSlaDueAt(
   actorId: string,
   rows: ComplaintRow[],
   settings: CollegeSettings,
+  impersonation?: AuditImpersonation,
 ): Promise<void> {
   await Promise.all(
     rows
@@ -318,7 +328,7 @@ async function backfillSlaDueAt(
             data: { slaDueAt: due },
           })
           if (updated.count === 0) return // Another load backfilled it first.
-          await writeSlaBackfillAudit(collegeId, actorId, row, settings, due)
+          await writeSlaBackfillAudit(collegeId, actorId, row, settings, due, impersonation)
         }),
       ),
   )
@@ -329,6 +339,7 @@ async function loadComplaintQueue(
   actorId: string,
   baseWhere: Prisma.ComplaintWhereInput,
   filters: ComplaintQueueFilters,
+  impersonation?: AuditImpersonation,
 ): Promise<StaffComplaintsData> {
   const settings = await getCollegeSettings(collegeId)
   const now = new Date()
@@ -391,7 +402,7 @@ async function loadComplaintQueue(
     take,
   })
 
-  await backfillSlaDueAt(collegeId, actorId, pageRows, settings)
+  await backfillSlaDueAt(collegeId, actorId, pageRows, settings, impersonation)
 
   return {
     items: pageRows.map((r) => toDetail(r, settings, now, actorId)),
@@ -420,8 +431,15 @@ export async function getAdminComplaints(
   collegeId: string,
   actorId: string,
   filters: ComplaintQueueFilters,
+  impersonation?: AuditImpersonation,
 ): Promise<StaffComplaintsData> {
-  return loadComplaintQueue(collegeId, actorId, { collegeId, deletedAt: null }, filters)
+  return loadComplaintQueue(
+    collegeId,
+    actorId,
+    { collegeId, deletedAt: null },
+    filters,
+    impersonation,
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -444,7 +462,13 @@ export async function getFacultyComplaints(
           OR: [{ assignedToId: ctx.user.id }, { raisedBy: { departmentId: scope.department.id } }],
         }
       : { collegeId: scope.collegeId, deletedAt: null, assignedToId: ctx.user.id }
-  return loadComplaintQueue(scope.collegeId, ctx.user.id, baseWhere, filters)
+  return loadComplaintQueue(
+    scope.collegeId,
+    ctx.user.id,
+    baseWhere,
+    filters,
+    impersonationMarker(ctx),
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -563,7 +587,10 @@ export async function loadComplaintForStaff(
 
 const ESCALATION_NOTE_PREFIX = 'Escalated:'
 
-export async function evaluateComplaintEscalations(collegeId: string): Promise<void> {
+export async function evaluateComplaintEscalations(
+  collegeId: string,
+  impersonation?: AuditImpersonation,
+): Promise<void> {
   const settings = await getCollegeSettings(collegeId)
   const now = new Date()
   const rows = await prisma.complaint.findMany({
@@ -638,7 +665,7 @@ export async function evaluateComplaintEscalations(collegeId: string): Promise<v
     // audit row as the queue backfill (A4 fix round, spec nit 2).
     if (backfilled) {
       await bestEffort('Complaint SLA backfill (escalation)', () =>
-        writeSlaBackfillAudit(collegeId, null, row, settings, due),
+        writeSlaBackfillAudit(collegeId, null, row, settings, due, impersonation),
       )
     }
 
@@ -646,6 +673,7 @@ export async function evaluateComplaintEscalations(collegeId: string): Promise<v
       writeAudit({
         collegeId,
         actorId: null,
+        impersonation,
         action: 'COMPLAINT_ESCALATED',
         entityType: 'Complaint',
         entityId: row.id,

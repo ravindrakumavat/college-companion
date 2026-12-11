@@ -16,6 +16,7 @@ import {
   revokeAllSessions,
   updateNotificationPrefs,
 } from '@/lib/actions/auth'
+import { endMySupportSession, getMyActiveImpersonation } from '@/lib/actions/platform'
 
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
@@ -85,6 +86,15 @@ export default function SettingsPage() {
   const [qrDataUrl, setQrDataUrl] = useState('')
   const [backupCodes, setBackupCodes] = useState<string[]>([])
   const [otp, setOtp] = useState('')
+  // An active support session (S1): someone from the platform team is
+  // signed in as this user. The user can end it from here — their own
+  // sessions are untouched.
+  const [supportSession, setSupportSession] = useState<{
+    id: string
+    superAdminName: string
+    reason: string
+    expiresAt: string
+  } | null>(null)
 
   // Load the persisted notification preferences and 2FA status. The 2FA
   // dialog auto-opens when the app layout sends staff/admin here
@@ -95,6 +105,9 @@ export default function SettingsPage() {
       .catch(() => undefined)
     getSecurityStatus()
       .then((s) => setTwoFAEnabled(s.twoFactorEnabled))
+      .catch(() => undefined)
+    getMyActiveImpersonation()
+      .then((s) => setSupportSession(s))
       .catch(() => undefined)
   }, [])
 
@@ -388,6 +401,35 @@ export default function SettingsPage() {
                 Sign out everywhere
               </Button>
             </Row>
+
+            {/* Support session (S1): only when one is active. Ending it
+            stops the platform team's session — yours stays signed in. */}
+            {supportSession ? (
+              <Row
+                icon={ShieldCheck}
+                title="Support session active"
+                description={`Someone from the College Companion team (${supportSession.superAdminName}) is signed in as you to help with a problem: "${supportSession.reason}". It ends automatically at ${new Date(supportSession.expiresAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} — or you can end it now. Your own sessions are not affected.`}
+              >
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    void endMySupportSession()
+                      .then((result) => {
+                        if (result.ok) {
+                          toast.success(result.message)
+                          setSupportSession(null)
+                        } else {
+                          toast.error(result.message)
+                        }
+                      })
+                      .catch(() => toast.error('Could not end the support session — try again.'))
+                  }}
+                >
+                  End support session
+                </Button>
+              </Row>
+            ) : null}
           </GlassCard>
 
           <div className="mt-4">

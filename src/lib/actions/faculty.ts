@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { requireRole } from '@/lib/auth-server'
+import { requireRole, impersonationMarker } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import { getCollegeSettings } from '@/lib/college-settings'
 import { prisma } from '@/lib/prisma'
@@ -245,6 +245,7 @@ export async function createAttendanceSession(formData: FormData): Promise<Actio
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'ATTENDANCE_MARKED',
         entityType: 'AttendanceSession',
         entityId: session.id,
@@ -404,6 +405,7 @@ export async function editAttendanceRecords(formData: FormData): Promise<ActionR
         writeAudit({
           collegeId: scope.collegeId,
           actorId: ctx.user.id,
+          impersonation: impersonationMarker(ctx),
           action: 'ATTENDANCE_EDITED',
           entityType: 'AttendanceRecord',
           entityId: e.recordId,
@@ -515,6 +517,7 @@ export async function deleteAttendanceSession(formData: FormData): Promise<Actio
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'ATTENDANCE_SESSION_DELETED',
         entityType: 'AttendanceSession',
         entityId: session.id,
@@ -761,6 +764,7 @@ export async function createAssignment(formData: FormData): Promise<ActionResult
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'ASSIGNMENT_CREATED',
         entityType: 'Assignment',
         entityId: assignmentId,
@@ -949,6 +953,7 @@ export async function updateAssignment(formData: FormData): Promise<ActionResult
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'ASSIGNMENT_UPDATED',
         entityType: 'Assignment',
         entityId: assignment.id,
@@ -1023,6 +1028,7 @@ export async function removeAssignmentFile(formData: FormData): Promise<ActionRe
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'ASSIGNMENT_UPDATED',
         entityType: 'Assignment',
         entityId: assignment.id,
@@ -1104,6 +1110,7 @@ export async function publishAssignment(formData: FormData): Promise<ActionResul
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'ASSIGNMENT_PUBLISHED',
         entityType: 'Assignment',
         entityId: assignment.id,
@@ -1162,6 +1169,7 @@ export async function closeAssignment(formData: FormData): Promise<ActionResult>
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'ASSIGNMENT_CLOSED',
         entityType: 'Assignment',
         entityId: assignment.id,
@@ -1334,6 +1342,7 @@ export async function saveGrade(formData: FormData): Promise<ActionResult> {
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: isCorrection ? 'GRADE_CORRECTED' : 'GRADE_SAVED',
         entityType: 'Grade',
         entityId: grade.id,
@@ -1423,6 +1432,7 @@ export async function releaseGrades(formData: FormData): Promise<ActionResult> {
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'GRADE_RELEASED',
         entityType: 'Assignment',
         entityId: assignment.id,
@@ -1551,6 +1561,7 @@ export async function uploadFacultyNote(formData: FormData): Promise<ActionResul
       writeAudit({
         collegeId: scope.collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'NOTE_PUBLISHED',
         entityType: 'Note',
         entityId: note.id,
@@ -1640,6 +1651,7 @@ export async function deleteFacultyNote(formData: FormData): Promise<ActionResul
       writeAudit({
         collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'NOTE_DELETED',
         entityType: 'Note',
         entityId: note.id,
@@ -1762,6 +1774,7 @@ export async function postAnnouncement(formData: FormData): Promise<ActionResult
       writeAudit({
         collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'ANNOUNCEMENT_POSTED',
         entityType: 'Announcement',
         entityId: announcement.id,
@@ -1822,6 +1835,7 @@ export async function deleteAnnouncement(formData: FormData): Promise<ActionResu
       writeAudit({
         collegeId,
         actorId: ctx.user.id,
+        impersonation: impersonationMarker(ctx),
         action: 'ANNOUNCEMENT_DELETED',
         entityType: 'Announcement',
         entityId: row.id,

@@ -8,7 +8,7 @@ import type { ComplaintCategory, Prisma } from '@prisma/client'
 import { Prisma as PrismaNamespace } from '@prisma/client'
 
 import { prisma } from './prisma'
-import type { AuthContext } from './auth-server'
+import { impersonationMarker, type AuthContext } from './auth-server'
 import { getCollegeSettings } from './college-settings'
 import { pct } from './attendance'
 import { writeAudit } from './auth-lockout'
@@ -748,6 +748,7 @@ export async function auditReportExport(
     writeAudit({
       collegeId: ctx.collegeId,
       actorId: ctx.user.id,
+      impersonation: impersonationMarker(ctx),
       action: 'REPORT_EXPORTED',
       entityType: 'Report',
       entityId: report,
