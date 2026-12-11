@@ -609,6 +609,19 @@ subjectCode, sectionName, batchName, termName`). Templates are
 
 ## Phase 2, A2 — Admin user management (2026-12-10)
 
+- **Live defect, fixed 2026-12-11 (PR #27): the per-user Actions menu
+  items did nothing.** All six items (Re-send invite, Deactivate,
+  Reactivate, Reset password, Sign out everywhere, Manage roles) used
+  `onSelect` — Radix UI's menu API. This app's dropdown is Base UI
+  (`@base-ui/react/menu`), whose `Menu.Item` activates via `onClick`.
+  `onSelect` is also a valid DOM/React HTML attribute (text-selection
+  event), so TypeScript accepted it and the handler silently never
+  fired: clicking an item closed the menu with no dialog, toast or
+  state change. Fix: `onSelect` → `onClick` on all six items in
+  `admin-users-view.tsx` (the only `onSelect` usages in the codebase).
+  Rule going forward: Base UI menu items take `onClick`; `onSelect`
+  belongs to Radix and will compile but never run here.
+
 - **Routes:** `/admin/users` (list + promotion form). College admins manage every user of their college; HoD sees their department read-only (no actions); anyone else gets the polite `AdminOnlyNotice`. Extends `/admin/invite` and CSV import unchanged.
 - **Files created in this slice (rebase note):** `src/lib/admin-data.ts` and `src/lib/actions/admin.ts` have the SAME names as A1's files on the `phase-2/a1-structure` branch (A1's hold getAdminScope and 21 structure actions). A2 was written against main, which has no admin helpers yet — the two files must be merged at rebase time, not overwritten. A2 also touched `src/lib/nav.ts` (adminNav), `src/lib/student-data.ts` (ShellData.isAdmin), `src/components/shell/app-sidebar.tsx` (admin nav pick), and `src/components/shared/admin-only-notice.tsx` (optional description/body props; import page unchanged).
 - **Actions:** `deactivateUser` / `reactivateUser` (toggle isActive; deactivation revokes sessions in the same transaction; records are never deleted), `resetUserAccess` (revokes sessions, then sends the reset email — the security action is never held hostage by email), `revokeUserSessions` (sign out everywhere), `resendInvite` (pending accounts only), `grantRole` / `revokeRole`, `promoteStudents`. All require `requireCollegeAdmin()` outside the try; every target lookup is college-scoped (cross-college reads as "User not found").
