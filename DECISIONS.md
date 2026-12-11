@@ -534,6 +534,14 @@ subjectCode, sectionName, batchName, termName`). Templates are
   appear on the student notes page under the existing visibility
   rules; announcements appear on the student dashboard (pinned first,
   then newest) and as notifications.
+- **Admin announcements gap, fixed 2026-12-11 (PR #30):** the
+  `postAnnouncement` action always supported college admins posting
+  COLLEGE scope (and pinning), but the page gated FACULTY/HOD only,
+  so an admin had no way to post — found in A5 live verification.
+  The page now admits COLLEGE_ADMIN: an admin-only caller gets the
+  same view with no classes, college scope as the only/default
+  target, and pinning; admin nav gains Announcements. Server-side
+  rules unchanged.
 - **notifyScope() (`src/lib/notifications.ts`) is the scope →
   recipients resolver for this slice's announcement and note
   notifications.** SECTION → students enrolled in that section
