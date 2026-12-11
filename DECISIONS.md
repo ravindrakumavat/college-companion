@@ -639,6 +639,18 @@ subjectCode, sectionName, batchName, termName`). Templates are
   including the honest "reset email could not be sent" warning. Fix:
   `toast.success(result.message)` in both callers, matching every
   other caller in the app.
+- **Live defect, fixed 2026-12-11 (PR #29): access reset claimed
+  "Password-reset email sent" with no email service configured.**
+  `resetUserAccess` detected email failure by catching a throw from
+  `auth.api.requestPasswordReset`, but Better Auth deliberately never
+  throws there (it must not reveal whether an account exists), so the
+  send failure inside `sendAuthEmail` was swallowed and the admin was
+  told the email went out. Fix: `isEmailConfigured()` in
+  `src/lib/email.ts`; the action checks it first and returns the
+  honest "reset email could not be sent — no email service is
+  configured" warning (audit `emailSent: false`) when unconfigured.
+  Invite paths were not affected — `sendVerificationEmail` propagates
+  the throw (Phase 1 import warnings proved it live).
 
 - **Routes:** `/admin/users` (list + promotion form). College admins manage every user of their college; HoD sees their department read-only (no actions); anyone else gets the polite `AdminOnlyNotice`. Extends `/admin/invite` and CSV import unchanged.
 - **Files created in this slice (rebase note):** `src/lib/admin-data.ts` and `src/lib/actions/admin.ts` have the SAME names as A1's files on the `phase-2/a1-structure` branch (A1's hold getAdminScope and 21 structure actions). A2 was written against main, which has no admin helpers yet — the two files must be merged at rebase time, not overwritten. A2 also touched `src/lib/nav.ts` (adminNav), `src/lib/student-data.ts` (ShellData.isAdmin), `src/components/shell/app-sidebar.tsx` (admin nav pick), and `src/components/shared/admin-only-notice.tsx` (optional description/body props; import page unchanged).
