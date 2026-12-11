@@ -61,10 +61,12 @@ const updatePlanSchema = z.object({
   plan: z.enum(['CORE', 'PLUS', 'PRO']),
   studentLimit: optionalLimit(100000),
   storageLimitMb: optionalLimit(102400),
-  // No aiEnabled / aiDailyCap here on purpose: the plan form has no
-  // AI inputs in this slice, and reading them from FormData would
-  // clobber them to false / 0 on every save (S1 fix round). The
-  // stored values are preserved in updatePlan instead.
+  // Phase 3, C1: the plan form now carries the AI inputs. aiEnabled
+  // is the per-college kill switch; aiDailyCap may only lower the
+  // hard 200/day college cap enforced in src/lib/ai/companion.ts —
+  // the schema max keeps it from ever being stored above 200.
+  aiEnabled: z.preprocess((v) => v === 'true' || v === true, z.boolean()),
+  aiDailyCap: z.coerce.number().int().min(0).max(200),
 })
 
 const suspendSchema = z.object({
@@ -234,6 +236,8 @@ export async function updatePlan(formData: FormData): Promise<ActionResult> {
       plan: formData.get('plan'),
       studentLimit: formData.get('studentLimit'),
       storageLimitMb: formData.get('storageLimitMb'),
+      aiEnabled: formData.get('aiEnabled'),
+      aiDailyCap: formData.get('aiDailyCap'),
     })
     if (!input.success) {
       return { ok: false, message: 'Check the plan and limits and try again.' }
@@ -256,10 +260,8 @@ export async function updatePlan(formData: FormData): Promise<ActionResult> {
       plan: data.plan,
       studentLimit: data.studentLimit ?? null,
       storageLimitMb: data.storageLimitMb ?? null,
-      // AI plan fields are not editable in this slice: preserve the
-      // stored values (S1 fix round — the form never sends them).
-      aiEnabled: subscription.aiEnabled,
-      aiDailyCap: subscription.aiDailyCap,
+      aiEnabled: data.aiEnabled,
+      aiDailyCap: data.aiDailyCap,
     }
     await prisma.subscription.update({
       where: { id: subscription.id },

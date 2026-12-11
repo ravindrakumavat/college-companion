@@ -26,6 +26,7 @@ const PROTECTED_PREFIXES = [
   '/notes',
   '/complaints',
   '/notifications',
+  '/companion',
   '/profile',
   '/settings',
   '/admin',

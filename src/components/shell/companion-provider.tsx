@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { createContext, useContext, useState } from 'react'
 
-import { AskCompanion } from '@/components/shared/ask-companion'
+import { AskCompanion, type CompanionChatStatus } from '@/components/shared/ask-companion'
 
 type CompanionCtx = {
   open: boolean
@@ -12,13 +12,29 @@ type CompanionCtx = {
 
 const Ctx = createContext<CompanionCtx | null>(null)
 
-export function CompanionProvider({ children }: { children: React.ReactNode }) {
+export function CompanionProvider({
+  children,
+  status,
+  firstName,
+  initials,
+}: {
+  children: React.ReactNode
+  status: CompanionChatStatus
+  firstName: string
+  initials: string
+}) {
   const [open, setOpen] = useState(false)
 
   return (
     <Ctx.Provider value={{ open, setOpen }}>
       {children}
-      <AskCompanion open={open} onOpenChange={setOpen} />
+      <AskCompanion
+        open={open}
+        onOpenChange={setOpen}
+        status={status}
+        firstName={firstName}
+        initials={initials}
+      />
     </Ctx.Provider>
   )
 }

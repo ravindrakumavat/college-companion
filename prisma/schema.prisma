@@ -183,6 +183,26 @@ enum ImportType {
   ENROLMENTS
 }
 
+// Phase 3, C1: outcome of one AI companion request. Every attempt is
+// logged — including refusals — because the daily caps are counted
+// from this log (attempts count, so a failing provider cannot be
+// hammered) and usage per college is measured from it.
+enum AiRequestStatus {
+  OK
+  UNAVAILABLE
+  CAP_USER
+  CAP_COLLEGE
+  KILL_SWITCH
+  NO_KEY
+  PROVIDER_ERROR
+  QUOTA
+}
+
+enum AiFeedback {
+  HELPFUL
+  REPORTED
+}
+
 // ---------------------------------------------------------------------------
 // Tenancy & identity
 // ---------------------------------------------------------------------------
@@ -234,74 +254,76 @@ model College {
   invoices           Invoice[]
   importJobs         ImportJob[]
   impersonations     ImpersonationSession[]
+  aiRequestLogs      AiRequestLog[]
 
   @@map("colleges")
 }
 
 model User {
-  id            String      @id @default(cuid())
+  id                  String      @id @default(cuid())
   // Null only for platform super-admins, who belong to no tenant.
-  collegeId     String?
-  college       College?    @relation(fields: [collegeId], references: [id], onDelete: Restrict)
-  email         String
-  passwordHash  String?
-  name          String
-  phone         String?
-  avatarUrl     String?
-  rollNumber    String?
-  departmentId  String?
-  department    Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  address       String?
+  collegeId           String?
+  college             College?    @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  email               String
+  passwordHash        String?
+  name                String
+  phone               String?
+  avatarUrl           String?
+  rollNumber          String?
+  departmentId        String?
+  department          Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  address             String?
   // Boolean (not DateTime): the Better Auth Prisma adapter requires
   // `emailVerified` to be a boolean. The Phase 0 DateTime was migrated to
   // boolean in migration `phase1_auth` (true = verified; the verified-at
   // timestamp was never used by any feature).
-  emailVerified Boolean     @default(false)
-  isActive      Boolean     @default(true)
-  deletedAt     DateTime?
+  emailVerified       Boolean     @default(false)
+  isActive            Boolean     @default(true)
+  deletedAt           DateTime?
   // Login lockout (Phase 1, DB-backed — no in-memory rate limiting).
-  failedLoginAttempts Int      @default(0)
+  failedLoginAttempts Int         @default(0)
   lockedUntil         DateTime?
   // Set by the better-auth `twoFactor` plugin when TOTP is enabled.
-  twoFactorEnabled Boolean @default(false)
+  twoFactorEnabled    Boolean     @default(false)
   // True while an admin-invited account has not set its first password.
   // The activation page only works while this is set (see
   // src/lib/actions/auth.ts `setInitialPassword`).
-  mustSetPassword Boolean @default(false)
+  mustSetPassword     Boolean     @default(false)
   // Per-user notification preferences (persisted settings, Phase 1).
   // Untyped Json for now; the shape is validated with Zod at the app layer.
-  notificationPrefs Json @default("{}")
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  notificationPrefs   Json        @default("{}")
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
 
-  roles              UserRole[]
-  sessions           Session[]
-  accounts           Account[]
-  twoFactor          TwoFactor?
-  enrolments         Enrolment[]         @relation("EnrolledStudent")
-  facultyAssignments FacultyAssignment[] @relation("AssignedFaculty")
-  markedSessions     AttendanceSession[] @relation("MarkedBy")
-  attendanceRecords  AttendanceRecord[]  @relation("RecordStudent")
-  markedRecords      AttendanceRecord[]  @relation("RecordMarkedBy")
-  submissions        Submission[]        @relation("SubmissionStudent")
-  gradesGiven        Grade[]             @relation("GradedBy")
-  assignmentsCreated Assignment[]        @relation("AssignmentCreator")
-  files              File[]              @relation("FileOwner")
-  notes              Note[]              @relation("NoteUploader")
-  announcements      Announcement[]      @relation("AnnouncementAuthor")
-  timetableSlots     TimetableSlot[]     @relation("SlotFaculty")
-  complaintsRaised   Complaint[]         @relation("ComplaintRaiser")
-  complaintsAssigned Complaint[]         @relation("ComplaintAssignee")
-  complaintReplies   ComplaintReply[]    @relation("ReplyAuthor")
-  complaintHistory   ComplaintHistory[]  @relation("HistoryActor")
-  notifications      Notification[]      @relation("NotificationUser")
-  auditLogs          AuditLog[]          @relation("AuditActor")
-  importJobs         ImportJob[]         @relation("ImportCreator")
+  roles                UserRole[]
+  sessions             Session[]
+  accounts             Account[]
+  twoFactor            TwoFactor?
+  enrolments           Enrolment[]            @relation("EnrolledStudent")
+  facultyAssignments   FacultyAssignment[]    @relation("AssignedFaculty")
+  markedSessions       AttendanceSession[]    @relation("MarkedBy")
+  attendanceRecords    AttendanceRecord[]     @relation("RecordStudent")
+  markedRecords        AttendanceRecord[]     @relation("RecordMarkedBy")
+  submissions          Submission[]           @relation("SubmissionStudent")
+  gradesGiven          Grade[]                @relation("GradedBy")
+  assignmentsCreated   Assignment[]           @relation("AssignmentCreator")
+  files                File[]                 @relation("FileOwner")
+  notes                Note[]                 @relation("NoteUploader")
+  announcements        Announcement[]         @relation("AnnouncementAuthor")
+  timetableSlots       TimetableSlot[]        @relation("SlotFaculty")
+  complaintsRaised     Complaint[]            @relation("ComplaintRaiser")
+  complaintsAssigned   Complaint[]            @relation("ComplaintAssignee")
+  complaintReplies     ComplaintReply[]       @relation("ReplyAuthor")
+  complaintHistory     ComplaintHistory[]     @relation("HistoryActor")
+  notifications        Notification[]         @relation("NotificationUser")
+  auditLogs            AuditLog[]             @relation("AuditActor")
+  importJobs           ImportJob[]            @relation("ImportCreator")
   // Impersonation sessions this user started (as super-admin) and was
   // the target of (as a college user). Both relations are Restrict:
   // ending a session never deletes the people involved.
-  adminImpersonations ImpersonationSession[] @relation("ImpersonationSuperAdmin")
+  adminImpersonations  ImpersonationSession[] @relation("ImpersonationSuperAdmin")
   impersonatedSessions ImpersonationSession[] @relation("ImpersonationTarget")
+  aiRequestLogs        AiRequestLog[]
 
   @@unique([collegeId, email])
   // Roll numbers are unique per college (backstop for the import
@@ -331,22 +353,22 @@ model UserRole {
 }
 
 model Session {
-  id         String   @id @default(cuid())
-  collegeId  String?
-  college    College? @relation(fields: [collegeId], references: [id], onDelete: Restrict)
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id        String    @id @default(cuid())
+  collegeId String?
+  college   College?  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   // NOTE: `token` holds better-auth's session token unhashed — the
   // adapter requires it. See DECISIONS.md ("Known risks"). `revokedAt`
   // is retained for audit use; revocation deletes the row via
   // better-auth's revoke APIs.
-  token      String   @unique
-  expiresAt  DateTime
-  ipAddress  String?
-  userAgent  String?
-  revokedAt  DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  token     String    @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   @@index([collegeId])
   @@index([userId])
@@ -434,16 +456,16 @@ model Department {
 }
 
 model Programme {
-  id            String   @id @default(cuid())
+  id            String     @id @default(cuid())
   collegeId     String
-  college       College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  college       College    @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   departmentId  String
   department    Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   name          String
   code          String
   durationYears Int?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   batches Batch[]
 
@@ -453,16 +475,16 @@ model Programme {
 }
 
 model Batch {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   collegeId   String
-  college     College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  college     College   @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   programmeId String
   programme   Programme @relation(fields: [programmeId], references: [id], onDelete: Restrict)
   name        String // e.g. "2021-2025"
   startYear   Int
   endYear     Int?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   sections   Section[]
   enrolments Enrolment[]
@@ -521,19 +543,19 @@ model Term {
 }
 
 model Subject {
-  id           String   @id @default(cuid())
+  id           String     @id @default(cuid())
   collegeId    String
-  college      College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  college      College    @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   departmentId String
   department   Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   termId       String
-  term         Term     @relation(fields: [termId], references: [id], onDelete: Restrict)
+  term         Term       @relation(fields: [termId], references: [id], onDelete: Restrict)
   code         String
   name         String
   color        String?
   credits      Int?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   enrolments         Enrolment[]
   facultyAssignments FacultyAssignment[]
@@ -554,22 +576,22 @@ model Subject {
 // ---------------------------------------------------------------------------
 
 model Enrolment {
-  id         String          @id @default(cuid())
-  collegeId  String
-  college    College         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
-  studentId  String
-  student    User            @relation("EnrolledStudent", fields: [studentId], references: [id], onDelete: Restrict)
-  subjectId  String
-  subject    Subject         @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-  sectionId  String
-  section    Section         @relation(fields: [sectionId], references: [id], onDelete: Restrict)
-  batchId    String?
-  batch      Batch?          @relation(fields: [batchId], references: [id], onDelete: SetNull)
-  termId     String
-  term       Term            @relation(fields: [termId], references: [id], onDelete: Restrict)
-  status     EnrolmentStatus @default(ACTIVE)
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  id        String          @id @default(cuid())
+  collegeId String
+  college   College         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  studentId String
+  student   User            @relation("EnrolledStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  subjectId String
+  subject   Subject         @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  sectionId String
+  section   Section         @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  batchId   String?
+  batch     Batch?          @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  termId    String
+  term      Term            @relation(fields: [termId], references: [id], onDelete: Restrict)
+  status    EnrolmentStatus @default(ACTIVE)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
   @@unique([studentId, subjectId, termId])
   @@index([collegeId, studentId])
@@ -578,19 +600,19 @@ model Enrolment {
 }
 
 model FacultyAssignment {
-  id         String   @id @default(cuid())
-  collegeId  String
-  college    College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
-  facultyId  String
-  faculty    User     @relation("AssignedFaculty", fields: [facultyId], references: [id], onDelete: Restrict)
-  subjectId  String
-  subject    Subject  @relation(fields: [subjectId], references: [id], onDelete: Restrict)
-  sectionId  String
-  section    Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
-  termId     String
-  term       Term     @relation(fields: [termId], references: [id], onDelete: Restrict)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id        String   @id @default(cuid())
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  facultyId String
+  faculty   User     @relation("AssignedFaculty", fields: [facultyId], references: [id], onDelete: Restrict)
+  subjectId String
+  subject   Subject  @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  sectionId String
+  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  termId    String
+  term      Term     @relation(fields: [termId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([facultyId, subjectId, sectionId, termId])
   @@index([collegeId, facultyId])
@@ -628,19 +650,19 @@ model AttendanceSession {
 }
 
 model AttendanceRecord {
-  id         String           @id @default(cuid())
+  id         String            @id @default(cuid())
   collegeId  String
-  college    College          @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  college    College           @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   sessionId  String
   session    AttendanceSession @relation(fields: [sessionId], references: [id], onDelete: Restrict)
   studentId  String
-  student    User             @relation("RecordStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  student    User              @relation("RecordStudent", fields: [studentId], references: [id], onDelete: Restrict)
   status     AttendanceStatus
   markedById String?
-  markedBy   User?            @relation("RecordMarkedBy", fields: [markedById], references: [id], onDelete: SetNull)
+  markedBy   User?             @relation("RecordMarkedBy", fields: [markedById], references: [id], onDelete: SetNull)
   deletedAt  DateTime?
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
 
   @@unique([sessionId, studentId])
   @@index([collegeId, studentId])
@@ -684,21 +706,21 @@ model Assignment {
 }
 
 model Submission {
-  id           String   @id @default(cuid())
+  id           String     @id @default(cuid())
   collegeId    String
-  college      College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  college      College    @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   assignmentId String
   assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Restrict)
   studentId    String
-  student      User     @relation("SubmissionStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  student      User       @relation("SubmissionStudent", fields: [studentId], references: [id], onDelete: Restrict)
   fileId       String?
-  file         File?    @relation("SubmissionFile", fields: [fileId], references: [id], onDelete: SetNull)
+  file         File?      @relation("SubmissionFile", fields: [fileId], references: [id], onDelete: SetNull)
   note         String?
-  submittedAt  DateTime @default(now())
-  isLate       Boolean  @default(false)
+  submittedAt  DateTime   @default(now())
+  isLate       Boolean    @default(false)
   deletedAt    DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   grade Grade?
 
@@ -708,22 +730,22 @@ model Submission {
 }
 
 model Grade {
-  id           String   @id @default(cuid())
+  id           String     @id @default(cuid())
   collegeId    String
-  college      College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
-  submissionId String   @unique
+  college      College    @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  submissionId String     @unique
   submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
   marks        Decimal?
   totalMarks   Decimal?
   gradeLetter  String?
   feedback     String?
   // Unreleased grades are invisible to students.
-  released     Boolean  @default(false)
+  released     Boolean    @default(false)
   gradedById   String?
-  gradedBy     User?    @relation("GradedBy", fields: [gradedById], references: [id], onDelete: SetNull)
+  gradedBy     User?      @relation("GradedBy", fields: [gradedById], references: [id], onDelete: SetNull)
   deletedAt    DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   @@index([collegeId, released])
   @@map("grades")
@@ -786,50 +808,50 @@ model Note {
 }
 
 model Announcement {
-  id         String               @id @default(cuid())
-  collegeId  String
-  college    College              @relation(fields: [collegeId], references: [id], onDelete: Restrict)
-  title      String
-  body       String
-  category   AnnouncementCategory
-  postedById String?
-  postedBy   User?                @relation("AnnouncementAuthor", fields: [postedById], references: [id], onDelete: SetNull)
-  targetScope AnnouncementScope @default(COLLEGE)
-  targetId   String?
-  pinned     Boolean              @default(false)
-  deletedAt  DateTime?
-  createdAt  DateTime             @default(now())
-  updatedAt  DateTime             @updatedAt
+  id          String               @id @default(cuid())
+  collegeId   String
+  college     College              @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  title       String
+  body        String
+  category    AnnouncementCategory
+  postedById  String?
+  postedBy    User?                @relation("AnnouncementAuthor", fields: [postedById], references: [id], onDelete: SetNull)
+  targetScope AnnouncementScope    @default(COLLEGE)
+  targetId    String?
+  pinned      Boolean              @default(false)
+  deletedAt   DateTime?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
 
   @@index([collegeId, pinned, createdAt])
   @@map("announcements")
 }
 
 model TimetableSlot {
-  id         String   @id @default(cuid())
-  collegeId  String
-  college    College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
-  termId     String
-  term       Term     @relation(fields: [termId], references: [id], onDelete: Restrict)
-  sectionId  String
-  section    Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
-  subjectId  String?
-  subject    Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
-  facultyId  String?
-  faculty    User?    @relation("SlotFaculty", fields: [facultyId], references: [id], onDelete: SetNull)
-  title      String? // for non-subject slots (Mentoring Hour, Project Review)
-  dayOfWeek  Int // 0 = Monday ... 5 = Saturday
-  startTime  String // "09:00"
-  endTime    String // "10:00"
-  room       String?
-  type       SlotType @default(LECTURE)
-  isExam     Boolean  @default(false)
+  id        String   @id @default(cuid())
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  termId    String
+  term      Term     @relation(fields: [termId], references: [id], onDelete: Restrict)
+  sectionId String
+  section   Section  @relation(fields: [sectionId], references: [id], onDelete: Restrict)
+  subjectId String?
+  subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+  facultyId String?
+  faculty   User?    @relation("SlotFaculty", fields: [facultyId], references: [id], onDelete: SetNull)
+  title     String? // for non-subject slots (Mentoring Hour, Project Review)
+  dayOfWeek Int // 0 = Monday ... 5 = Saturday
+  startTime String // "09:00"
+  endTime   String // "10:00"
+  room      String?
+  type      SlotType @default(LECTURE)
+  isExam    Boolean  @default(false)
   // A3: an unpublished slot is a cancelled lecture — invisible to
   // students and excluded from the .ics export. Faculty still see
   // their own unpublished slots on their dashboard, marked as such.
-  published  Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([collegeId, termId, sectionId, dayOfWeek])
   @@map("timetable_slots")
@@ -886,18 +908,18 @@ model ComplaintReply {
 }
 
 model ComplaintHistory {
-  id          String          @id @default(cuid())
+  id          String                 @id @default(cuid())
   collegeId   String
-  college     College         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  college     College                @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   complaintId String
-  complaint   Complaint       @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  complaint   Complaint              @relation(fields: [complaintId], references: [id], onDelete: Restrict)
   actorId     String?
-  actor       User?           @relation("HistoryActor", fields: [actorId], references: [id], onDelete: SetNull)
+  actor       User?                  @relation("HistoryActor", fields: [actorId], references: [id], onDelete: SetNull)
   action      ComplaintHistoryAction
   fromStatus  ComplaintStatus?
   toStatus    ComplaintStatus?
   note        String?
-  createdAt   DateTime        @default(now())
+  createdAt   DateTime               @default(now())
 
   @@index([collegeId, complaintId, createdAt])
   @@map("complaint_history")
@@ -908,19 +930,19 @@ model ComplaintHistory {
 // ---------------------------------------------------------------------------
 
 model Notification {
-  id         String           @id @default(cuid())
-  collegeId  String
-  college    College          @relation(fields: [collegeId], references: [id], onDelete: Restrict)
-  userId     String
-  user       User             @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
-  title      String
-  body       String
-  type       NotificationType
-  relatedId  String?
-  isRead     Boolean          @default(false)
-  readAt     DateTime?
-  createdAt  DateTime         @default(now())
-  updatedAt  DateTime         @updatedAt
+  id        String           @id @default(cuid())
+  collegeId String
+  college   College          @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  userId    String
+  user      User             @relation("NotificationUser", fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  type      NotificationType
+  relatedId String?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
 
   @@index([collegeId, userId, isRead])
   @@map("notifications")
@@ -963,23 +985,55 @@ model AuditLog {
 // `revokedById` is a plain id (no relation): the ended-by detail lives
 // on the IMPERSONATION_ENDED audit entry.
 model ImpersonationSession {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   collegeId    String
-  college      College  @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  college      College   @relation(fields: [collegeId], references: [id], onDelete: Restrict)
   superAdminId String
-  superAdmin   User     @relation("ImpersonationSuperAdmin", fields: [superAdminId], references: [id], onDelete: Restrict)
+  superAdmin   User      @relation("ImpersonationSuperAdmin", fields: [superAdminId], references: [id], onDelete: Restrict)
   targetUserId String
-  targetUser   User     @relation("ImpersonationTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
-  sessionId    String   @unique
+  targetUser   User      @relation("ImpersonationTarget", fields: [targetUserId], references: [id], onDelete: Restrict)
+  sessionId    String    @unique
   reason       String
-  startedAt    DateTime @default(now())
+  startedAt    DateTime  @default(now())
   expiresAt    DateTime
   endedAt      DateTime?
   revokedById  String?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
 
   @@index([collegeId, startedAt])
   @@map("impersonation_sessions")
+}
+
+// AI companion request log (Phase 3, C1). One row per attempt —
+// answered, refused by a cap or the kill switch, or failed at the
+// provider — because the hard daily caps (20/user, 200/college,
+// Asia/Kolkata day) are counted from this table and per-college
+// usage is measured from it. The question and answer text are NOT
+// stored: metering and feedback need only the outcome, and keeping
+// free-text questions out of the database is the privacy-safer
+// default. `feedback`/`feedbackNote` are set by the asker from the
+// chat UI (own row only). Relations are Restrict, like the audit
+// log: usage history never deletes the people or college involved.
+model AiRequestLog {
+  id               String          @id @default(cuid())
+  collegeId        String
+  college          College         @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  userId           String
+  user             User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  // Provider model id actually used (e.g. gemini-2.5-flash-lite);
+  // recorded even for refusals so usage reporting can name it.
+  model            String
+  status           AiRequestStatus
+  promptTokens     Int?
+  completionTokens Int?
+  latencyMs        Int             @default(0)
+  feedback         AiFeedback?
+  feedbackNote     String?
+  createdAt        DateTime        @default(now())
+
+  @@index([collegeId, createdAt])
+  @@index([userId, createdAt])
+  @@map("ai_request_logs")
 }
 
 model Subscription {
