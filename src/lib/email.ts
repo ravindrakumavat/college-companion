@@ -62,30 +62,42 @@ export async function sendEmail({
     console.log(`[email:logged] to=${to} subject=${subject}\n${text}`)
     return { status: 'logged', reason: 'RESEND_API_KEY not configured — logged instead of sent.' }
   }
-  try {
-    const response = await fetch(RESEND_API_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ from: fromAddress(), to, subject, html, text }),
-      signal: AbortSignal.timeout(15000),
-    })
-    if (!response.ok) {
-      // Provider error bodies can echo request details; record only
-      // the status, never the body or the key.
-      return { status: 'failed', reason: `Resend responded ${response.status}.` }
-    }
-    const data = (await response.json().catch(() => null)) as { id?: string } | null
-    return { status: 'sent', providerId: data?.id ?? null }
-  } catch (error) {
-    return {
-      status: 'failed',
-      reason:
-        error instanceof Error
-          ? `Resend request failed: ${error.message}`
-          : 'Resend request failed.',
+  // Resend free tier allows 2 requests/second; a college-wide
+  // announcement bursts past that and gets 429s (seen live
+  // 2026-12-11: 15 of 25 FAILED 429). Retry 429 with backoff.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(RESEND_API_URL, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ from: fromAddress(), to, subject, html, text }),
+        signal: AbortSignal.timeout(15000),
+      })
+      if (response.status === 429 && attempt < 3) {
+        await new Promise((r) => setTimeout(r, 600 * (attempt + 1)))
+        continue
+      }
+      if (!response.ok) {
+        // Provider error bodies can echo request details; record only
+        // the status, never the body or the key. Note: 403 from the
+        // shared onboarding@resend.dev sender means the recipient is
+        // not the Resend account owner — real sending needs a
+        // verified domain (EMAIL_FROM).
+        return { status: 'failed', reason: `Resend responded ${response.status}.` }
+      }
+      const data = (await response.json().catch(() => null)) as { id?: string } | null
+      return { status: 'sent', providerId: data?.id ?? null }
+    } catch (error) {
+      return {
+        status: 'failed',
+        reason:
+          error instanceof Error
+            ? `Resend request failed: ${error.message}`
+            : 'Resend request failed.',
+      }
     }
   }
 }

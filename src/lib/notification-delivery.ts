@@ -161,27 +161,27 @@ export async function dispatchEmailNotifications(input: {
     })
   }
 
-  // Send in small parallel batches so a college-wide announcement
-  // does not serialise hundreds of HTTPS calls into the request.
+  // Pace sends: Resend free tier is 2 requests/second, so parallel
+  // batches burst into 429s (live 2026-12-11). Sequential with a
+  // 550ms gap stays under the limit; sendEmail also retries 429.
   const toSend = decisions.filter((d) => d.action === 'send' && d.to)
-  for (let i = 0; i < toSend.length; i += 10) {
-    await Promise.all(
-      toSend.slice(i, i + 10).map(async (d) => {
-        const result = await sendEmail({ to: d.to!, ...email })
-        await prisma.notificationDelivery.create({
-          data: {
-            ...base,
-            userId: d.recipient.userId,
-            notificationId: d.recipient.notificationId,
-            status:
-              result.status === 'sent' ? 'SENT' : result.status === 'logged' ? 'LOGGED' : 'FAILED',
-            reason: result.status === 'sent' ? null : result.reason,
-            providerId: result.status === 'sent' ? result.providerId : null,
-            sentAt: result.status === 'sent' ? new Date() : null,
-          },
-        })
-      }),
-    )
+  for (const d of toSend) {
+    await (async () => {
+      const result = await sendEmail({ to: d.to!, ...email })
+      await prisma.notificationDelivery.create({
+        data: {
+          ...base,
+          userId: d.recipient.userId,
+          notificationId: d.recipient.notificationId,
+          status:
+            result.status === 'sent' ? 'SENT' : result.status === 'logged' ? 'LOGGED' : 'FAILED',
+          reason: result.status === 'sent' ? null : result.reason,
+          providerId: result.status === 'sent' ? result.providerId : null,
+          sentAt: result.status === 'sent' ? new Date() : null,
+        },
+      })
+    })()
+    await new Promise((r) => setTimeout(r, 550))
   }
 }
 
