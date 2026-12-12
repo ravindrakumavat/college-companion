@@ -18,7 +18,7 @@ import {
   FILE_LIMITS,
   getFileStorage,
   StorageNotConfiguredError,
-  validateUploadFile,
+  validateUploadContent,
 } from '@/lib/files/storage'
 import { fileFrom } from '@/lib/form-data'
 import { COMPLAINT_CATEGORY_OPTIONS } from '@/lib/admin-settings'
@@ -218,7 +218,7 @@ export async function updateCollegeSettings(formData: FormData): Promise<ActionR
     const logoFile = fileFrom(formData, 'logo')
     let newLogoKey: string | null = null
     if (logoFile) {
-      const problem = validateUploadFile(logoFile, FILE_LIMITS.logoMimeTypes)
+      const problem = await validateUploadContent(logoFile, FILE_LIMITS.logoMimeTypes)
       if (problem) return { ok: false, message: problem }
       try {
         const ref = await getFileStorage().upload({

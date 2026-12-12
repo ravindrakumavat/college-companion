@@ -6,6 +6,8 @@ import type { AuthContext } from '@/lib/auth-server'
 import { prisma } from '@/lib/prisma'
 import { AiProviderError, getAiProvider } from './provider'
 import { buildCompanionContext } from './context'
+import { createBurstLimiter } from '@/lib/rate-limit'
+import { headers } from 'next/headers'
 import { AI_USER_DAILY_CAP, COUNTED_AI_STATUSES, aiRemainingToday, collegeAiCap } from './caps'
 
 // AI companion service (Phase 3, C1). Enforcement order per attempt:
@@ -212,9 +214,38 @@ async function companionStatus(ctx: AuthContext): Promise<CompanionStatus> {
   return { available: true, reason: null, message: null, ...remaining }
 }
 
+// Per-IP burst guard (D2), on top of the DB-counted user/college
+// daily caps: 30 questions/minute from one IP per instance. A
+// college NAT shares an IP, so this is set well above legitimate
+// classroom use; it only blunts a script hammering the endpoint.
+// In-memory = per serverless instance (see rate-limit.ts).
+const ipBurstLimiter = createBurstLimiter(30, 60_000)
+
+async function ipBurstExceeded(): Promise<boolean> {
+  try {
+    const forwarded = (await headers()).get('x-forwarded-for')
+    // Vercel sets x-forwarded-for; first entry is the client.
+    const ip = forwarded?.split(',')[0]?.trim()
+    if (!ip) return false
+    return !ipBurstLimiter.allow(ip)
+  } catch {
+    return false
+  }
+}
+
 export async function askCompanion(ctx: AuthContext, question: string): Promise<CompanionResult> {
   const provider = getAiProvider()
   const startedAt = Date.now()
+
+  if (await ipBurstExceeded()) {
+    const gate = ctx.collegeId ? await gateState(ctx, ctx.collegeId) : null
+    return {
+      ok: false,
+      reason: 'quota',
+      message: MESSAGES.quota,
+      remainingToday: gate?.remainingToday ?? AI_USER_DAILY_CAP,
+    }
+  }
 
   // Support sessions must not spend the college's AI quota or read
   // AI answers as the user (same reasoning as credential changes).

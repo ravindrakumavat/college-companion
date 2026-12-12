@@ -17,6 +17,8 @@ import 'server-only'
 
 import { BlobNotFoundError, del, issueSignedToken, presignUrl, put } from '@vercel/blob'
 
+import { SNIFF_BYTES, contentMatchesMime } from './sniff'
+
 export { BlobNotFoundError }
 
 /**
@@ -199,8 +201,9 @@ export async function deleteBlobBestEffort(storage: FileStorage, key: string): P
 // ---------------------------------------------------------------------------
 // Upload validation — shared by assignment submissions and note uploads.
 // Type is checked by MIME type, falling back to the file extension when
-// the browser reports no MIME type. Content-sniffing (verify type by
-// content, not extension) and virus scanning belong to T3.
+// the browser reports no MIME type, AND by content (magic bytes, D2):
+// the claimed type must match the actual bytes. Virus scanning remains
+// a provider plug-in (scan.ts); files stay labelled UNSCANNED until then.
 // ---------------------------------------------------------------------------
 
 export const FILE_LIMITS = {
@@ -267,6 +270,27 @@ export function validateUploadFile(file: File, allowedMimeTypes: readonly string
   const mime = file.type || EXTENSION_TO_MIME[ext] || ''
   if (!allowedMimeTypes.includes(mime)) {
     return 'That file type is not accepted here.'
+  }
+  return null
+}
+
+/**
+ * Full upload validation: size + allowlist (validateUploadFile),
+ * then magic-byte verification that the content really is the
+ * claimed type (D2). Every upload path must use this, not the sync
+ * check alone — MIME type and extension are client-controlled.
+ */
+export async function validateUploadContent(
+  file: File,
+  allowedMimeTypes: readonly string[],
+): Promise<string | null> {
+  const problem = validateUploadFile(file, allowedMimeTypes)
+  if (problem) return problem
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
+  const mime = file.type || EXTENSION_TO_MIME[ext] || ''
+  const head = new Uint8Array(await file.slice(0, SNIFF_BYTES).arrayBuffer())
+  if (!contentMatchesMime(head, mime)) {
+    return 'That file does not look like the type it claims to be. Export it again and re-upload.'
   }
   return null
 }

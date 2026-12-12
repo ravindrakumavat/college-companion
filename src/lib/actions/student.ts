@@ -17,7 +17,7 @@ import {
   deleteBlobBestEffort,
   getFileStorage,
   noteTypeFromMime,
-  validateUploadFile,
+  validateUploadContent,
 } from '@/lib/files/storage'
 import { fileFrom } from '@/lib/form-data'
 import { notify, notifyCollegeAdmins } from '@/lib/notifications'
@@ -113,7 +113,7 @@ export async function submitAssignment(formData: FormData): Promise<ActionResult
 
     const file = fileFrom(formData, 'file')
     if (!file) return { ok: false, message: 'Attach a file to submit.' }
-    const fileError = validateUploadFile(file, FILE_LIMITS.submissionMimeTypes)
+    const fileError = await validateUploadContent(file, FILE_LIMITS.submissionMimeTypes)
     if (fileError) return { ok: false, message: fileError }
     // On a resubmission the superseded file's bytes are still counted
     // as live here (its row is soft-deleted inside the transaction
@@ -595,7 +595,7 @@ export async function uploadNote(formData: FormData): Promise<ActionResult> {
 
     const file = fileFrom(formData, 'file')
     if (!file) return { ok: false, message: 'Attach a file to upload.' }
-    const fileError = validateUploadFile(file, FILE_LIMITS.noteMimeTypes)
+    const fileError = await validateUploadContent(file, FILE_LIMITS.noteMimeTypes)
     if (fileError) return { ok: false, message: fileError }
     const quotaError = await checkCollegeStorageQuota(scope.collegeId, file.size)
     if (quotaError) return { ok: false, message: quotaError }

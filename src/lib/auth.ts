@@ -532,6 +532,36 @@ export const auth = betterAuth({
       await sendLoggedAuthEmail({ user, event: 'auth:verification', email })
     },
   },
+  // Rate limits (Phase 4, D2). Better Auth enables its limiter in
+  // production by default, keyed by IP + path, with special rules
+  // of 3 sign-ins per 10s and 3 reset emails per 60s PER IP. Behind
+  // a college NAT (a whole lab / hostel on one public IP) that
+  // locks out legitimate students, so the per-IP rules here are
+  // deliberately generous flood guards only. The real brute-force
+  // defence is per-account: the DB lockout above (5 failures →
+  // 15 min, hooks.before) cannot be diluted by NAT or serverless
+  // instances. Storage stays in-memory (per instance on Vercel);
+  // database storage would need a RateLimit model + migration and
+  // adds a DB write to every auth request — revisit if abuse is
+  // ever observed (docs/security.md).
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 300,
+    customRules: {
+      // ~5 sign-ins/second sustained from one IP: far above a lab
+      // of students signing in, far below a credential-stuffing run
+      // (which the per-account lockout stops anyway).
+      '/sign-in/email': { window: 60, max: 300 },
+      '/sign-up/email': { window: 60, max: 60 },
+      // Email-sending endpoints: bound mail-bombing from one IP
+      // without blocking a hostel's worth of genuine resets.
+      '/request-password-reset': { window: 60, max: 30 },
+      '/send-verification-email': { window: 60, max: 30 },
+      '/change-password': { window: 60, max: 60 },
+      '/two-factor/verify-totp': { window: 60, max: 120 },
+    },
+  },
   plugins: [twoFactor()],
   hooks: {
     // Login lockout, enforced before better-auth checks the password.

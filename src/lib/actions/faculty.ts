@@ -15,7 +15,7 @@ import {
   getFileStorage,
   noteTypeFromMime,
   StorageNotConfiguredError,
-  validateUploadFile,
+  validateUploadContent,
 } from '@/lib/files/storage'
 import { checkCollegeStorageQuota } from '@/lib/files/quota'
 import { scanUploadedFile } from '@/lib/files/scan'
@@ -642,7 +642,7 @@ async function uploadAssignmentFile(
   file: File,
   ownerId: string,
 ): Promise<{ key: string } | { error: string }> {
-  const fileError = validateUploadFile(file, FILE_LIMITS.noteMimeTypes)
+  const fileError = await validateUploadContent(file, FILE_LIMITS.noteMimeTypes)
   if (fileError) return { error: fileError }
   const quotaError = await checkCollegeStorageQuota(scope.collegeId, file.size)
   if (quotaError) return { error: quotaError }
@@ -1488,7 +1488,7 @@ export async function uploadFacultyNote(formData: FormData): Promise<ActionResul
 
     const file = fileFrom(formData, 'file')
     if (!file) return { ok: false, message: 'Attach a file to upload.' }
-    const fileError = validateUploadFile(file, FILE_LIMITS.noteMimeTypes)
+    const fileError = await validateUploadContent(file, FILE_LIMITS.noteMimeTypes)
     if (fileError) return { ok: false, message: fileError }
     const quotaError = await checkCollegeStorageQuota(scope.collegeId, file.size)
     if (quotaError) return { ok: false, message: quotaError }
