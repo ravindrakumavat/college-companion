@@ -1,143 +1,148 @@
-'use client'
-
-import * as React from 'react'
-import { useState } from 'react'
+import type { Metadata } from 'next'
 import Link from 'next/link'
-import { toast } from 'sonner'
 import {
   ArrowRight,
+  Bell,
   CalendarCheck,
+  CalendarRange,
   CheckCircle2,
   ClipboardList,
   FileText,
   GraduationCap,
   MessageSquareWarning,
-  Sparkles,
-  Bell,
-  CalendarRange,
   ShieldCheck,
-  Smartphone,
-  Zap,
-  Mail,
+  Sparkles,
 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
-import { Button, buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Textarea } from '@/components/ui/textarea'
+import { buttonVariants } from '@/components/ui/button'
 import { ModeToggle } from '@/components/mode-toggle'
 import { cn } from '@/lib/utils'
 import { LandingFaq } from '@/components/marketing/landing-faq'
 import { DashboardPreview } from '@/components/marketing/dashboard-preview'
+import { PUBLIC_FOOTER_LINKS } from '@/components/marketing/public-shell'
+import { planCards } from '@/lib/pricing'
 
-// Landing-page FAQ copy (was in the deleted mock-data module).
+// Landing page (Phase 5, E4 honesty pass). Audience: a college
+// deciding whether to pilot. Every claim below maps to a shipped
+// feature; no counts, ratings, logos or testimonials until a real
+// pilot produces them. Original theme/look kept (Ravindra rejected
+// rethemes) — content changed, design language did not.
+
+export const metadata: Metadata = {
+  title: 'College Companion — attendance, assignments, timetable and complaints for your college',
+  description:
+    'A campus platform for colleges: attendance, assignments, timetable, notes, complaints, notifications and an AI companion that answers from a student’s own records. Free pilot: one department, one term.',
+  openGraph: {
+    title: 'College Companion — one workspace for your whole college',
+    description:
+      'Attendance, assignments, timetable, complaints and an AI companion. Flat yearly pricing per college; students never pay. Free pilot: one department, one term.',
+    type: 'website',
+  },
+}
+
 const faqs = [
   {
-    q: 'Do I need separate logins for each module?',
-    a: 'No. One college account unlocks every section — attendance, assignments, complaints, timetable and more.',
+    q: 'How does the free pilot work?',
+    a: 'One department, one term, free. Request access, we review it manually, and your admin gets an invite to set up departments, import students and publish a timetable with a guided checklist. Every feature is on during the pilot.',
   },
   {
-    q: 'Will my college see my data?',
-    a: 'Only your authorised faculty and admin staff see academic data. Personal preferences stay on your device.',
+    q: 'What does it cost after the pilot?',
+    a: 'A flat yearly fee per college — Core, Plus or Pro depending on features and student limit. Students never pay, and the price does not rise per admission. See the pricing page for current plans.',
   },
   {
-    q: 'Can I use this on my phone?',
-    a: 'Absolutely. The entire experience is responsive and works beautifully from 360px upwards.',
+    q: 'How do students and faculty get accounts?',
+    a: 'Invite-only. Your college admin imports or invites people with their college email; there is no public sign-up, so student data stays inside your college.',
   },
   {
-    q: 'Is there a dark mode?',
-    a: 'Yes — light, dark and system-aware modes ship by default. Toggle from the topbar in any page.',
+    q: 'Who can see a student’s data?',
+    a: 'Only authorised people in that college, scoped by role and department. Grades stay hidden until faculty release them, and the AI companion answers only from the signed-in user’s own records. Details are on the security and privacy pages.',
   },
   {
-    q: 'How fresh is my attendance data?',
-    a: 'Attendance is updated when your faculty marks it in the app, and you can refresh the page any time to see the latest records.',
+    q: 'Can faculty mark attendance quickly?',
+    a: 'Yes — attendance marking is designed to take under two minutes per lecture, from a phone or laptop. The help centre has a short guide your faculty can follow without training.',
+  },
+  {
+    q: 'What happens to our data if we stop?',
+    a: 'Your college owns its data. Users can export their own data any time, and if a plan lapses the college keeps read access — records are never deleted because a payment is late.',
   },
 ]
 
 const features = [
   {
     icon: CalendarCheck,
-    title: 'Attendance tracking',
+    title: 'Attendance',
     description:
-      'Subject-wise percentages, low attendance alerts and a visual progress trail across the semester.',
+      'Faculty mark a lecture in under two minutes. Students see subject-wise percentages and low-attendance alerts; corrections leave an audit trail.',
   },
   {
     icon: ClipboardList,
-    title: 'Assignments',
+    title: 'Assignments and grades',
     description:
-      'See deadlines, submit work and track grades — all in one calm, focused workspace.',
+      'Deadlines, submissions with file uploads, and grading in one place. Grades are visible to students only once faculty release them.',
+  },
+  {
+    icon: CalendarRange,
+    title: 'Timetable',
+    description:
+      'A weekly grid per section with faculty and rooms, plus a personal calendar feed students and staff can subscribe to.',
   },
   {
     icon: FileText,
     title: 'Notes library',
     description:
-      'Upload, share and search subject notes. PDFs, slides and docs in a single, organised place.',
+      'Subject notes shared by faculty, stored privately and downloaded through signed, expiring links.',
   },
   {
     icon: MessageSquareWarning,
     title: 'Complaint desk',
     description:
-      'Raise tickets for hostel, mess, infrastructure and academics. Watch each one move from open to resolved.',
-  },
-  {
-    icon: CalendarRange,
-    title: 'Smart timetable',
-    description:
-      'A weekly grid that knows your faculty, rooms and breaks — and looks beautiful on every device.',
+      'Students raise tickets for hostel, mess, infrastructure and academics. Staff route, reply and resolve against configurable SLAs.',
   },
   {
     icon: Bell,
-    title: 'Notifications',
+    title: 'Announcements and notifications',
     description:
-      'Exam reminders, complaint replies and college announcements, gently surfaced when they matter.',
-  },
-]
-
-const benefits = [
-  {
-    icon: ShieldCheck,
-    label: 'Private by default',
-    text: 'Your academic data stays inside your college. No third-party tracking.',
-  },
-  {
-    icon: Smartphone,
-    label: 'Works on every device',
-    text: 'Mobile-first design that scales gracefully to large screens.',
-  },
-  {
-    icon: Zap,
-    label: 'Fast and quiet',
-    text: 'No noisy notifications. Skeleton loading. Calm animations.',
+      'College and class announcements with in-app, email and push delivery — each user controls their own preferences.',
   },
   {
     icon: Sparkles,
-    label: 'Built for students',
-    text: 'Designed with students, not for them. Real flows, real names.',
+    title: 'AI companion',
+    description:
+      'Students ask about their own attendance, deadlines and timetable and get answers from their own records only — labelled AI-generated, capped, and switchable off by your admin.',
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Admin and reports',
+    description:
+      'CSV import with plain-language error reports, role-based access for HoDs and admins, attendance and complaint reports, and a full audit trail.',
+  },
+]
+
+const pilotSteps = [
+  {
+    n: '1',
+    t: 'Request the pilot',
+    d: 'Tell us about your college. Every request is reviewed manually — no instant sign-up, no spam tenants.',
+  },
+  {
+    n: '2',
+    t: 'Set up one department',
+    d: 'Your admin follows a guided checklist: branding, departments, faculty invites, student import, timetable.',
+  },
+  {
+    n: '3',
+    t: 'Run it for a term',
+    d: 'Faculty mark real attendance, students submit real work. Judge it on a term of actual use before paying anything.',
   },
 ]
 
 export default function LandingPage() {
-  const [contact, setContact] = useState({ name: '', college: '', email: '', message: '' })
-  const [submitting, setSubmitting] = useState(false)
-
-  const submitContact = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!contact.name.trim() || !contact.email.trim() || !contact.college.trim()) {
-      toast.error('Please fill in your name, college and email.')
-      return
-    }
-    setSubmitting(true)
-    setTimeout(() => {
-      setSubmitting(false)
-      setContact({ name: '', college: '', email: '', message: '' })
-      toast.success('Thanks! Our team will reach out within 24 hours.')
-    }, 700)
-  }
+  const cards = planCards()
 
   return (
     <div id="main-content" className="relative flex flex-1 flex-col">
-      {/* Backdrop glow */}
+      {/* Backdrop glow (original theme) */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div className="absolute -top-32 left-1/2 h-[480px] w-[680px] -translate-x-1/2 rounded-full bg-blue-500/15 blur-3xl" />
         <div className="absolute top-[60vh] -right-40 h-[420px] w-[420px] rounded-full bg-cyan-500/10 blur-3xl" />
@@ -153,33 +158,39 @@ export default function LandingPage() {
             </span>
             <span className="text-sm font-semibold tracking-tight">College Companion</span>
           </Link>
-          <nav className="hidden items-center gap-6 text-sm md:flex">
+          <nav className="hidden items-center gap-6 text-sm md:flex" aria-label="Public pages">
             <a
               href="#features"
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
               Features
             </a>
-            <a
-              href="#preview"
+            <Link
+              href="/pricing"
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              Dashboard
-            </a>
-            <a
-              href="#faq"
+              Pricing
+            </Link>
+            <Link
+              href="/security"
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              FAQ
-            </a>
+              Security
+            </Link>
+            <Link
+              href="/help"
+              className="text-muted-foreground hover:text-foreground transition-colors"
+            >
+              Help
+            </Link>
           </nav>
           <div className="flex items-center gap-2">
             <ModeToggle />
             <Link href="/login" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }))}>
-              Log in
+              Sign in
             </Link>
-            <Link href="/register" className={cn(buttonVariants({ size: 'sm' }), 'gap-1.5')}>
-              Get started <ArrowRight className="h-3.5 w-3.5" />
+            <Link href="/request-access" className={cn(buttonVariants({ size: 'sm' }), 'gap-1.5')}>
+              Request a pilot <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
         </div>
@@ -192,39 +203,40 @@ export default function LandingPage() {
             variant="secondary"
             className="border-primary/20 bg-primary/10 text-primary rounded-full border px-3 py-1 text-xs font-medium"
           >
-            <Sparkles className="mr-1.5 h-3 w-3" /> New: AI study companion
+            <Sparkles className="mr-1.5 h-3 w-3" /> Free pilot — one department, one term
           </Badge>
           <h1 className="from-foreground via-foreground to-foreground/70 max-w-4xl bg-gradient-to-br bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl md:text-6xl lg:text-7xl">
-            Your campus, beautifully organised.
+            Your whole college, in one workspace.
           </h1>
           <p className="text-muted-foreground max-w-2xl text-base sm:text-lg">
-            Attendance, assignments, complaints, timetable and notes — every part of student life in
-            one calm, modern workspace. Built for the way you actually study.
+            College Companion runs attendance, assignments, timetable, notes, complaints and
+            notifications for your students and faculty — with an AI companion that answers from a
+            student’s own records, and admin tools your office staff can actually use.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             <Link
-              href="/dashboard"
+              href="/request-access"
               className={cn(buttonVariants({ size: 'lg' }), 'shadow-primary/30 gap-1.5 shadow-lg')}
             >
-              Open the dashboard <ArrowRight className="h-4 w-4" />
+              Request the free pilot <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="#preview"
+              href="/pricing"
               className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
             >
-              See it in action
+              See pricing
             </Link>
           </div>
           <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-4 text-xs">
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> No setup required
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Flat yearly fee per college
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Works on phone, tablet and
-              laptop
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Students never pay
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Light & dark mode
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Invite-only accounts, your
+              data stays yours
             </span>
           </div>
         </div>
@@ -233,6 +245,9 @@ export default function LandingPage() {
       {/* Dashboard preview */}
       <section id="preview" className="mx-auto w-full max-w-6xl px-4 pb-20 sm:px-6">
         <DashboardPreview />
+        <p className="text-muted-foreground mt-4 text-center text-xs">
+          Illustrative preview with sample data — your college sees its own records after sign-in.
+        </p>
       </section>
 
       {/* Features */}
@@ -240,17 +255,17 @@ export default function LandingPage() {
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-primary text-xs font-semibold tracking-widest uppercase">
-              Everything you need
+              What ships today
             </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-              One companion. Every part of campus life.
+              The daily work of a college, covered.
             </h2>
             <p className="text-muted-foreground mt-3 text-base">
-              Six tightly-built modules that talk to each other — so you stop juggling tabs and
-              focus on what matters.
+              Every module below is live in the product. During the pilot all of them are switched
+              on, so you judge the real thing — not a brochure.
             </p>
           </div>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {features.map(({ icon: Icon, title, description }) => (
               <div
                 key={title}
@@ -270,89 +285,123 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Benefits */}
+      {/* Pilot */}
       <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
           <div>
             <p className="text-primary text-xs font-semibold tracking-widest uppercase">
-              Why it works
+              The pilot
             </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-              The calm campus tool you wish you had in first year.
+              Prove it in one department before you pay for the college.
             </h2>
-            <p className="text-muted-foreground mt-3 max-w-xl text-base">
-              Designed around real student routines. Every detail earns its place — including the
-              silences.
+            <p className="text-muted-foreground mt-3 max-w-xl text-base leading-relaxed">
+              We are in pilot stage and say so plainly: no customer logos, no invented numbers. One
+              department runs College Companion for a full term, free, with every feature on. If
+              faculty actually mark attendance in it and students actually use it, you will know —
+              and so will we.
             </p>
-            <div className="mt-8 grid gap-5 sm:grid-cols-2">
-              {benefits.map((b) => (
-                <div key={b.label} className="flex gap-3">
-                  <span className="bg-primary/10 text-primary ring-primary/15 mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ring-1">
-                    <b.icon className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold">{b.label}</p>
-                    <p className="text-muted-foreground text-sm leading-relaxed">{b.text}</p>
-                  </div>
-                </div>
-              ))}
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/request-access"
+                className={cn(buttonVariants({ size: 'lg' }), 'gap-1.5')}
+              >
+                Request the pilot <ArrowRight className="h-4 w-4" />
+              </Link>
+              <Link href="/help" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
+                Read the help centre
+              </Link>
             </div>
           </div>
 
           <div className="border-border/60 bg-card relative overflow-hidden rounded-3xl border p-6 shadow-xl">
             <div className="absolute -top-20 -right-16 h-48 w-48 rounded-full bg-blue-500/15 blur-3xl" />
             <div className="absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-cyan-500/10 blur-3xl" />
-            <div className="relative">
-              <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-                Built for students, with students
-              </p>
-              <h3 className="mt-2 text-xl font-semibold tracking-tight">
-                One workspace for your whole student life.
-              </h3>
-              <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                Attendance, assignments, notes, complaints, timetable and notifications — brought
-                together so you stop juggling tabs and spreadsheets and focus on studying.
-              </p>
-              <ol className="mt-5 space-y-4">
-                {[
-                  {
-                    n: '1',
-                    t: 'Sign in with your college account',
-                    d: 'One account unlocks every module — no separate logins.',
-                  },
-                  {
-                    n: '2',
-                    t: 'See your day at a glance',
-                    d: 'Classes, deadlines and notices, in one calm dashboard.',
-                  },
-                  {
-                    n: '3',
-                    t: 'Submit, track and stay on top',
-                    d: 'Hand in work, follow a complaint ticket, and check attendance whenever you need to.',
-                  },
-                ].map((s) => (
-                  <li key={s.n} className="flex gap-3">
-                    <span className="bg-primary/10 text-primary ring-primary/15 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1">
-                      {s.n}
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold">{s.t}</p>
-                      <p className="text-muted-foreground text-sm leading-relaxed">{s.d}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </div>
+            <ol className="relative space-y-5">
+              {pilotSteps.map((s) => (
+                <li key={s.n} className="flex gap-3">
+                  <span className="bg-primary/10 text-primary ring-primary/15 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1">
+                    {s.n}
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold">{s.t}</p>
+                    <p className="text-muted-foreground text-sm leading-relaxed">{s.d}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing teaser */}
+      <section className="bg-muted/30 border-y">
+        <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-primary text-xs font-semibold tracking-widest uppercase">Pricing</p>
+            <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+              Flat yearly pricing. Students never pay.
+            </h2>
+            <p className="text-muted-foreground mt-3 text-base">
+              One fee for the whole college, GST invoice included. Compare every feature on the{' '}
+              <Link href="/pricing" className="underline">
+                pricing page
+              </Link>
+              .
+            </p>
+          </div>
+          <div className="mt-10 grid gap-4 md:grid-cols-3">
+            {cards.map((card) => (
+              <div
+                key={card.id}
+                className="border-border/60 bg-card rounded-2xl border p-6 text-center"
+              >
+                <p className="text-sm font-semibold tracking-wide uppercase">{card.name}</p>
+                <p className="mt-2 text-3xl font-semibold tracking-tight">{card.priceLabel}</p>
+                <p className="text-muted-foreground mt-1 text-sm">
+                  {card.periodLabel} · {card.studentCapLabel}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Security summary */}
+      <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
+        <div className="mx-auto max-w-3xl text-center">
+          <p className="text-primary text-xs font-semibold tracking-widest uppercase">
+            Security &amp; privacy
+          </p>
+          <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
+            Built for an IT head’s questions.
+          </h2>
+          <p className="text-muted-foreground mt-3 text-base leading-relaxed">
+            Tenant isolation tested in CI, two-factor authentication required for staff, audit
+            trails on sensitive changes, DPDP roles with your college as Data Fiduciary, and data
+            export built in. What we have not done yet — certifications, penetration test — is
+            stated just as plainly.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/security"
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}
+            >
+              Read the security page
+            </Link>
+            <Link href="/status" className={cn(buttonVariants({ variant: 'ghost', size: 'lg' }))}>
+              Live status
+            </Link>
           </div>
         </div>
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="mx-auto w-full max-w-3xl px-4 py-20 sm:px-6">
+      <section id="faq" className="mx-auto w-full max-w-3xl px-4 pb-20 sm:px-6">
         <div className="text-center">
           <p className="text-primary text-xs font-semibold tracking-widest uppercase">FAQ</p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-            Quick answers, before you sign up.
+            Questions colleges ask first.
           </h2>
         </div>
         <div className="mt-10">
@@ -360,77 +409,23 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Contact / CTA */}
-      <section id="contact" className="border-t">
-        <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
-          <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
-            <div>
-              <p className="text-primary text-xs font-semibold tracking-widest uppercase">
-                Get in touch
-              </p>
-              <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-                Bring College Companion to your campus.
-              </h2>
-              <p className="text-muted-foreground mt-3 max-w-lg text-base">
-                We work directly with student councils and IT teams. Tell us about your college and
-                we will schedule a 30-minute walkthrough.
-              </p>
-              <div className="text-muted-foreground mt-6 flex items-center gap-2 text-sm">
-                <Mail className="h-4 w-4" />
-                <a
-                  href="mailto:hello@collegecompanion.app"
-                  className="hover:text-foreground transition-colors"
-                >
-                  hello@collegecompanion.app
-                </a>
-              </div>
-            </div>
-            <form
-              onSubmit={submitContact}
-              className="border-border/60 bg-card grid gap-3 rounded-2xl border p-6 shadow-sm"
-            >
-              <div className="grid gap-2">
-                <Label htmlFor="name">Your name</Label>
-                <Input
-                  id="name"
-                  placeholder="Aarav Mehta"
-                  value={contact.name}
-                  onChange={(e) => setContact((c) => ({ ...c, name: e.target.value }))}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="college">College / institute</Label>
-                <Input
-                  id="college"
-                  placeholder="VESIT Mumbai"
-                  value={contact.college}
-                  onChange={(e) => setContact((c) => ({ ...c, college: e.target.value }))}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="you@college.edu.in"
-                  value={contact.email}
-                  onChange={(e) => setContact((c) => ({ ...c, email: e.target.value }))}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="message">A little about your needs</Label>
-                <Textarea
-                  id="message"
-                  rows={3}
-                  placeholder="We would love to roll this out for our 1,200 CS students this semester…"
-                  value={contact.message}
-                  onChange={(e) => setContact((c) => ({ ...c, message: e.target.value }))}
-                />
-              </div>
-              <Button type="submit" className="mt-1 w-full sm:w-auto" disabled={submitting}>
-                {submitting ? 'Sending…' : 'Request a walkthrough'}
-              </Button>
-            </form>
+      {/* CTA */}
+      <section className="border-t">
+        <div className="mx-auto w-full max-w-6xl px-4 py-20 text-center sm:px-6">
+          <h2 className="mx-auto max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
+            Bring College Companion to one department this term.
+          </h2>
+          <p className="text-muted-foreground mx-auto mt-3 max-w-xl text-base">
+            Free for the pilot term, reviewed manually, set up with a guided checklist. Students and
+            faculty are invited by your admin — nobody self-registers.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Link href="/request-access" className={cn(buttonVariants({ size: 'lg' }), 'gap-1.5')}>
+              Request the free pilot <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link href="/help" className={cn(buttonVariants({ variant: 'outline', size: 'lg' }))}>
+              Help centre
+            </Link>
           </div>
         </div>
       </section>
@@ -445,42 +440,20 @@ export default function LandingPage() {
             <div className="leading-tight">
               <p className="text-sm font-semibold">College Companion</p>
               <p className="text-muted-foreground text-xs">
-                © 2026 — Built with care for students.
+                In pilot stage — features and pricing describe what ships today.
               </p>
             </div>
           </div>
-          <div className="text-muted-foreground flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-            <a href="#features" className="hover:text-foreground transition-colors">
-              Features
-            </a>
-            <a href="#preview" className="hover:text-foreground transition-colors">
-              Dashboard
-            </a>
-            <a href="#faq" className="hover:text-foreground transition-colors">
-              FAQ
-            </a>
-            <Link href="/login" className="hover:text-foreground transition-colors">
-              Log in
-            </Link>
-            <Link href="/register" className="hover:text-foreground transition-colors">
-              Sign up
-            </Link>
-            <Link href="/request-access" className="hover:text-foreground transition-colors">
-              For colleges
-            </Link>
-            <Link href="/help" className="hover:text-foreground transition-colors">
-              Help
-            </Link>
-            <Link href="/privacy" className="hover:text-foreground transition-colors">
-              Privacy
-            </Link>
-            <Link href="/terms" className="hover:text-foreground transition-colors">
-              Terms
-            </Link>
-            <Link href="/status" className="hover:text-foreground transition-colors">
-              Status
-            </Link>
-          </div>
+          <nav
+            aria-label="Public pages"
+            className="text-muted-foreground flex flex-wrap items-center gap-x-6 gap-y-2 text-sm"
+          >
+            {PUBLIC_FOOTER_LINKS.map((link) => (
+              <Link key={link.href} href={link.href} className="hover:text-foreground">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
         </div>
       </footer>
     </div>
