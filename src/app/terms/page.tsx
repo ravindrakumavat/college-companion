@@ -75,10 +75,11 @@ export default async function TermsPage() {
 
       <LegalSection heading="Availability">
         <p>
-          We work to keep the service available and your data safe, with backups and monitoring, but
-          we do not promise uninterrupted access. Planned maintenance is announced to colleges in
-          advance where practical. Notification email and push depend on third-party delivery
-          services and your device settings.
+          We work to keep the service available and your data safe — backup and restore procedures
+          are documented and scripted, with scheduled backups being set up before the first paid
+          contract — but we do not promise uninterrupted access. Planned maintenance is announced to
+          colleges in advance where practical. Notification email and push depend on third-party
+          delivery services and your device settings.
         </p>
       </LegalSection>
 
