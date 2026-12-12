@@ -41,49 +41,6 @@ jobs:
 
       - name: Build
         run: npm run build
-        name: CI
-
-on:
-  pull_request:
-  push:
-    branches: [main]
-
-jobs:
-  ci:
-    name: CI
-    runs-on: ubuntu-latest
-    env:
-      # Placeholder only — prisma.config.ts calls env('DATABASE_URL') at
-      # load time and throws when it is unset, so CI needs it even though
-      # no step here ever connects to a database.
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/college_companion
-    steps:
-      - name: Check out code
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Generate Prisma client
-        run: npx prisma generate
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Type-check
-        run: npm run typecheck
-
-      - name: Format check
-        run: npm run format:check
-
-      - name: Build
-        run: npm run build
 
       - name: Unit tests
         run: npm test
@@ -124,4 +81,3 @@ jobs:
         run: npx prisma migrate deploy
       - name: Integration tests
         run: npm run test:integration
-       
