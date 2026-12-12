@@ -69,6 +69,10 @@ const sections: { heading: string; body: React.ReactNode }[] = [
           banner, is audit-logged, and is visible to your college admin, who can end it.
         </li>
         <li>Sign out everywhere, and session revocation on password change.</li>
+        <li>
+          Passwords are stored only as salted bcrypt hashes (cost factor 10) — never in plain text,
+          and never visible to us or your admins.
+        </li>
       </ul>
     ),
   },
@@ -96,6 +100,10 @@ const sections: { heading: string; body: React.ReactNode }[] = [
           No advertising trackers or analytics cookies. Strictly necessary cookies only: session and
           theme.
         </li>
+        <li>
+          Traffic is encrypted in transit (TLS, provided by our hosting platform, Vercel), and the
+          database and file storage are encrypted at rest by their providers (Neon and Vercel Blob).
+        </li>
       </ul>
     ),
   },
@@ -103,11 +111,15 @@ const sections: { heading: string; body: React.ReactNode }[] = [
     heading: 'AI companion boundaries',
     body: (
       <p>
-        The optional AI companion answers only from the signed-in user’s own records — a student
-        cannot ask about another student, and adversarial prompts are part of our test set. Answers
-        are labelled AI-generated, usage is capped per user and per college, and your admin has a
-        kill switch. We store metering data only, not question or answer text. Which AI provider
-        receives data, and on what terms, is stated in the{' '}
+        The optional AI companion is off by default for every college and answers only from the
+        signed-in user’s own records — a student cannot ask about another student, and adversarial
+        prompts are part of our test set. Answers are labelled AI-generated, usage is capped per
+        user and per college, and your admin has a kill switch. We store metering data only, not
+        question or answer text. Today the companion runs on Google Gemini’s free tier with
+        seed/demo data only; a college’s real student data is sent to an AI provider only under the
+        terms agreed with that college, and we make no claim about model training beyond what the
+        provider’s own terms state. Which provider receives data, and on what terms, is stated in
+        the{' '}
         <Link href="/privacy" className="underline">
           privacy policy
         </Link>{' '}
@@ -125,9 +137,9 @@ const sections: { heading: string; body: React.ReactNode }[] = [
           revokes sign-in while preserving the college’s academic records.
         </li>
         <li>
-          Retention limits are enforced automatically: notifications and delivery logs 180 days, AI
-          metering logs 90 days, audit trail 2 years. Academic records are never deleted by
-          automated jobs.
+          Retention limits are built in — notifications and delivery logs 180 days, AI metering logs
+          90 days, audit trail 2 years — enforced by a scheduled job we are enabling as part of
+          pre-launch setup. Academic records are never deleted by automated jobs.
         </li>
         <li>
           If a plan lapses, the college keeps read access and export — data is never held hostage or
@@ -141,18 +153,23 @@ const sections: { heading: string; body: React.ReactNode }[] = [
     body: (
       <>
         <p>
-          The app runs on Vercel with a managed PostgreSQL database on Neon; files live in private
-          Vercel Blob storage. Transactional email is sent via Resend, and the AI companion (only
-          when your college enables it) calls Google’s Gemini API. Each subprocessor receives only
-          the data its function needs, and the list changes only with notice to colleges — see the{' '}
+          The app runs on Vercel; the managed PostgreSQL database is on Neon in the US East region,
+          and files live in private Vercel Blob storage (IAD1, Northern Virginia, USA) — college
+          data is not currently hosted in India, and we will say so plainly until that changes.
+          Transactional email is sent via Resend, and the AI companion (only when your college
+          enables it) calls Google’s Gemini API. Each subprocessor receives only the data its
+          function needs, and the list changes only with notice to colleges — see the{' '}
           <Link href="/privacy" className="underline">
             privacy policy
           </Link>{' '}
           for the current list.
         </p>
         <p>
-          Database backup and restore procedures are documented and scripted, and service health is
-          public on our{' '}
+          On backups, honestly: Neon keeps limited point-in-time history, and our backup/restore
+          scripts and runbook exist and are documented — but scheduled backups and a tested restore
+          drill are still being set up, and both will be in place before the first paid contract. We
+          do not claim a daily backup schedule we have not switched on. Service health is public on
+          our{' '}
           <Link href="/status" className="underline">
             status page
           </Link>{' '}

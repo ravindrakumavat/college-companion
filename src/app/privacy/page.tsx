@@ -91,11 +91,12 @@ export default async function PrivacyPage() {
       <LegalSection heading="Who processes data for us">
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <strong>Vercel</strong> — application hosting and private file storage (signed, expiring
-            download links).
+            <strong>Vercel</strong> — application hosting and private file storage (Vercel Blob,
+            IAD1 region, Northern Virginia, USA; signed, expiring download links).
           </li>
           <li>
-            <strong>Neon</strong> — managed PostgreSQL database.
+            <strong>Neon</strong> — managed PostgreSQL database, US East region. College data is not
+            currently hosted in India.
           </li>
           <li>
             <strong>Resend</strong> — transactional email delivery (invites, password resets,
@@ -126,7 +127,11 @@ export default async function PrivacyPage() {
           <li>Audit trail: 2 years.</li>
           <li>Sessions and password-reset tokens: until expiry, then purged.</li>
         </ul>
-        <p>Backups expire on the same policy as the data they contain.</p>
+        <p>
+          Backup and restore procedures are documented and scripted; scheduled backups and a tested
+          restore drill are being set up before the first paid contract. Backups expire on the same
+          policy as the data they contain.
+        </p>
       </LegalSection>
 
       <LegalSection heading="Your rights">
