@@ -252,6 +252,7 @@ export function NotesView({
           <input
             type="search"
             placeholder="Search notes by title…"
+            aria-label="Search notes by title"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-9 w-full bg-transparent text-sm outline-none"

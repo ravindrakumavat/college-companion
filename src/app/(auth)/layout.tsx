@@ -25,7 +25,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <ModeToggle />
       </header>
 
-      <main className="relative flex flex-1 items-center justify-center px-4 py-10 sm:px-6">
+      <main
+        id="main-content"
+        className="relative flex flex-1 items-center justify-center px-4 py-10 sm:px-6"
+      >
         {children}
       </main>
 

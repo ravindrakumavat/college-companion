@@ -84,6 +84,7 @@ export function FacultyAssignmentsListView({
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search title or subject"
+            aria-label="Search title or subject"
             className="pl-9"
           />
         </div>

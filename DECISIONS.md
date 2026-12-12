@@ -1488,6 +1488,34 @@ Full posture in docs/security.md. Decisions:
   Periods in RETENTION_DAYS (src/lib/privacy.ts), unit-tested.
   Academic tables never retention-purged.
 
+## Phase 4, D4 — Reliability & DevOps (2026-12-12)
+
+- **Health/status:** public `GET /api/health` (DB ping, 3s
+  timeout, 200/503, commit+timestamp, no secrets/tenant data) and
+  `/status` rendering the same live check — honest, no fake uptime
+  history. Uptime alerting is a paste-in GitHub Actions cron or
+  UptimeRobot free tier (docs/operations.md).
+- **Monitoring plug-in:** Sentry via plain-fetch envelope
+  (`src/lib/monitoring.ts`), no SDK dependency. `SENTRY_DSN` unset
+  = no-op. Capture points: instrumentation `onRequestError`,
+  `bestEffort` failures, digest/retention crons. Events carry
+  message/stack/label/environment/commit only — never user or
+  tenant data. Client-side capture deliberately deferred (needs
+  public DSN + CSP connect-src change).
+- **Backups:** `scripts/backup-db.sh` / `restore-db.sh`
+  (pg_dump custom format; restore refuses prod-looking hosts,
+  requires typed host confirmation). Weekly GitHub Actions dump
+  artifact (30-day retention) documented for paste-in; restore
+  drill into a scratch Neon branch documented step-by-step —
+  first drill is Ravindra's (needs Neon access), exit criterion 2
+  pending that record. Rollback = Vercel promote previous
+  deployment; migrations forward-only.
+- **A11y/perf:** skip-to-content link + main landmarks, search
+  inputs + companion textarea labelled, app-segment loading
+  skeleton. Bundle measured 3.2 MB total static assets, largest
+  chunk 432 KB, no whole-library imports. Real-device Lighthouse
+  - screen-reader pass still open (docs/a11y-perf.md).
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma
