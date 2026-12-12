@@ -1,0 +1,25 @@
+# Dependency updates (Phase 4, D2). Weekly, grouped minor/patch to
+# keep PR noise low. Exact pins in package.json (better-auth,
+# prisma, next, react, @vercel/blob, papaparse, web-push, zod) are
+# deliberate — review those PRs against DECISIONS.md before merging;
+# Dependabot will still propose them, which is the point (visibility),
+# but they are never auto-merged.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3

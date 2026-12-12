@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { connection } from 'next/server'
+import { headers } from 'next/headers'
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
 import './globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
@@ -41,11 +43,22 @@ export const metadata: Metadata = {
   },
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // Dynamic rendering everywhere (D2): the nonce-based CSP in
+  // src/proxy.ts only works when pages render per request — a
+  // statically generated page cannot carry the request's nonce and
+  // its inline scripts would be blocked. Authed pages already read
+  // the session; this opts the public pages in too.
+  await connection()
+  // CSP nonce minted in src/proxy.ts. next-themes injects an inline
+  // theme script that Next does not stamp automatically — without
+  // the nonce prop the CSP would block it (theme flash / stuck
+  // theme). Verified in the D2 local production check.
+  const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html
       lang="en"
@@ -54,6 +67,7 @@ export default function RootLayout({
     >
       <body className="bg-background text-foreground flex min-h-full flex-col">
         <ThemeProvider
+          nonce={nonce}
           attribute="class"
           defaultTheme="system"
           enableSystem

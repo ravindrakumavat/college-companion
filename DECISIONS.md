@@ -1426,6 +1426,37 @@ email → C3 push. Full spec: `phase-3-spec.md` (outside the repo).
   beside email; their dedupe queries now key on the EMAIL channel
   explicitly so push rows never count as the reminder having run.
 
+## Phase 4, D2 — Security pass (2026-12-12)
+
+Full posture in docs/security.md. Decisions:
+
+- **Nonce CSP, enforcing** (not report-only): proxy mints a
+  per-request nonce, `script-src 'self' 'nonce-…' 'strict-dynamic'`;
+  root layout `connection()` forces dynamic rendering everywhere
+  (landing/login lose static caching — accepted). `style-src`
+  keeps `'unsafe-inline'` because React style attributes +
+  framer-motion cannot be nonced. next-themes gets the nonce via
+  prop (its inline theme script is otherwise blocked — caught in
+  the local production check, all 32 login scripts nonced).
+  Other headers (HSTS no-preload, frame DENY, nosniff, referrer,
+  permissions, COOP) in next.config.ts for every route incl. API.
+- **Auth rate limits overridden NAT-friendly:** Better Auth's
+  production defaults (3 sign-ins/10s/IP) would lock out a college
+  lab behind one NAT IP. Per-IP rules are generous flood guards
+  (sign-in 300/60s, reset/verify 30/60s); per-account DB lockout
+  remains the brute-force defence. In-memory storage (per
+  instance) accepted; database storage needs a model + migration.
+- **AI per-IP burst guard** 30/min/instance on top of DB caps.
+- **Upload magic-byte verification** on every upload path
+  (attachments, submissions, notes, logo); claimed type must match
+  content; ZIP/OLE2 accepted as families. Malware scanning stays
+  UNSCANNED-labelled plug-in.
+- **Dependabot** weekly; `npm audit` could not run in the build
+  environment (registry policy 403) — CI step documented in
+  docs/security.md for Ravindra's workflow paste; client bundle
+  grepped clean of secret values (only the BETTER_AUTH_SECRET
+  _name_ appears, in Better Auth's env shim).
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma
