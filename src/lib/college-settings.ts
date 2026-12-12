@@ -168,12 +168,17 @@ export function complaintSlaDueAt(
   return new Date(raisedAt.getTime() + complaintSlaHoursFor(settings, category) * 3600000)
 }
 
+/** Parse stored settings JSON; anything malformed → all defaults. */
+export function parseCollegeSettings(raw: unknown): CollegeSettings {
+  const parsed = collegeSettingsSchema.safeParse(raw ?? {})
+  if (parsed.success) return parsed.data
+  return collegeSettingsSchema.parse({})
+}
+
 export async function getCollegeSettings(collegeId: string): Promise<CollegeSettings> {
   const college = await prisma.college.findUnique({
     where: { id: collegeId },
     select: { settings: true },
   })
-  const parsed = collegeSettingsSchema.safeParse(college?.settings ?? {})
-  if (parsed.success) return parsed.data
-  return collegeSettingsSchema.parse({})
+  return parseCollegeSettings(college?.settings)
 }

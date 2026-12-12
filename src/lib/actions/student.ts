@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client'
 import { requireAuth, impersonationMarker } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
 import { getCollegeSettings, complaintSlaDueAt, lateGraceMs } from '@/lib/college-settings'
+import { isLateSubmission } from '@/lib/submissions'
 import { checkCollegeStorageQuota } from '@/lib/files/quota'
 import { scanUploadedFile } from '@/lib/files/scan'
 import {
@@ -105,7 +106,7 @@ export async function submitAssignment(formData: FormData): Promise<ActionResult
     const settings = await getCollegeSettings(scope.collegeId)
     const graceMs = lateGraceMs(settings)
     const now = new Date()
-    const isLate = now > new Date(assignment.dueDate.getTime() + graceMs)
+    const isLate = isLateSubmission(now, assignment.dueDate, graceMs)
     if (isLate && !assignment.allowLate) {
       return { ok: false, message: 'The deadline for that assignment has passed.' }
     }

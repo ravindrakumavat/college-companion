@@ -10,7 +10,7 @@ import { Prisma as PrismaNamespace } from '@prisma/client'
 import { prisma } from './prisma'
 import { impersonationMarker, type AuthContext } from './auth-server'
 import { getCollegeSettings } from './college-settings'
-import { pct } from './attendance'
+import { pct, isAtRisk } from './attendance'
 import { writeAudit } from './auth-lockout'
 import { bestEffort } from './action-result'
 
@@ -307,7 +307,7 @@ export async function getAttendanceReport(
   for (const [key, c] of studentCounts) {
     const classKey = key.slice(0, key.lastIndexOf(':'))
     const total = c.present + c.absent + c.late
-    if (total > 0 && pct(c.present + c.late, total) < scope.attendanceThreshold) {
+    if (isAtRisk(c.present + c.late, total, scope.attendanceThreshold)) {
       atRiskByClass.set(classKey, (atRiskByClass.get(classKey) ?? 0) + 1)
     }
   }
