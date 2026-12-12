@@ -6,6 +6,7 @@ import { notificationEmailLayout, sendEmail } from './email'
 import { parseNotificationPrefs, type EmailEventKey } from './notification-prefs'
 import { isPushConfigured, sendPushToUser } from './push'
 import { SITE_URL } from './site'
+import { collegeHasFeature } from './subscription'
 
 // Channel dispatch (Phase 3: C2 email, C3 push). Called by
 // notifications.ts after in-app rows are created, for event-keyed
@@ -91,6 +92,9 @@ export async function dispatchEmailNotifications(input: {
   relatedId?: string | null
 }): Promise<void> {
   if (input.recipients.length === 0) return
+  // Plan gate (E1): email delivery is a Plus feature. In-app
+  // notifications are unaffected; delivery rows record the reason.
+  const planAllows = await collegeHasFeature(input.collegeId, 'notifications')
   const [settings, users] = await Promise.all([
     getCollegeSettings(input.collegeId),
     prisma.user.findMany({
@@ -110,6 +114,13 @@ export async function dispatchEmailNotifications(input: {
     to?: string
   }
   const decisions: Decision[] = input.recipients.map((recipient) => {
+    if (!planAllows) {
+      return {
+        recipient,
+        action: 'suppress' as const,
+        reason: 'Email notifications are not included in this college plan.',
+      }
+    }
     const user = userById.get(recipient.userId)
     if (!user || !user.isActive) {
       return { recipient, action: 'suppress', reason: 'Account inactive or not found.' }
@@ -195,7 +206,9 @@ export async function dispatchPushNotifications(input: {
   relatedId?: string | null
 }): Promise<void> {
   // No VAPID keys → the channel does not exist; skip silently.
+  // Plan gate (E1): push is a Plus feature, same silent skip.
   if (input.recipients.length === 0 || !isPushConfigured()) return
+  if (!(await collegeHasFeature(input.collegeId, 'notifications'))) return
   const userIds = input.recipients.map((r) => r.userId)
   const [settings, users, subscriptionCounts] = await Promise.all([
     getCollegeSettings(input.collegeId),

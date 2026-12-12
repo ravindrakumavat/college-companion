@@ -5,6 +5,7 @@ import { verifyCalendarFeedToken } from '@/lib/calendar-feed'
 import { prisma } from '@/lib/prisma'
 import { getStudentScope, getTimetableData } from '@/lib/student-data'
 import { buildTimetableIcs } from '@/lib/timetable-ics'
+import { collegeHasFeature } from '@/lib/subscription'
 
 // GET /api/timetable/feed/[token] — tokenised calendar subscribe feed
 // (Phase 3, C4). Calendar apps (Google, Outlook) poll this URL with no
@@ -38,6 +39,11 @@ export async function GET(
     },
   })
   if (!user || !user.collegeId) {
+    return NextResponse.json({ error: 'Not found.' }, { status: 404 })
+  }
+  // Plan gate (E1): calendar feed is a Pro feature. Uniform 404 —
+  // the token route never explains itself to unauthenticated polls.
+  if (!(await collegeHasFeature(user.collegeId, 'calendar-feed'))) {
     return NextResponse.json({ error: 'Not found.' }, { status: 404 })
   }
   const ctx: AuthContext = {

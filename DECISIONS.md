@@ -1516,6 +1516,40 @@ Full posture in docs/security.md. Decisions:
   chunk 432 KB, no whole-library imports. Real-device Lighthouse
   - screen-reader pass still open (docs/a11y-perf.md).
 
+## Phase 5, E1 — plans, billing, limits, lapse (2026-12-12)
+
+- **Flat yearly pricing per college; students never pay**
+  (Ravindra): Core ₹49,999/yr up to 1,000 students, Plus
+  ₹99,999/yr up to 3,000, Pro ₹1,49,999/yr unlimited. Catalogue in
+  `src/lib/plans.ts` only. Invoice = flat price + 18% GST
+  (CGST/SGST intra-state, IGST inter-state/unknown; seller state
+  env `SELLER_STATE`, default Maharashtra). Student count on an
+  invoice is informational, never a multiplier.
+- **Gate semantics:** TRIALING = full access (pilot evaluates
+  everything); ACTIVE/PAST_DUE = plan gates; LAPSED/CANCELLED =
+  read-only (writes refused server-side at key actions + banner,
+  reads/exports keep working, never delete); no subscription row =
+  legacy tenant, full access. Effective status derived from
+  period end + graceDays (default 14) at read time — no cron flips
+  rows. Gates: complaints/reports/email+push dispatch = Plus;
+  AI companion (plus aiEnabled kill switch), SSO, calendar feed =
+  Pro. Existing gated data stays readable after downgrade; only
+  new gated activity stops (reports page itself is gated).
+- **VESIT demo tenant** moved to PRO + aiEnabled in seed and in
+  the E1 migration data-fix, so verification features never
+  disappear under gates.
+- **Invoices** `CC-YYYY-####` sequential per year; printable HTML
+  GST invoice (browser print-to-PDF, no PDF dependency);
+  `SELLER_GSTIN` env placeholder. Razorpay via fetch, no SDK;
+  test keys plug in via env, missing = checkout disabled honestly,
+  manual bank-transfer recording by super-admin uses the same
+  idempotent paid→activate path as webhook/checkout verification.
+  CSP gains checkout.razorpay.com (script/frame/connect) +
+  api.razorpay.com (connect/frame) only.
+- **Limits:** student cap enforced at invite/import (existing
+  checkStudentLimit; cap now set from plan on payment, never
+  shrunk), storage quota and AI caps unchanged.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

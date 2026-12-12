@@ -9,6 +9,8 @@ import { buildCompanionContext } from './context'
 import { createBurstLimiter } from '@/lib/rate-limit'
 import { headers } from 'next/headers'
 import { AI_USER_DAILY_CAP, COUNTED_AI_STATUSES, aiRemainingToday, collegeAiCap } from './caps'
+import { getSubscriptionState } from '@/lib/subscription'
+import { featureAllowed, upgradeMessage } from '@/lib/plans'
 
 // AI companion service (Phase 3, C1). Enforcement order per attempt:
 // impersonation refusal → college present → kill switch
@@ -45,6 +47,7 @@ export type CompanionUnavailableReason =
   | 'impersonation'
   | 'no-college'
   | 'kill-switch'
+  | 'plan'
   | 'no-key'
   | 'cap-user'
   | 'cap-college'
@@ -143,6 +146,7 @@ const MESSAGES: Record<CompanionUnavailableReason, string> = {
   impersonation: 'The AI companion is not available during a support session.',
   'no-college': 'The AI companion is available to college users only.',
   'kill-switch': 'The AI companion is switched off for your college right now.',
+  plan: upgradeMessage('ai-companion'),
   'no-key': 'The AI companion is not set up yet. Everything else in the app works as usual.',
   'cap-user': `You have used your ${AI_USER_DAILY_CAP} AI questions for today. The companion resets at midnight.`,
   'cap-college':
@@ -196,6 +200,11 @@ async function companionStatus(ctx: AuthContext): Promise<CompanionStatus> {
       message: MESSAGES['kill-switch'],
       ...remaining,
     }
+  }
+  // Plan gate (E1): AI is Pro; trial/legacy keep access, lapsed off.
+  const subState = await getSubscriptionState(ctx.collegeId)
+  if (!featureAllowed(subState, 'ai-companion')) {
+    return { available: false, reason: 'plan', message: MESSAGES.plan, ...remaining }
   }
   if (!getAiProvider().isConfigured()) {
     return { available: false, reason: 'no-key', message: MESSAGES['no-key'], ...remaining }
@@ -291,6 +300,22 @@ export async function askCompanion(ctx: AuthContext, question: string): Promise<
       ok: false,
       reason: 'kill-switch',
       message: MESSAGES['kill-switch'],
+      remainingToday: gate.remainingToday,
+    }
+  }
+  const subState = await getSubscriptionState(collegeId)
+  if (!featureAllowed(subState, 'ai-companion')) {
+    await logAttempt({
+      collegeId,
+      userId: ctx.user.id,
+      model: provider.model,
+      status: 'KILL_SWITCH',
+    }).catch(() => undefined)
+    const gate = await gateState(ctx, collegeId)
+    return {
+      ok: false,
+      reason: 'plan',
+      message: MESSAGES.plan,
       remainingToday: gate.remainingToday,
     }
   }

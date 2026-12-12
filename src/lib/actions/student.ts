@@ -23,6 +23,7 @@ import { fileFrom } from '@/lib/form-data'
 import { notify, notifyCollegeAdmins } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
 import { getStudentScope } from '@/lib/student-data'
+import { featureGateError, readOnlyError } from '@/lib/subscription'
 
 import type { ActionResult } from '@/lib/action-result'
 import { bestEffort } from '@/lib/action-result'
@@ -58,6 +59,9 @@ export async function submitAssignment(formData: FormData): Promise<ActionResult
     if (!parsed.success) return { ok: false, message: 'That submission looks incomplete.' }
     const scope = await getStudentScope(ctx)
     if (!scope) return { ok: false, message: 'Your enrolment could not be found.' }
+    // Lapsed subscription = read-only (E1).
+    const roError = await readOnlyError(scope.collegeId)
+    if (roError) return { ok: false, message: roError }
 
     const assignment = await prisma.assignment.findFirst({
       where: {
@@ -303,6 +307,9 @@ export async function fileComplaint(formData: FormData): Promise<ActionResult> {
     }
     const scope = await getStudentScope(ctx)
     if (!scope) return { ok: false, message: 'Your enrolment could not be found.' }
+    // Plan gate (E1): complaints are a Plus feature; lapsed = read-only.
+    const gateError = await featureGateError(scope.collegeId, 'complaints')
+    if (gateError) return { ok: false, message: gateError }
 
     // A4: the college's enabled categories and per-category SLA.
     // Filing under a disabled category is refused with the spec's

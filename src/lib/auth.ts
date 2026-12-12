@@ -281,11 +281,18 @@ async function socialSessionAllowed(
       isActive: true,
       mustSetPassword: true,
       twoFactorEnabled: true,
+      collegeId: true,
       college: { select: { status: true } },
     },
   })
   if (!user || !user.isActive || user.mustSetPassword || user.twoFactorEnabled) return false
   if (user.college?.status === 'SUSPENDED') return false
+  // Plan gate (E1): SSO is a Pro feature. Trial/legacy colleges keep
+  // access (featureAllowed semantics); password sign-in is unaffected.
+  if (user.collegeId) {
+    const { collegeHasFeature } = await import('./subscription')
+    if (!(await collegeHasFeature(user.collegeId, 'sso'))) return false
+  }
   const sameEmail = await prisma.user.count({ where: { email: user.email } })
   return sameEmail === 1
 }

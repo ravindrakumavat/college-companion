@@ -18,6 +18,7 @@ import {
   validateUploadContent,
 } from '@/lib/files/storage'
 import { checkCollegeStorageQuota } from '@/lib/files/quota'
+import { readOnlyError } from '@/lib/subscription'
 import { scanUploadedFile } from '@/lib/files/scan'
 import { fileFrom } from '@/lib/form-data'
 import {
@@ -118,6 +119,8 @@ export async function createAttendanceSession(formData: FormData): Promise<Actio
 
     const scope = await getFacultyScope(ctx)
     if (!scope) return { ok: false, message: 'Your faculty assignment could not be found.' }
+    const roError = await readOnlyError(scope.collegeId)
+    if (roError) return { ok: false, message: roError }
 
     // Resolve the lecture: from a slot, or a manual subject + section.
     // Either way the caller must personally hold the assignment.
@@ -1698,6 +1701,8 @@ export async function postAnnouncement(formData: FormData): Promise<ActionResult
     if (!parsed.success) return { ok: false, message: 'Add a title and body, then try again.' }
     const collegeId = ctx.collegeId
     if (!collegeId) return { ok: false, message: 'Your college could not be found.' }
+    const roError = await readOnlyError(collegeId)
+    if (roError) return { ok: false, message: roError }
     const isAdmin = ctx.roles.includes('COLLEGE_ADMIN')
     const isHod = ctx.roles.includes('HOD')
     const pinned = parsed.data.pinned

@@ -58,11 +58,15 @@ function contentSecurityPolicy(nonce: string): string {
   const isDev = process.env.NODE_ENV === 'development'
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
+    // checkout.razorpay.com: Razorpay checkout.js (E1). strict-dynamic
+    // already trusts scripts loaded by nonced scripts; the host entry
+    // covers the direct script tag the billing page injects.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://checkout.razorpay.com${isDev ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data: https://*.blob.vercel-storage.com",
     "font-src 'self' data:",
-    "connect-src 'self'",
+    "connect-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
+    'frame-src https://api.razorpay.com https://checkout.razorpay.com',
     "worker-src 'self'",
     "manifest-src 'self'",
     "media-src 'self' blob:",
