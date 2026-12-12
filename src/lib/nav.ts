@@ -17,6 +17,7 @@ import {
   Mail,
   Building2,
   ScrollText,
+  ShieldCheck,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react'
@@ -208,6 +209,12 @@ export const adminNav: NavItem[] = [
     href: '/admin/notifications',
     icon: Mail,
     description: 'Email delivery decisions',
+  },
+  {
+    title: 'Data requests',
+    href: '/admin/data-requests',
+    icon: ShieldCheck,
+    description: 'Export and deletion requests',
   },
   {
     title: 'Companion',

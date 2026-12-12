@@ -465,6 +465,12 @@ export default function LandingPage() {
             <Link href="/register" className="hover:text-foreground transition-colors">
               Sign up
             </Link>
+            <Link href="/privacy" className="hover:text-foreground transition-colors">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-foreground transition-colors">
+              Terms
+            </Link>
           </div>
         </div>
       </footer>

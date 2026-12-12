@@ -225,6 +225,21 @@ enum DeliveryStatus {
   QUEUED
 }
 
+// Phase 4, D3: data-subject requests (DPDP rights workflow). EXPORT
+// rows record a self-serve download; DELETE rows are the governed
+// request a college admin reviews. Fulfilment anonymises the user —
+// attendance/grades/complaints are never hard-deleted.
+enum DataRequestType {
+  EXPORT
+  DELETE
+}
+
+enum DataRequestStatus {
+  PENDING
+  FULFILLED
+  REJECTED
+}
+
 // ---------------------------------------------------------------------------
 // Tenancy & identity
 // ---------------------------------------------------------------------------
@@ -279,6 +294,7 @@ model College {
   importJobs             ImportJob[]
   impersonations         ImpersonationSession[]
   aiRequestLogs          AiRequestLog[]
+  dataRequests           DataRequest[]
 
   @@map("colleges")
 }
@@ -350,6 +366,8 @@ model User {
   adminImpersonations    ImpersonationSession[] @relation("ImpersonationSuperAdmin")
   impersonatedSessions   ImpersonationSession[] @relation("ImpersonationTarget")
   aiRequestLogs          AiRequestLog[]
+  dataRequests           DataRequest[]          @relation("DataRequestUser")
+  decidedDataRequests    DataRequest[]          @relation("DataRequestDecider")
 
   @@unique([collegeId, email])
   // Roll numbers are unique per college (backstop for the import
@@ -1202,4 +1220,39 @@ model PushSubscription {
   @@index([userId])
   @@index([collegeId])
   @@map("push_subscriptions")
+}
+
+// Data-subject request (Phase 4, D3). One row per export download or
+// deletion request, so DPDP rights are tracked, not just audited.
+// EXPORT rows are created already-FULFILLED by the self-serve
+// download (they also rate-limit exports: one per user per day).
+// DELETE rows start PENDING; a college admin of the SAME college
+// fulfils (anonymise + revoke credentials/sessions, academic rows
+// preserved) or rejects with a reason. The platform super-admin
+// cannot decide these — tenant-scoped by design. collegeId is
+// nullable only so a super-admin's own export can be recorded.
+// Relations Restrict/SetNull like the audit log: the request history
+// never deletes the people involved, and anonymisation keeps the
+// user row, so the link survives fulfilment.
+model DataRequest {
+  id             String            @id @default(cuid())
+  collegeId      String?
+  college        College?          @relation(fields: [collegeId], references: [id], onDelete: Restrict)
+  userId         String
+  user           User              @relation("DataRequestUser", fields: [userId], references: [id], onDelete: Restrict)
+  type           DataRequestType
+  status         DataRequestStatus @default(PENDING)
+  // Optional note from the requester.
+  reason         String?
+  // Admin's reason on reject (required) / note on fulfil.
+  decisionReason String?
+  decidedById    String?
+  decidedBy      User?             @relation("DataRequestDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt      DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([collegeId, status, createdAt])
+  @@index([userId, type, createdAt])
+  @@map("data_requests")
 }

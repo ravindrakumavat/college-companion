@@ -10,6 +10,7 @@ import {
   Bell,
   CalendarSync,
   Copy,
+  Download,
   Globe,
   Lock,
   Monitor,
@@ -24,11 +25,15 @@ import {
   getNotificationPrefs,
   getSecurityStatus,
   regenerateCalendarFeed,
-  requestAccountDeletion,
   revokeAllSessions,
   updateNotificationPrefs,
 } from '@/lib/actions/auth'
 import { endMySupportSession, getMyActiveImpersonation } from '@/lib/actions/platform'
+import {
+  getMyDataRequests,
+  requestAccountDeletion,
+  type MyDataRequest,
+} from '@/lib/actions/privacy'
 import { subscribePush, unsubscribePush } from '@/lib/actions/push'
 import {
   DEFAULT_NOTIFICATION_PREFS,
@@ -121,6 +126,8 @@ export function SettingsView({ vapidPublicKey }: { vapidPublicKey: string | null
   // An active support session (S1): someone from the platform team is
   // signed in as this user. The user can end it from here — their own
   // sessions are untouched.
+  const [dataRequests, setDataRequests] = useState<MyDataRequest[]>([])
+  const [exporting, setExporting] = useState(false)
   const [supportSession, setSupportSession] = useState<{
     id: string
     superAdminName: string
@@ -143,6 +150,9 @@ export function SettingsView({ vapidPublicKey }: { vapidPublicKey: string | null
       .catch(() => undefined)
     getMyCalendarFeedUrl()
       .then(setCalendarFeedUrl)
+      .catch(() => undefined)
+    getMyDataRequests()
+      .then(setDataRequests)
       .catch(() => undefined)
   }, [])
 
@@ -314,6 +324,37 @@ export function SettingsView({ vapidPublicKey }: { vapidPublicKey: string | null
       return
     }
     toast.success(result.message)
+    getMyDataRequests()
+      .then(setDataRequests)
+      .catch(() => undefined)
+  }
+
+  // Self-serve export (D3): one JSON download per 24h, own data only.
+  const downloadExport = async () => {
+    setExporting(true)
+    try {
+      const response = await fetch('/api/me/export')
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: string } | null
+        toast.error(body?.error ?? 'Could not export your data. Try again later.')
+        return
+      }
+      const blob = await response.blob()
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = 'college-companion-export.json'
+      link.click()
+      URL.revokeObjectURL(url)
+      toast.success('Your data export has downloaded.')
+      getMyDataRequests()
+        .then(setDataRequests)
+        .catch(() => undefined)
+    } catch {
+      toast.error('Could not export your data. Try again later.')
+    } finally {
+      setExporting(false)
+    }
   }
 
   const confirmSignOutEverywhere = async () => {
@@ -673,20 +714,42 @@ export function SettingsView({ vapidPublicKey }: { vapidPublicKey: string | null
           </GlassCard>
 
           <div className="mt-4">
-            <GlassCard className="border-rose-400/30 bg-rose-500/[0.04] p-5">
-              <p className="text-xs font-semibold tracking-wide text-rose-600 uppercase dark:text-rose-400">
-                Danger zone
-              </p>
-              <h3 className="mt-1 text-base font-semibold">Delete account</h3>
+            <GlassCard className="p-5">
+              <p className="text-xs font-semibold tracking-wide uppercase">Your data</p>
+              <h3 className="mt-1 text-base font-semibold">Export or delete your data</h3>
               <p className="text-muted-foreground mt-1 max-w-xl text-sm">
-                Ask your college admin to delete your Companion account. This is a governed request
-                — nothing is deleted until an admin reviews it. Academic records held by your
-                college are not affected.
+                Download a JSON copy of your own records (profile, attendance, released grades,
+                submissions, complaints) once a day. Deletion is a governed request: a college admin
+                reviews it, and on fulfilment your identity is anonymised and sign-in revoked —
+                attendance, grade and complaint records are preserved without your identity, as your
+                college&apos;s academic records.
               </p>
+              {dataRequests.length > 0 ? (
+                <ul className="text-muted-foreground mt-3 space-y-1 text-xs">
+                  {dataRequests.slice(0, 3).map((r) => (
+                    <li key={r.id}>
+                      {r.type === 'EXPORT' ? 'Data export' : 'Deletion request'} —{' '}
+                      {r.status.toLowerCase()} · {new Date(r.createdAt).toLocaleDateString('en-IN')}
+                      {r.decisionReason ? ` · ${r.decisionReason}` : ''}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
               <Separator className="my-4" />
-              <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
-                Request account deletion
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void downloadExport()}
+                  disabled={exporting}
+                >
+                  <Download className="h-4 w-4" />
+                  {exporting ? 'Preparing…' : 'Download my data'}
+                </Button>
+                <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
+                  Request account deletion
+                </Button>
+              </div>
             </GlassCard>
           </div>
         </motion.div>
@@ -820,7 +883,7 @@ export function SettingsView({ vapidPublicKey }: { vapidPublicKey: string | null
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Request account deletion?"
-        description="This sends a deletion request to your college admin, who reviews it before anything happens. Your academic records held by the college are not affected."
+        description="This sends a deletion request to your college admin, who reviews it before anything happens. If fulfilled, your identity is anonymised and sign-in revoked; attendance, grade and complaint records are preserved without your identity."
         confirmLabel="Send deletion request"
         destructive
         onConfirm={() => void confirmDeleteRequest()}

@@ -296,6 +296,15 @@ export function LoginForm({ sso }: { sso: { google: boolean; microsoft: boolean 
               how it works
             </Link>
           </p>
+          <p className="text-muted-foreground mt-3 text-center text-xs">
+            <Link href="/privacy" className="hover:underline">
+              Privacy policy
+            </Link>
+            {' · '}
+            <Link href="/terms" className="hover:underline">
+              Terms of use
+            </Link>
+          </p>
         </div>
       </div>
     </motion.div>

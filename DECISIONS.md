@@ -1457,6 +1457,37 @@ Full posture in docs/security.md. Decisions:
   grepped clean of secret values (only the BETTER_AUTH_SECRET
   _name_ appears, in Better Auth's env shim).
 
+## Phase 4, D3 — Privacy & DPDP (2026-12-12)
+
+- **Legal pages drafted, marked draft:** /privacy + /terms public
+  (landing footer + login links), DPDP-first (college = Data
+  Fiduciary, we = Processor), subprocessors named, Gemini free-tier
+  seed/demo-only stated without overclaiming training use.
+  Grievance contact env-driven (`SUPPORT_EMAIL`, placeholder until
+  domain). DPA template, data register (every personal field +
+  retention), breach plan in docs/legal/. Legal review external,
+  before first paid contract.
+- **DataRequest model** (migration 20261212193000): EXPORT rows
+  record self-serve downloads already-FULFILLED and rate-limit to
+  1/user/24h; DELETE rows PENDING until a same-college admin
+  decides at /admin/data-requests. Super-admin cannot decide
+  (tenant-scoped); self-decision blocked; impersonation blocked
+  for request, decision and export.
+- **Erasure = anonymisation:** fulfilment tombstones identity
+  (deleted-<id>@deleted.invalid), clears contact/profile/prefs,
+  deletes sessions/accounts/TOTP/push in one transaction,
+  deactivates. Attendance/grades/complaints preserved
+  unattributable (never-hard-delete). Old audit-only deletion
+  request replaced by the tracked workflow.
+- **Export own-data only:** profile/enrolments/attendance/
+  released grades/submissions metadata/complaints (no internal
+  notes)/prefs/requests as JSON; audited.
+- **Retention cron** /api/cron/retention (CRON_SECRET, daily
+  03:00 UTC): notifications + delivery logs 180d, AI logs 90d,
+  audit logs 730d, expired sessions/verifications purged.
+  Periods in RETENTION_DAYS (src/lib/privacy.ts), unit-tested.
+  Academic tables never retention-purged.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma
