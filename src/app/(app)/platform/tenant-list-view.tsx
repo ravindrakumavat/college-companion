@@ -76,6 +76,14 @@ export function TenantListView({ tenants }: { tenants: TenantListItem[] }) {
                       >
                         <Building2 className="text-muted-foreground h-4 w-4 shrink-0" />
                         {t.name}
+                        {t.isDemo ? (
+                          <Badge
+                            variant="outline"
+                            className="border-violet-500/20 bg-violet-500/15 text-violet-600 dark:text-violet-400"
+                          >
+                            Demo
+                          </Badge>
+                        ) : null}
                       </Link>
                       <p className="text-muted-foreground mt-0.5 pl-6 text-xs">
                         {t.slug}

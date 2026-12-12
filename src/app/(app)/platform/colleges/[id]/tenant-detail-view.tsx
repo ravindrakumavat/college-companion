@@ -40,6 +40,8 @@ import {
   endImpersonationFromTenant,
 } from '@/lib/actions/platform'
 import { issueInvoiceAction, recordManualPayment, voidInvoice } from '@/lib/actions/billing'
+import { resetDemoCollege } from '@/lib/actions/onboarding'
+import { ConfirmDialog } from '@/components/shared/confirm-dialog'
 import { MAX_IMPERSONATION_MINUTES } from '@/lib/impersonation-constants'
 
 const PLANS = ['CORE', 'PLUS', 'PRO'] as const
@@ -81,6 +83,7 @@ export function TenantDetailView({
   const [impUserId, setImpUserId] = useState('')
   const [impReason, setImpReason] = useState('')
   const [impDuration, setImpDuration] = useState('30')
+  const [resetOpen, setResetOpen] = useState(false)
 
   const [invoicePlan, setInvoicePlan] = useState<(typeof PLANS)[number]>(
     tenant.subscription?.plan ?? 'PLUS',
@@ -205,6 +208,48 @@ export function TenantDetailView({
         title={tenant.name}
         description={`${tenant.slug}${tenant.domain ? ` · ${tenant.domain}` : ''} — ${tenant.status === 'SUSPENDED' ? 'suspended' : tenant.status.toLowerCase()} since ${formatDateTime(tenant.createdAt)}.`}
       />
+
+      {tenant.isDemo ? (
+        <GlassCard className="flex flex-wrap items-start justify-between gap-3 border-violet-500/30 p-4">
+          <div>
+            <p className="text-sm font-medium">Demo college — example data only</p>
+            <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
+              Names, students and records here are fake (@demo.example). Reset wipes this
+              tenant&apos;s data and reseeds the example set; demo logins keep working. Reset is
+              refused for real colleges.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={isPending}
+            onClick={() => setResetOpen(true)}
+          >
+            Reset demo data
+          </Button>
+          <ConfirmDialog
+            open={resetOpen}
+            onOpenChange={setResetOpen}
+            title="Reset the demo college?"
+            description="Everything in the demo tenant — structure, attendance, assignments, complaints — is wiped and reseeded with the example data. Demo login accounts are preserved. This cannot touch any real college."
+            confirmLabel="Reset demo"
+            destructive
+            onConfirm={() => {
+              const fd = new FormData()
+              fd.set('collegeId', tenant.id)
+              startTransition(async () => {
+                await runAction(
+                  () => resetDemoCollege(fd),
+                  (res) => {
+                    toast.success(res.message)
+                    router.refresh()
+                  },
+                )
+              })
+            }}
+          />
+        </GlassCard>
+      ) : null}
 
       {tenant.status === 'SUSPENDED' ? (
         <GlassCard className="flex items-start gap-3 border-rose-500/30 p-4">

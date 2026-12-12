@@ -49,6 +49,7 @@ export type TenantListItem = {
   slug: string
   domain: string | null
   status: CollegeStatus
+  isDemo: boolean
   plan: Plan | null
   subscriptionStatus: SubscriptionStatus | null
   studentLimit: number | null
@@ -70,6 +71,7 @@ export async function listTenants(): Promise<TenantListItem[]> {
         slug: true,
         domain: true,
         status: true,
+        isDemo: true,
         createdAt: true,
         subscriptions: {
           select: {
@@ -118,6 +120,7 @@ export async function listTenants(): Promise<TenantListItem[]> {
       slug: c.slug,
       domain: c.domain,
       status: c.status,
+      isDemo: c.isDemo,
       plan: sub?.plan ?? null,
       subscriptionStatus: sub?.status ?? null,
       studentLimit: sub?.studentLimit ?? null,
@@ -184,6 +187,7 @@ export type TenantDetail = {
   slug: string
   domain: string | null
   status: CollegeStatus
+  isDemo: boolean
   attendanceThreshold: number
   gradingScale: string
   createdAt: string
@@ -226,6 +230,7 @@ export async function getTenant(collegeId: string): Promise<TenantDetail | null>
         slug: true,
         domain: true,
         status: true,
+        isDemo: true,
         attendanceThreshold: true,
         gradingScale: true,
         createdAt: true,
@@ -282,6 +287,7 @@ export async function getTenant(collegeId: string): Promise<TenantDetail | null>
     slug: college.slug,
     domain: college.domain,
     status: college.status,
+    isDemo: college.isDemo,
     attendanceThreshold: college.attendanceThreshold,
     gradingScale: college.gradingScale,
     createdAt: college.createdAt.toISOString(),

@@ -69,7 +69,7 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
 
   const onPreview = async () => {
     if (!file) {
-      toast.error('Choose a CSV file first.')
+      toast.error('Choose your spreadsheet file (CSV) first.')
       return
     }
     setPreviewing(true)
@@ -158,9 +158,9 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
                 Download the {IMPORT_TYPES.find((t) => t.value === type)?.label.toLowerCase()}{' '}
                 template
               </a>{' '}
-              — header row plus one example row. Replace the example row with your own data — the
-              example values will not match your college. CSV only, {MAX_CSV_BYTES / 1024 / 1024} MB
-              max, {MAX_CSV_ROWS} rows max.
+              — headings row plus one example row. Replace the example row with your own data — the
+              example values will not match your college. Spreadsheet (CSV) files only,{' '}
+              {MAX_CSV_BYTES / 1024 / 1024} MB max, {MAX_CSV_ROWS} rows max.
             </p>
             <p className="text-muted-foreground text-xs">
               Import students and subjects before enrolments — enrolments fail until they exist.
@@ -168,7 +168,7 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
           </div>
 
           <div className="grid gap-1.5">
-            <Label htmlFor="import-file">CSV file</Label>
+            <Label htmlFor="import-file">Spreadsheet file (CSV)</Label>
             <label
               htmlFor="import-file"
               className="border-border/60 hover:border-primary/40 hover:bg-primary/[0.03] flex h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"

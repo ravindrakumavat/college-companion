@@ -35,6 +35,8 @@ import {
 import { PrismaPg } from '@prisma/adapter-pg'
 import bcrypt from 'bcryptjs'
 
+import { ensureDemoCollege } from '../src/lib/demo-college'
+
 // Prisma 7: the client needs a driver adapter. DATABASE_URL is required at
 // runtime (migrate deploy / seed connect to it); validate / generate /
 // migrate diff only need it set to any placeholder value.
@@ -1348,13 +1350,19 @@ async function main(): Promise<void> {
   await seedAnnouncements(ctx)
   await seedNotifications(ctx)
   await seedBilling(ctx)
+  // Phase 5, E2: separate demo tenant (fake @demo.example data) for
+  // sales demos, resettable from the platform console. VESIT above
+  // stays the verification tenant.
+  await ensureDemoCollege(prisma, passwordHash)
 
   // Logins only — never the password.
   console.log('Seed complete: demo college VESIT')
   console.log(
     `  subjects: ${SUBJECTS.length}, attendance sessions: ${attendance.sessions}, attendance records: ${attendance.records}`,
   )
-  console.log('  demo logins: aarav.mehta@vesit.edu.in, admin@vesit.edu.in')
+  console.log(
+    '  demo logins: aarav.mehta@vesit.edu.in, admin@vesit.edu.in, admin@demo.example (demo college)',
+  )
   console.log('  (demo password comes from SEED_DEMO_PASSWORD — rotate it before any real use)')
 }
 

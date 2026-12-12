@@ -20,6 +20,9 @@ import {
   ShieldCheck,
   Sparkles,
   CreditCard,
+  ListChecks,
+  Inbox,
+  LifeBuoy,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -93,6 +96,7 @@ export const primaryNav: NavItem[] = [
 export const secondaryNav: NavItem[] = [
   { title: 'Profile', href: '/profile', icon: User },
   { title: 'Settings', href: '/settings', icon: Settings },
+  { title: 'Help', href: '/help', icon: LifeBuoy },
 ]
 
 // Faculty nav (Phase 2, F1). Shown instead of the student nav when
@@ -162,6 +166,12 @@ export const adminNav: NavItem[] = [
     icon: LayoutDashboard,
     description: 'College at a glance',
     exact: true,
+  },
+  {
+    title: 'Setup',
+    href: '/admin/setup',
+    icon: ListChecks,
+    description: 'Guided onboarding checklist',
   },
   {
     title: 'Structure',
@@ -288,6 +298,12 @@ export const platformNav: NavItem[] = [
     icon: Building2,
     description: 'Colleges, plans and health',
     exact: true,
+  },
+  {
+    title: 'Signup requests',
+    href: '/platform/signup-requests',
+    icon: Inbox,
+    description: 'Colleges asking for a pilot',
   },
   {
     title: 'Audit log',

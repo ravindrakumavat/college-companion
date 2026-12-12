@@ -1550,6 +1550,35 @@ Full posture in docs/security.md. Decisions:
   checkStudentLimit; cap now set from plan on payment, never
   shrunk), storage quota and AI caps unchanged.
 
+## Phase 5, E2 — onboarding, demo, help (2026-12-12)
+
+- **College signup is request + manual approval, never open
+  registration.** Public `/request-access` writes a
+  `CollegeSignupRequest` (honeypot + per-IP/email burst limits +
+  one pending per email). Approval reuses the platform
+  `createCollege` path (tenant + TRIALING subscription + first-admin
+  invite) with pilot defaults PLUS / 1,000-student limit; rejection
+  requires a reason. Students/faculty are only ever invited by
+  their college admin.
+- **Setup checklist derives from real data** (`/admin/setup` +
+  dashboard card until complete): branding, terms, departments,
+  faculty, students, published timetable, first attendance. No
+  stored progress flags. Terms acceptance is a timestamp + admin id
+  in college settings JSON (settings saves merge raw JSON, so it
+  survives unrelated edits).
+- **Demo college is a separate `isDemo` tenant** (slug
+  `demo-college`, fake `@demo.example` users, shared builder in
+  `src/lib/demo-college.ts` used by seed + platform reset). Reset
+  is super-admin only, confirmation dialog, audited, and refused
+  server-side for non-demo tenants (checked in the action and again
+  in the wipe). Every delete is collegeId-scoped; demo login
+  accounts are preserved so the demo password survives a reset;
+  audit logs are kept. VESIT remains the verification tenant —
+  never demo on a real college.
+- **Help centre** `/help`: static role guides in
+  `src/lib/help-content.ts`, client-side search, linked from
+  landing footer and app secondary nav.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma
