@@ -39,9 +39,10 @@ export async function askCompanionAction(formData: FormData): Promise<AskCompani
     }
     return {
       ok: true,
-      message: 'Answered from your records.',
+      message: result.requestId ? 'Answered from your records.' : 'Replied.',
       answer: result.answer,
-      requestId: result.requestId,
+      // Small talk has no log row, hence no feedback target.
+      requestId: result.requestId ?? undefined,
       remainingToday: result.remainingToday,
     }
   } catch (error) {

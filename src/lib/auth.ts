@@ -10,6 +10,7 @@ import { prisma } from './prisma'
 import { SITE_URL } from './site'
 import { resetPasswordEmail, sendAuthEmail, verificationEmail, type SendEmailResult } from './email'
 import { bestEffort } from './action-result'
+import { parseCollegeSettings } from './college-settings'
 // NOTE on the import below: impersonation.ts imports `auth` from this
 // file, so this is a cycle — it is safe because both sides only use
 // each other's bindings inside functions called after module
@@ -167,7 +168,16 @@ async function sendLoggedAuthEmail(input: {
   email: { subject: string; html: string; text: string }
 }): Promise<void> {
   try {
-    const result = await sendAuthEmail({ to: input.user.email, ...input.email })
+    // Tenant sender identity (E3): used only when the college's
+    // domain is platform-verified; lookup failure = global sender.
+    const branding = await prisma.user
+      .findUnique({
+        where: { id: input.user.id },
+        select: { college: { select: { settings: true } } },
+      })
+      .then((u) => parseCollegeSettings(u?.college?.settings).branding)
+      .catch(() => undefined)
+    const result = await sendAuthEmail({ to: input.user.email, ...input.email, branding })
     await logAuthEmailDelivery({
       userId: input.user.id,
       event: input.event,

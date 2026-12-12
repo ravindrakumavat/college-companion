@@ -73,7 +73,9 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
           <p className="truncate text-sm font-semibold tracking-tight">
             {shell.collegeName ?? 'College Companion'}
           </p>
-          <p className="text-muted-foreground text-[11px]">Your campus, organised</p>
+          <p className="text-muted-foreground truncate text-[11px]">
+            {shell.collegeName ? shell.productName : 'Your campus, organised'}
+          </p>
         </div>
       </Link>
 

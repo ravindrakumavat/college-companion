@@ -1579,6 +1579,41 @@ Full posture in docs/security.md. Decisions:
   `src/lib/help-content.ts`, client-side search, linked from
   landing footer and app secondary nav.
 
+## Phase 5, E3 — white-labelling + companion small talk (2026-12-12)
+
+- **Branding storage:** college name/logo/accent colour stay on
+  College columns (A5); product name, support email,
+  hide-powered-by and email-from live in `College.settings.branding`
+  (settings JSON, no migration, per-field fail-soft parsing).
+  Accent colour now also sets a contrast-derived foreground
+  (white vs near-black by WCAG ratio) plus sidebar/ring twins —
+  surfaces are never rethemed.
+- **Powered-by:** hiding it is the Pro `white-label` feature.
+  Trial = can hide (evaluates everything, consistent with all
+  gates); legacy no-subscription = can hide; lapsed = footer
+  returns. The plan is read live at render, so downgrades take
+  effect without touching settings.
+- **Subdomains are config-ready, inactive:** `TENANT_ROOT_DOMAIN`
+  unset = zero behaviour change. When set, `slug.<root>` resolves
+  the tenant for pre-login branding (login chrome, privacy/terms
+  name/product/support/accent). Reserved labels never resolve;
+  logo stays session-only (private Blob store). DNS/Vercel steps:
+  `docs/white-label.md`.
+- **Email-from per tenant** is used only when
+  `branding.emailDomainVerified` is true. That flag is
+  platform-super-admin-only (tenant page toggle, audited
+  `EMAIL_DOMAIN_VERIFIED`); a college admin changing the address
+  resets it. Unverified = global `EMAIL_FROM`/onboarding sender,
+  so no tenant can spoof a domain. Notification/digest/auth
+  emails carry the tenant product name + support inbox in the
+  footer.
+- **Companion small talk:** whole-message greetings/acks/thanks/
+  byes ("ok", "hi", "thanks", "👍", Hinglish acks) get a canned
+  one-liner — no provider call, no AiRequestLog row, no quota.
+  Detection is strict (any real word → provider), so
+  other-student/adversarial refusals are unchanged. Prompt also
+  forbids full re-greetings by name.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

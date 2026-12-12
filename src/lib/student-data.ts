@@ -7,7 +7,10 @@ import type { ComplaintCategory, NotificationType, Prisma, Role } from '@prisma/
 import { prisma } from './prisma'
 import type { AuthContext } from './auth-server'
 import { getAdminScope } from './admin-data'
-import { getCollegeSettings, lateGraceMs } from './college-settings'
+import { getCollegeSettings, lateGraceMs, parseCollegeSettings } from './college-settings'
+import { poweredByVisible, productNameOf } from './branding'
+import { getSubscriptionState } from './subscription'
+import { supportEmail as platformSupportEmail } from './site'
 import { studentSlotWhere } from './timetable'
 import { getFacultyScope, getFacultyShellCounts } from './faculty-data'
 import { computeGpa, type GradeInput } from './grading'
@@ -1627,6 +1630,15 @@ export type ShellData = {
   /** The college's primary colour (A5), applied as a CSS variable
    * on the app shell by the layout; null means the theme default. */
   primaryColor: string | null
+  /** Tenant product name (E3 white-labelling); "College Companion"
+   * unless the college renamed it in branding settings. */
+  productName: string
+  /** Tenant support inbox for the shell footer; platform default
+   * when the college has not set one. */
+  supportEmail: string
+  /** "Powered by College Companion" footer visibility (E3): Pro
+   * colleges may hide it; everyone else always sees it. */
+  showPoweredBy: boolean
   /** Platform super-admin (no college): the sidebar shows the
    * platform nav instead of the student/faculty nav. Never true for
    * an impersonated session — its identity is the target user's. */
@@ -1653,12 +1665,24 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
   const college = ctx.collegeId
     ? await prisma.college.findUnique({
         where: { id: ctx.collegeId },
-        select: { name: true, logoUrl: true, primaryColor: true },
+        select: { name: true, logoUrl: true, primaryColor: true, settings: true },
       })
     : null
   const collegeName = college?.name ?? null
   const collegeLogoUrl = college?.logoUrl ? '/api/college/logo' : null
   const primaryColor = college?.primaryColor ?? null
+  // White-labelling (E3). Fail-soft on the subscription read like
+  // the layout banner: a billing hiccup shows the footer, never
+  // breaks the shell.
+  const branding = parseCollegeSettings(college?.settings).branding
+  const subscription = ctx.collegeId
+    ? await getSubscriptionState(ctx.collegeId).catch(() => null)
+    : null
+  const brandingShell = {
+    productName: productNameOf(branding),
+    supportEmail: branding.supportEmail ?? platformSupportEmail(),
+    showPoweredBy: poweredByVisible(subscription, branding),
+  }
 
   const unreadNotifications = ctx.collegeId
     ? await prisma.notification.count({
@@ -1709,6 +1733,7 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       collegeName,
       collegeLogoUrl,
       primaryColor,
+      ...brandingShell,
       isPlatform: false,
     }
   }
@@ -1736,6 +1761,7 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       collegeName,
       collegeLogoUrl,
       primaryColor,
+      ...brandingShell,
       isPlatform: false,
     }
   }
@@ -1763,6 +1789,7 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       collegeName,
       collegeLogoUrl,
       primaryColor,
+      ...brandingShell,
       isPlatform: false,
     }
   }
@@ -1789,6 +1816,7 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
       collegeName,
       collegeLogoUrl,
       primaryColor,
+      ...brandingShell,
       isPlatform: true,
     }
   }
@@ -1814,6 +1842,7 @@ export async function getShellData(ctx: AuthContext): Promise<ShellData> {
     collegeName,
     collegeLogoUrl,
     primaryColor,
+    ...brandingShell,
     isPlatform: false,
   }
 }

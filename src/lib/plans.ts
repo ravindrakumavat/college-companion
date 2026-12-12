@@ -17,6 +17,7 @@ export type Feature =
   | 'ai-companion'
   | 'sso'
   | 'calendar-feed'
+  | 'white-label' // hide "Powered by College Companion" (E3)
 
 export type PlanDef = {
   id: PlanId
@@ -38,7 +39,13 @@ const CORE_FEATURES: Feature[] = [
   'announcements',
 ]
 const PLUS_FEATURES: Feature[] = [...CORE_FEATURES, 'complaints', 'notifications', 'reports']
-const PRO_FEATURES: Feature[] = [...PLUS_FEATURES, 'ai-companion', 'sso', 'calendar-feed']
+const PRO_FEATURES: Feature[] = [
+  ...PLUS_FEATURES,
+  'ai-companion',
+  'sso',
+  'calendar-feed',
+  'white-label',
+]
 
 export const PLANS: Record<PlanId, PlanDef> = {
   CORE: {
@@ -90,6 +97,7 @@ export const FEATURE_LABELS: Record<Feature, string> = {
   'ai-companion': 'AI companion',
   sso: 'Single sign-on',
   'calendar-feed': 'Calendar feed',
+  'white-label': 'White-labelling',
 }
 
 export function upgradeMessage(feature: Feature): string {

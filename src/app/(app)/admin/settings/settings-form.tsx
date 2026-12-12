@@ -75,6 +75,10 @@ type SettingsFormState = {
   quietStart: string
   quietEnd: string
   digest: boolean
+  productName: string
+  supportEmail: string
+  hidePoweredBy: boolean
+  emailFrom: string
 }
 
 function Section({
@@ -137,6 +141,10 @@ export default function SettingsForm({
     quietStart: data.settings.notificationDefaults.quietHours?.start ?? '',
     quietEnd: data.settings.notificationDefaults.quietHours?.end ?? '',
     digest: data.settings.notificationDefaults.digest,
+    productName: data.settings.branding.productName ?? '',
+    supportEmail: data.settings.branding.supportEmail ?? '',
+    hidePoweredBy: data.settings.branding.hidePoweredBy,
+    emailFrom: data.settings.branding.emailFrom ?? '',
   }))
 
   const set = <K extends keyof SettingsFormState>(key: K, value: SettingsFormState[K]) =>
@@ -185,6 +193,10 @@ export default function SettingsForm({
       formData.set('quietHoursStart', state.quietStart)
       formData.set('quietHoursEnd', state.quietEnd)
       formData.set('digest', state.digest ? 'on' : 'off')
+      formData.set('productName', state.productName)
+      formData.set('supportEmail', state.supportEmail)
+      formData.set('hidePoweredBy', state.hidePoweredBy ? 'on' : 'off')
+      formData.set('emailFrom', state.emailFrom)
       const logoFile = logoRef.current?.files?.[0]
       if (logoFile) formData.set('logo', logoFile)
 
@@ -324,6 +336,77 @@ export default function SettingsForm({
               app.
             </p>
           )}
+        </div>
+      </Section>
+
+      <Section
+        title="White-labelling"
+        description="How the product presents itself to your students and staff. Leave a field empty to use the College Companion default."
+      >
+        <div className="grid gap-1.5">
+          <Label htmlFor="product-name">Product name</Label>
+          <Input
+            id="product-name"
+            value={state.productName}
+            onChange={(e) => set('productName', e.target.value)}
+            disabled={readOnly}
+            placeholder="College Companion"
+            maxLength={60}
+            className="max-w-sm"
+          />
+          <p className="text-muted-foreground text-xs">
+            Shown in the sidebar, footer and notification emails instead of College Companion.
+          </p>
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="support-email">Support email</Label>
+          <Input
+            id="support-email"
+            type="email"
+            value={state.supportEmail}
+            onChange={(e) => set('supportEmail', e.target.value)}
+            disabled={readOnly}
+            placeholder="support@yourcollege.edu.in"
+            className="max-w-sm"
+          />
+          <p className="text-muted-foreground text-xs">
+            Where your students and staff write for help. Shown in the footer and legal pages.
+          </p>
+        </div>
+
+        <div className="flex items-start gap-3">
+          <Switch
+            id="hide-powered-by"
+            checked={state.hidePoweredBy}
+            onCheckedChange={(v) => set('hidePoweredBy', v)}
+            disabled={readOnly || !data.canHidePoweredBy}
+          />
+          <div className="grid gap-1">
+            <Label htmlFor="hide-powered-by">Hide “Powered by College Companion”</Label>
+            <p className="text-muted-foreground text-xs leading-relaxed">
+              {data.canHidePoweredBy
+                ? 'Your plan includes white-labelling, so the footer credit can be removed.'
+                : 'Available on the Pro plan. Core and Plus colleges keep the footer credit.'}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="email-from">Send email from</Label>
+          <Input
+            id="email-from"
+            value={state.emailFrom}
+            onChange={(e) => set('emailFrom', e.target.value)}
+            disabled={readOnly}
+            placeholder="noreply@yourcollege.edu.in"
+            className="max-w-sm"
+          />
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            {data.settings.branding.emailDomainVerified
+              ? 'Your domain is verified — invites and notifications are sent from this address.'
+              : 'Not active yet: emails still come from the platform sender until your domain is verified (SPF/DKIM in Resend) and switched on by the platform team. Changing this address resets verification.'}
+          </p>
         </div>
       </Section>
 

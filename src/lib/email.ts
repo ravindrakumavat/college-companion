@@ -15,18 +15,21 @@ import 'server-only'
 //   sent (PR #29). In development it logs the link so flows can be
 //   tested without an account.
 
+import { DEFAULT_BRANDING, productNameOf, resolveEmailFrom, type CollegeBranding } from './branding'
+
 const RESEND_API_URL = 'https://api.resend.com/emails'
 
 /** Canonical sender var is EMAIL_FROM (Phase 3); RESEND_FROM_EMAIL is
  * the Phase 1 name, still read as a fallback so existing deployments
  * keep working. Default is Resend's shared onboarding sender, which
  * works on the free tier before a domain is verified. */
-function fromAddress(): string {
-  return (
-    process.env.EMAIL_FROM ??
-    process.env.RESEND_FROM_EMAIL ??
-    'College Companion <onboarding@resend.dev>'
-  )
+function fromAddress(branding: CollegeBranding = DEFAULT_BRANDING): string {
+  // Per-tenant sender (E3): honoured only when the platform has
+  // verified the college's domain; otherwise the global sender.
+  return resolveEmailFrom({
+    branding,
+    globalFrom: process.env.EMAIL_FROM ?? process.env.RESEND_FROM_EMAIL,
+  })
 }
 
 /** Whether email can actually be sent. Callers that report "email
@@ -51,11 +54,14 @@ export async function sendEmail({
   subject,
   html,
   text,
+  branding,
 }: {
   to: string
   subject: string
   html: string
   text: string
+  /** Tenant branding for the sender identity (E3); omitted = global. */
+  branding?: CollegeBranding
 }): Promise<SendEmailResult> {
   const apiKey = process.env.RESEND_API_KEY
   if (!apiKey) {
@@ -73,7 +79,7 @@ export async function sendEmail({
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ from: fromAddress(), to, subject, html, text }),
+        body: JSON.stringify({ from: fromAddress(branding), to, subject, html, text }),
         signal: AbortSignal.timeout(15000),
       })
       if (response.status === 429 && attempt < 3) {
@@ -111,6 +117,7 @@ export async function sendAuthEmail(input: {
   subject: string
   html: string
   text: string
+  branding?: CollegeBranding
 }): Promise<SendEmailResult> {
   const result = await sendEmail(input)
   if (result.status === 'failed') {
@@ -122,16 +129,38 @@ export async function sendAuthEmail(input: {
   return result
 }
 
-const layout = (title: string, body: string) => `<!doctype html>
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+}
+
+// Email footer carries the tenant's product name + support inbox
+// when branded (E3); the platform name stays as the processor line
+// unless the college hides it is a shell concern, not email —
+// recipients must always be able to tell who sent this.
+const layout = (title: string, body: string, branding: CollegeBranding = DEFAULT_BRANDING) => {
+  const product = escapeHtml(productNameOf(branding))
+  const support = branding.supportEmail
+    ? ` Questions: <a href="mailto:${escapeHtml(branding.supportEmail)}">${escapeHtml(branding.supportEmail)}</a>.`
+    : ''
+  return `<!doctype html>
 <html><body style="font-family:system-ui,sans-serif;color:#111827;max-width:560px;margin:0 auto;padding:24px">
 <h1 style="font-size:20px">${title}</h1>
 ${body}
-<p style="color:#6b7280;font-size:13px">College Companion — if you did not ask for this, ignore this email.</p>
+<p style="color:#6b7280;font-size:13px">${product} — if you did not ask for this, ignore this email.${support}</p>
 </body></html>`
+}
 
 /** Shared layout for notification + digest emails (C2). */
-export function notificationEmailLayout(title: string, bodyHtml: string): string {
-  return layout(title, bodyHtml)
+export function notificationEmailLayout(
+  title: string,
+  bodyHtml: string,
+  branding?: CollegeBranding,
+): string {
+  return layout(title, bodyHtml, branding)
 }
 
 type AuthEmailInput = {

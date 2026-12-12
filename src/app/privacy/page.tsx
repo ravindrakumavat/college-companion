@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { LegalSection, LegalShell } from '@/components/shared/legal-shell'
 import { supportEmail } from '@/lib/site'
+import { getTenantBrandingFromHost } from '@/lib/tenant-branding'
 
 export const metadata: Metadata = {
   title: 'Privacy policy — College Companion',
@@ -14,9 +15,11 @@ export const metadata: Metadata = {
 // Companion processes it on the college's instructions. Draft until
 // legal review — see the footer note in LegalShell.
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const tenant = await getTenantBrandingFromHost()
+  const support = tenant?.supportEmail ?? supportEmail()
   return (
-    <LegalShell title="Privacy policy" updated="12 December 2026">
+    <LegalShell title="Privacy policy" updated="12 December 2026" tenant={tenant}>
       <LegalSection heading="Who we are">
         <p>
           College Companion is a campus platform colleges use for attendance, assignments,
@@ -145,8 +148,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Grievance</strong> — write to{' '}
-            <a className="underline" href={`mailto:${supportEmail()}`}>
-              {supportEmail()}
+            <a className="underline" href={`mailto:${support}`}>
+              {support}
             </a>
             . We respond within 30 days. If unresolved, you may complain to the Data Protection
             Board of India.

@@ -13,6 +13,8 @@ import {
 } from './college-settings'
 import { pct, type AttendanceStatusValue } from './attendance'
 import { collegeStorageUsedBytes } from './files/quota'
+import { featureAllowed } from './plans'
+import { getSubscriptionState } from './subscription'
 
 // Admin settings data (Phase 2, A5). The panel at /admin/settings is
 // the live configurability list: college identity/branding, academic
@@ -82,6 +84,9 @@ export type AdminSettingsData = {
     primaryColor: string | null
   }
   settings: CollegeSettings
+  /** Whether this college may hide "Powered by" (Pro white-label,
+   * E3; trial evaluates everything). Drives the branding switch. */
+  canHidePoweredBy: boolean
   activeTerm: { id: string; name: string; startDate: string; endDate: string } | null
   /** One number per student with sessions in the active term: their
    * LOWEST subject attendance % (a student is at risk when any
@@ -155,6 +160,7 @@ export const getAdminSettingsData = cache(
 
     // An HoD with no department is a data anomaly (seed HoDs always
     // have one) — they see no preview rows, never the whole college.
+    const subscription = await getSubscriptionState(collegeId).catch(() => null)
     const [atRiskMinPcts, storageUsedBytes] = await Promise.all([
       term && !(isHod && !departmentId)
         ? atRiskMinPctsFor(collegeId, term.id, departmentId)
@@ -173,6 +179,7 @@ export const getAdminSettingsData = cache(
         primaryColor: college.primaryColor,
       },
       settings,
+      canHidePoweredBy: featureAllowed(subscription, 'white-label'),
       activeTerm: term
         ? {
             id: term.id,

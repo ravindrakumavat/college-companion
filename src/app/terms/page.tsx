@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { LegalSection, LegalShell } from '@/components/shared/legal-shell'
 import { supportEmail } from '@/lib/site'
+import { getTenantBrandingFromHost } from '@/lib/tenant-branding'
 
 export const metadata: Metadata = {
   title: 'Terms of use — College Companion',
@@ -11,9 +12,11 @@ export const metadata: Metadata = {
 // Terms of use (Phase 4, D3). Draft until legal review — see the
 // footer note in LegalShell.
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const tenant = await getTenantBrandingFromHost()
+  const support = tenant?.supportEmail ?? supportEmail()
   return (
-    <LegalShell title="Terms of use" updated="12 December 2026">
+    <LegalShell title="Terms of use" updated="12 December 2026" tenant={tenant}>
       <LegalSection heading="The service">
         <p>
           College Companion is provided to colleges, who invite their students and staff. Your
@@ -104,8 +107,8 @@ export default function TermsPage() {
       <LegalSection heading="Governing law">
         <p>
           These terms are governed by the laws of India. Questions:{' '}
-          <a className="underline" href={`mailto:${supportEmail()}`}>
-            {supportEmail()}
+          <a className="underline" href={`mailto:${support}`}>
+            {support}
           </a>
           .
         </p>

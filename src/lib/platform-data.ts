@@ -4,6 +4,7 @@ import { prisma } from './prisma'
 import { paginate } from './student-data'
 import { formatBytes } from './utils'
 import { getCollegeAiUsage, type CollegeAiUsage } from './ai/companion'
+import { parseCollegeSettings } from './college-settings'
 import type { CollegeStatus, Plan, Role, SubscriptionStatus } from '@prisma/client'
 
 // Platform data-access layer (Phase 2, S1). Reads only — every query
@@ -218,6 +219,12 @@ export type TenantDetail = {
   /** AI companion usage (Phase 3, C1): measured from AiRequestLog;
    * cost is $0 by construction (free tier, capped in code). */
   aiUsage: CollegeAiUsage
+  /** White-labelling summary (E3) for the email-domain toggle. */
+  branding: {
+    productName: string | null
+    emailFrom: string | null
+    emailDomainVerified: boolean
+  }
 }
 
 export async function getTenant(collegeId: string): Promise<TenantDetail | null> {
@@ -234,6 +241,7 @@ export async function getTenant(collegeId: string): Promise<TenantDetail | null>
         attendanceThreshold: true,
         gradingScale: true,
         createdAt: true,
+        settings: true,
         subscriptions: {
           select: {
             id: true,
@@ -306,6 +314,14 @@ export async function getTenant(collegeId: string): Promise<TenantDetail | null>
     })),
     health,
     aiUsage,
+    branding: (() => {
+      const b = parseCollegeSettings(college.settings).branding
+      return {
+        productName: b.productName,
+        emailFrom: b.emailFrom,
+        emailDomainVerified: b.emailDomainVerified,
+      }
+    })(),
   }
 }
 
