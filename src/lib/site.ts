@@ -30,3 +30,10 @@ export const SITE_URL = resolveSiteUrl()
 
 /** Host shown in marketing chrome (e.g. the dashboard preview URL bar). */
 export const SITE_HOST = new URL(SITE_URL).host
+
+/** Grievance/support contact shown on the legal pages (Phase 4, D3).
+ * Env-driven so the real address plugs in with the domain; the
+ * placeholder is obviously a placeholder, never a fake real inbox. */
+export function supportEmail(): string {
+  return process.env.SUPPORT_EMAIL?.trim() || 'support@example.com'
+}
