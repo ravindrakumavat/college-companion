@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { GraduationCap } from 'lucide-react'
 
 import { RequestAccessForm } from './request-access-form'
+import { PublicFooterLinks } from '@/components/marketing/public-shell'
 
 export const metadata: Metadata = {
   title: 'Request access — College Companion',
@@ -40,21 +41,7 @@ export default function RequestAccessPage() {
 
       <RequestAccessForm />
 
-      <p className="text-muted-foreground mt-8 text-sm">
-        Questions first? Read the{' '}
-        <Link href="/help" className="underline">
-          help centre
-        </Link>
-        , our{' '}
-        <Link href="/privacy" className="underline">
-          privacy policy
-        </Link>{' '}
-        and{' '}
-        <Link href="/terms" className="underline">
-          terms of use
-        </Link>
-        .
-      </p>
+      <PublicFooterLinks className="text-muted-foreground mt-8 text-sm" />
     </main>
   )
 }

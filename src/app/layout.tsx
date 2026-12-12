@@ -21,25 +21,25 @@ const jetbrains = JetBrains_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'College Companion — Your campus, beautifully organised',
+  title: 'College Companion — attendance, assignments, timetable and complaints for your college',
   description:
-    'A modern student companion: attendance, assignments, notes, complaints, timetable and more — built for students.',
+    'A campus platform for colleges: attendance, assignments, timetable, notes, complaints, notifications and an AI companion. Free pilot: one department, one term.',
   // Derived from APP_URL / NEXT_PUBLIC_APP_URL (src/lib/site.ts) so the
   // real domain attaches by config, not code (Phase 3, C4).
   metadataBase: new URL(SITE_URL),
   openGraph: {
     type: 'website',
     siteName: 'College Companion',
-    title: 'College Companion — Your campus, beautifully organised',
+    title: 'College Companion — attendance, assignments, timetable and complaints for your college',
     description:
-      'Attendance, assignments, notes, complaints, timetable and more — every part of student life in one calm, modern workspace.',
+      'Attendance, assignments, timetable, complaints and an AI companion — flat yearly pricing per college, students never pay.',
     locale: 'en_IN',
   },
   twitter: {
     card: 'summary',
-    title: 'College Companion — Your campus, beautifully organised',
+    title: 'College Companion — attendance, assignments, timetable and complaints for your college',
     description:
-      'Attendance, assignments, notes, complaints, timetable and more — every part of student life in one calm, modern workspace.',
+      'Attendance, assignments, timetable, complaints and an AI companion — flat yearly pricing per college, students never pay.',
   },
 }
 

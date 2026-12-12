@@ -4,6 +4,7 @@ import { GraduationCap } from 'lucide-react'
 
 import { HelpSearch } from './help-search'
 import { supportEmail } from '@/lib/site'
+import { PublicFooterLinks } from '@/components/marketing/public-shell'
 
 export const metadata: Metadata = {
   title: 'Help centre — College Companion',
@@ -44,17 +45,7 @@ export default function HelpPage() {
           </Link>
           .
         </p>
-        <p className="mt-2 flex gap-4">
-          <Link href="/privacy" className="hover:text-foreground underline">
-            Privacy policy
-          </Link>
-          <Link href="/terms" className="hover:text-foreground underline">
-            Terms of use
-          </Link>
-          <Link href="/status" className="hover:text-foreground underline">
-            Status
-          </Link>
-        </p>
+        <PublicFooterLinks className="mt-3" />
       </footer>
     </main>
   )

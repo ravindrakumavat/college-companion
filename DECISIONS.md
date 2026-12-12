@@ -1614,6 +1614,29 @@ Full posture in docs/security.md. Decisions:
   other-student/adversarial refusals are unchanged. Prompt also
   forbids full re-greetings by name.
 
+## Phase 5, E4 — marketing site honesty pass (2026-12-12)
+
+- **Landing is college-facing, original theme kept:** hero,
+  shipped-features grid, pilot (one department, one term free),
+  pricing teaser, security summary, FAQ, CTA to /request-access.
+  Removed: the fake contact form (discarded input, promised a
+  24-hour reply), `hello@collegecompanion.app` (unowned domain),
+  "No setup required", student-signup framing, and the dashboard
+  preview now carries a sample-data caption. No counts, ratings,
+  logos or testimonials until a real pilot.
+- **/pricing derives from plans.ts** via `src/lib/pricing.ts`
+  (cards, comparison table, GST note) — marketing can never
+  disagree with gates or invoices; derivation is unit-tested.
+- **/security states gaps plainly:** tenant isolation, 2FA,
+  CSP/headers, audit, DPDP roles, export/deletion, subprocessors,
+  status link, disclosure contact (`SUPPORT_EMAIL`); explicitly
+  no ISO/SOC 2, pen test + legal review before first paid
+  contract.
+- **One public chrome:** `public-shell.tsx` nav/footer link set
+  shared by landing, pricing, security, help, request-access,
+  privacy/terms (legal shell) and status. Sitemap lists public
+  pages only; robots disallows app/API routes.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

@@ -4,6 +4,7 @@ import { CheckCircle2, XCircle } from 'lucide-react'
 
 import { checkHealth } from '@/lib/health'
 import { prisma } from '@/lib/prisma'
+import { PublicFooterLinks, PublicLogo } from '@/components/marketing/public-shell'
 
 // Public status page (Phase 4, D4). Server-rendered from the same
 // health check as /api/health, so what a college IT head sees here
@@ -31,7 +32,8 @@ export default async function StatusPage() {
 
   return (
     <main id="main-content" className="mx-auto w-full max-w-2xl flex-1 px-4 py-16 sm:px-6">
-      <h1 className="text-3xl font-bold tracking-tight">Service status</h1>
+      <PublicLogo />
+      <h1 className="mt-8 text-3xl font-bold tracking-tight">Service status</h1>
       <p className="text-muted-foreground mt-2 text-sm">
         Live check, run when you loaded this page — not a cached badge.
       </p>
@@ -82,6 +84,7 @@ export default async function StatusPage() {
         </Link>
         .
       </p>
+      <PublicFooterLinks className="text-muted-foreground mt-8 border-t pt-6 text-sm" />
     </main>
   )
 }

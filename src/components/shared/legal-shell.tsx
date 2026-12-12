@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { GraduationCap } from 'lucide-react'
 
 import { supportEmail } from '@/lib/site'
+import { PublicFooterLinks } from '@/components/marketing/public-shell'
 
 // Shared shell for the public legal pages (Phase 4, D3). Draft
 // status is stated on every page until legal review — honesty over
@@ -51,14 +52,7 @@ export function LegalShell({
             {support}
           </a>
         </p>
-        <p className="mt-2 flex gap-4">
-          <Link href="/privacy" className="hover:text-foreground underline">
-            Privacy policy
-          </Link>
-          <Link href="/terms" className="hover:text-foreground underline">
-            Terms of use
-          </Link>
-        </p>
+        <PublicFooterLinks className="mt-3" />
         <p className="mt-4 text-xs">
           Draft — pending legal review. This document describes current practice and will be
           finalised with counsel before the first paid contract.
