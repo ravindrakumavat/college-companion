@@ -59,6 +59,7 @@ export function Topbar({
             <input
               type="search"
               placeholder="Search subjects, assignments, complaints…"
+              aria-label="Search subjects, assignments, complaints"
               className="bg-muted/40 focus:border-primary/40 focus:ring-primary/20 h-10 w-full rounded-xl border border-transparent pr-3 pl-9 text-sm transition-colors outline-none focus:bg-transparent focus:ring-2"
             />
             <kbd className="border-border bg-background text-muted-foreground absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">

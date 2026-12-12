@@ -74,6 +74,14 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <TooltipProvider delay={150}>
+            {/* Keyboard/screen-reader shortcut past the nav (D4 a11y).
+                Visually hidden until focused. */}
+            <a
+              href="#main-content"
+              className="bg-primary text-primary-foreground sr-only z-50 rounded-lg px-4 py-2 text-sm font-medium focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+            >
+              Skip to content
+            </a>
             {children}
             <Toaster richColors closeButton position="top-right" />
           </TooltipProvider>

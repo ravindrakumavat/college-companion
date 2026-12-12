@@ -235,6 +235,7 @@ export function StructureView({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search subjects and assignments"
+          aria-label="Search subjects and assignments"
           className="pl-9"
         />
       </div>

@@ -1,3 +1,5 @@
+import { captureException } from '@/lib/monitoring'
+
 // Post-commit steps (audit log, notifications) must never fail an
 // action whose write already landed: log the failure and continue,
 // exactly like the scan step (scanUploadedFile) already does.
@@ -6,6 +8,7 @@ export async function bestEffort(label: string, run: () => Promise<unknown>): Pr
     await run()
   } catch (error) {
     console.error(`${label} failed:`, error)
+    captureException(error, `bestEffort ${label}`)
   }
 }
 

@@ -136,7 +136,7 @@ export default function LandingPage() {
   }
 
   return (
-    <div className="relative flex flex-1 flex-col">
+    <div id="main-content" className="relative flex flex-1 flex-col">
       {/* Backdrop glow */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div className="absolute -top-32 left-1/2 h-[480px] w-[680px] -translate-x-1/2 rounded-full bg-blue-500/15 blur-3xl" />
@@ -470,6 +470,9 @@ export default function LandingPage() {
             </Link>
             <Link href="/terms" className="hover:text-foreground transition-colors">
               Terms
+            </Link>
+            <Link href="/status" className="hover:text-foreground transition-colors">
+              Status
             </Link>
           </div>
         </div>

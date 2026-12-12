@@ -241,6 +241,7 @@ export function FacultyNotesView({
           <input
             type="search"
             placeholder="Search your notes by title…"
+            aria-label="Search your notes by title"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-9 w-full bg-transparent text-sm outline-none"

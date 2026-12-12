@@ -302,6 +302,7 @@ export function CompanionChat({
                 }
               }}
               placeholder="Ask about attendance, exams, anything…"
+              aria-label="Ask the AI companion a question"
               className="max-h-32 min-h-9 flex-1 resize-none bg-transparent px-2.5 py-1.5 text-sm outline-none"
             />
             <Button

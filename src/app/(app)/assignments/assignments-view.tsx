@@ -202,6 +202,7 @@ export function AssignmentsView({
           <input
             type="search"
             placeholder="Search assignments or subjects…"
+            aria-label="Search assignments or subjects"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-9 w-full bg-transparent text-sm outline-none"

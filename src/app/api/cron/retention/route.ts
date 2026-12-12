@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 
+import { captureException } from '@/lib/monitoring'
+
 import { runRetention } from '@/lib/retention'
 
 // GET/POST /api/cron/retention — daily retention purge (Phase 4,
@@ -21,6 +23,7 @@ async function handle(request: Request): Promise<NextResponse> {
     return NextResponse.json({ ok: true, ...summary })
   } catch (error) {
     console.error('Retention cron failed:', error)
+    captureException(error, 'retention cron')
     return NextResponse.json({ error: 'Retention run failed.' }, { status: 500 })
   }
 }

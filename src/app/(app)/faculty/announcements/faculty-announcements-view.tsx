@@ -240,6 +240,7 @@ export function FacultyAnnouncementsView({
           <input
             type="search"
             placeholder="Search your announcements by title or body…"
+            aria-label="Search your announcements by title or body"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             className="h-9 w-full bg-transparent text-sm outline-none"

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
 
+import { captureException } from '@/lib/monitoring'
+
 import { runDigestCron } from '@/lib/digest'
 
 // GET/POST /api/cron/digest — daily digest + reminders (Phase 3, C2).
@@ -21,6 +23,7 @@ async function handle(request: Request): Promise<NextResponse> {
     return NextResponse.json({ ok: true, ...summary })
   } catch (error) {
     console.error('Digest cron failed:', error)
+    captureException(error, 'digest cron')
     return NextResponse.json({ error: 'Digest run failed.' }, { status: 500 })
   }
 }
