@@ -243,6 +243,12 @@ enum DataRequestStatus {
   REJECTED
 }
 
+enum SignupRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 // ---------------------------------------------------------------------------
 // Tenancy & identity
 // ---------------------------------------------------------------------------
@@ -258,6 +264,9 @@ model College {
   gradingScale        String        @default("CGPA_10")
   logoUrl             String?
   primaryColor        String?
+  // Demo tenant (Phase 5, E2): seeded fake data only, resettable
+  // by super-admin. Real colleges are never flagged.
+  isDemo              Boolean       @default(false)
   // Place of supply for GST split (Phase 5, E1); null = IGST.
   state               String?
   gstin               String?
@@ -301,6 +310,7 @@ model College {
   impersonations         ImpersonationSession[]
   aiRequestLogs          AiRequestLog[]
   dataRequests           DataRequest[]
+  signupRequests         CollegeSignupRequest[]
 
   @@map("colleges")
 }
@@ -374,6 +384,7 @@ model User {
   aiRequestLogs          AiRequestLog[]
   dataRequests           DataRequest[]          @relation("DataRequestUser")
   decidedDataRequests    DataRequest[]          @relation("DataRequestDecider")
+  decidedSignupRequests  CollegeSignupRequest[] @relation("SignupRequestDecider")
 
   @@unique([collegeId, email])
   // Roll numbers are unique per college (backstop for the import
@@ -1281,4 +1292,37 @@ model DataRequest {
   @@index([collegeId, status, createdAt])
   @@index([userId, type, createdAt])
   @@map("data_requests")
+}
+
+// College signup request (Phase 5, E2). Public /request-access form
+// writes here; nothing is provisioned until a super-admin approves
+// (manual approval always — no open registration, students never
+// self-register). Approval creates the tenant + TRIALING
+// subscription + first-admin invite via the existing platform path
+// and links the created college here. Rejection keeps the row with
+// a reason, so repeat/spam requests are visible.
+model CollegeSignupRequest {
+  id              String              @id @default(cuid())
+  collegeName     String
+  city            String
+  state           String
+  contactName     String
+  contactEmail    String
+  contactPhone    String?
+  approxStudents  Int?
+  message         String?
+  status          SignupRequestStatus @default(PENDING)
+  decisionReason  String?
+  decidedById     String?
+  decidedBy       User?               @relation("SignupRequestDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt       DateTime?
+  // Tenant created on approval; null while pending/rejected.
+  collegeId       String?
+  college         College?            @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([status, createdAt])
+  @@index([contactEmail, createdAt])
+  @@map("college_signup_requests")
 }

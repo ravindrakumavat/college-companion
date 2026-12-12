@@ -121,6 +121,12 @@ const collegeSettingsSchema = z.object({
       quietHours: null,
       digest: false,
     }),
+  // Terms acceptance (Phase 5, E2): ISO timestamp + accepting admin's
+  // user id, written by the setup checklist action. Null until a
+  // college admin accepts; settings saves merge raw JSON key-by-key,
+  // so this survives unrelated settings edits.
+  termsAcceptedAt: z.string().nullable().default(null),
+  termsAcceptedBy: z.string().nullable().default(null),
 })
 
 export type CollegeSettings = z.infer<typeof collegeSettingsSchema>

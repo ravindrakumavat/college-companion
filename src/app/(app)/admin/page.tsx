@@ -1,5 +1,6 @@
 import { requireAuth } from '@/lib/auth-server'
 import { getAdminDashboardData, getAdminScope } from '@/lib/admin-data'
+import { getSetupChecklist } from '@/lib/onboarding-data'
 import { AdminOnlyNotice } from '@/components/shared/admin-only-notice'
 import { AdminDashboardView } from './admin-dashboard-view'
 
@@ -22,6 +23,9 @@ export default async function AdminDashboardPage() {
       />
     )
   }
-  const data = await getAdminDashboardData(scope)
-  return <AdminDashboardView data={data} />
+  const [data, setupSteps] = await Promise.all([
+    getAdminDashboardData(scope),
+    getSetupChecklist(scope.collegeId),
+  ])
+  return <AdminDashboardView data={data} setupSteps={setupSteps} />
 }

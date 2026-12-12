@@ -75,25 +75,29 @@ export function parseCsvFile(text: string, type: ImportType): ParsedCsv {
   if (realErrors.length > 0) {
     return {
       ok: false,
-      message: `Could not read the CSV: ${realErrors[0]?.message ?? 'parse error.'}`,
+      message: 'We could not read this file as a spreadsheet. Save it as CSV and try again.',
     }
   }
   const headers = result.meta.fields ?? []
   if (headers.length === 0) {
-    return { ok: false, message: 'The file has no header row.' }
+    return {
+      ok: false,
+      message:
+        'The file is missing its first row of column headings. Download the template to see the expected headings.',
+    }
   }
   const missing = spec.required.filter((c) => !headers.includes(c))
   if (missing.length > 0) {
     return {
       ok: false,
-      message: `Missing required column${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}. Download the template to see the expected columns.`,
+      message: `Your file is missing the ${missing.join(', ')} column${missing.length > 1 ? 's' : ''}. Download the template and keep its headings exactly as they are.`,
     }
   }
   const unknown = headers.filter((h) => h !== 'row' && h !== 'error' && !spec.columns.includes(h))
   if (unknown.length > 0) {
     return {
       ok: false,
-      message: `Unknown column${unknown.length > 1 ? 's' : ''}: ${unknown.join(', ')}. Remove them or download the template to see the expected columns.`,
+      message: `Your file has extra column${unknown.length > 1 ? 's' : ''} we do not recognise: ${unknown.join(', ')}. Remove ${unknown.length > 1 ? 'them' : 'it'} or download the template to see the expected headings.`,
     }
   }
   const rows: { line: number; data: ParsedRow }[] = []
@@ -109,7 +113,10 @@ export function parseCsvFile(text: string, type: ImportType): ParsedCsv {
     rows.push({ line: i + 2, data })
   }
   if (rows.length === 0) {
-    return { ok: false, message: 'The file has a header row but no data rows.' }
+    return {
+      ok: false,
+      message: 'The file has headings but no rows under them. Add at least one row and try again.',
+    }
   }
   if (rows.length > MAX_CSV_ROWS) {
     return {
@@ -124,7 +131,11 @@ export function parseCsvFile(text: string, type: ImportType): ParsedCsv {
 // Shape validation (Zod, no database)
 // ---------------------------------------------------------------------------
 
-const emailSchema = z.email().trim().toLowerCase().max(120)
+const emailSchema = z
+  .email('Enter a valid email address, like name@college.edu.in.')
+  .trim()
+  .toLowerCase()
+  .max(120)
 const nameSchema = z.string().trim().min(2).max(100)
 const codeSchema = z
   .string()

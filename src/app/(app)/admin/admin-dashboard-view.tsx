@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { BookOpen, CalendarRange, GraduationCap, HardDrive, Inbox, Users } from 'lucide-react'
 
 import type { AdminDashboardData } from '@/lib/admin-data'
+import { setupProgress, type SetupStep } from '@/lib/onboarding'
 import { formatBytes } from '@/lib/utils'
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
@@ -36,7 +37,15 @@ const COLLEGE_STATUS_STYLE: Record<string, string> = {
 
 // Admin dashboard (Phase 2, A1). A server component — nothing here
 // is interactive except links, so there is no client state to keep.
-export function AdminDashboardView({ data }: { data: AdminDashboardData }) {
+export function AdminDashboardView({
+  data,
+  setupSteps,
+}: {
+  data: AdminDashboardData
+  setupSteps: SetupStep[]
+}) {
+  const setup = setupProgress(setupSteps)
+  const nextStep = setupSteps.find((step) => !step.done)
   const storagePct =
     data.storage.quotaBytes > 0
       ? Math.min(100, Math.round((data.storage.usedBytes / data.storage.quotaBytes) * 100))
@@ -61,6 +70,24 @@ export function AdminDashboardView({ data }: { data: AdminDashboardData }) {
           </>
         }
       />
+
+      {!setup.complete ? (
+        <GlassCard className="space-y-3 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold tracking-tight">Finish setting up</h2>
+              <p className="text-muted-foreground mt-1 text-sm">
+                {setup.done} of {setup.total} steps done
+                {nextStep ? ` — next: ${nextStep.title.toLowerCase()}.` : '.'}
+              </p>
+            </div>
+            <Link href="/admin/setup" className={buttonVariants({ size: 'sm' })}>
+              Open setup checklist
+            </Link>
+          </div>
+          <Progress value={(setup.done / setup.total) * 100} />
+        </GlassCard>
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard
