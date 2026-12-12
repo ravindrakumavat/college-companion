@@ -6,6 +6,7 @@ import type { AuthContext } from '@/lib/auth-server'
 import { prisma } from '@/lib/prisma'
 import { AiProviderError, getAiProvider } from './provider'
 import { buildCompanionContext } from './context'
+import { AI_USER_DAILY_CAP, COUNTED_AI_STATUSES, aiRemainingToday, collegeAiCap } from './caps'
 
 // AI companion service (Phase 3, C1). Enforcement order per attempt:
 // impersonation refusal → college present → kill switch
@@ -23,17 +24,8 @@ import { buildCompanionContext } from './context'
 // .aiDailyCap may only LOWER the college cap, never raise it.
 // Cost cap is $0: free tier only, never a paid fallback.
 
-export const AI_USER_DAILY_CAP = 20
-export const AI_COLLEGE_DAILY_CAP = 200
+export { AI_COLLEGE_DAILY_CAP, AI_USER_DAILY_CAP } from './caps'
 export const AI_QUESTION_MAX_CHARS = 500
-
-const COUNTED_STATUSES: AiRequestStatus[] = [
-  'OK',
-  'PROVIDER_ERROR',
-  'QUOTA',
-  'CAP_USER',
-  'CAP_COLLEGE',
-]
 
 const SYSTEM_PROMPT = [
   'You are the College Companion assistant inside a college management app.',
@@ -125,27 +117,23 @@ async function gateState(ctx: AuthContext, collegeId: string): Promise<GateState
     prisma.aiRequestLog.count({
       where: {
         userId: ctx.user.id,
-        status: { in: COUNTED_STATUSES },
+        status: { in: COUNTED_AI_STATUSES },
         createdAt: { gte: start, lt: end },
       },
     }),
     prisma.aiRequestLog.count({
       where: {
         collegeId,
-        status: { in: COUNTED_STATUSES },
+        status: { in: COUNTED_AI_STATUSES },
         createdAt: { gte: start, lt: end },
       },
     }),
   ])
-  const collegeCap = Math.min(
-    AI_COLLEGE_DAILY_CAP,
-    subscription?.aiDailyCap ?? AI_COLLEGE_DAILY_CAP,
-  )
   return {
-    collegeCap,
+    collegeCap: collegeAiCap(subscription?.aiDailyCap),
     userUsed,
     collegeUsed,
-    remainingToday: Math.max(0, AI_USER_DAILY_CAP - userUsed),
+    remainingToday: aiRemainingToday(userUsed),
   }
 }
 

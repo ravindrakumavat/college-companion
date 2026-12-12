@@ -13,6 +13,7 @@ import {
   SUSPENDED_VALUE,
 } from './session-flag'
 import { endImpersonationSession } from './impersonation'
+import { hasAnyRole, isSuperAdminSession, requiresTwoFactorFor } from './permissions'
 import type { Role } from '@prisma/client'
 
 // Data Access Layer (Phase 1). ONE shared helper every API route and
@@ -174,12 +175,11 @@ export async function requireAuth(next?: string): Promise<AuthContext> {
   return ctx
 }
 
-// Every role except STUDENT must have TOTP two-factor enabled.
-export const STAFF_ROLES: Role[] = ['FACULTY', 'HOD', 'COLLEGE_ADMIN', 'SUPER_ADMIN']
+export { STAFF_ROLES } from './permissions'
 
 /** True when this user must have 2FA enabled but does not. */
 export function requiresTwoFactor(ctx: AuthContext): boolean {
-  return ctx.roles.some((r) => STAFF_ROLES.includes(r)) && !ctx.user.twoFactorEnabled
+  return requiresTwoFactorFor(ctx.roles, ctx.user.twoFactorEnabled)
 }
 
 /** Redirect staff/admin without 2FA to the setup page. Server-side —
@@ -197,7 +197,7 @@ export function enforceTwoFactor(ctx: AuthContext, pathname: string | null): voi
 /** Require one of the given roles (checked against the DB, not the token). */
 export async function requireRole(roles: Role[], next?: string): Promise<AuthContext> {
   const ctx = await requireAuth(next)
-  if (!roles.some((r) => ctx.roles.includes(r))) {
+  if (!hasAnyRole(ctx.roles, roles)) {
     throw new Error(`Forbidden: requires one of ${roles.join(', ')}`)
   }
   return ctx
@@ -212,7 +212,13 @@ export async function requireRole(roles: Role[], next?: string): Promise<AuthCon
  * polite PlatformOnlyNotice instead of the error boundary. */
 export async function requireSuperAdmin(next?: string): Promise<AuthContext> {
   const ctx = await requireRole(['SUPER_ADMIN'], next)
-  if (ctx.collegeId !== null || ctx.impersonation) {
+  if (
+    !isSuperAdminSession({
+      roles: ctx.roles,
+      collegeId: ctx.collegeId,
+      impersonating: Boolean(ctx.impersonation),
+    })
+  ) {
     throw new Error('Forbidden: requires a platform super-admin session')
   }
   return ctx

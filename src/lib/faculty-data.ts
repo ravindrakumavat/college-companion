@@ -7,10 +7,11 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
 import type { AuthContext } from './auth-server'
 import { getCollegeSettings, type CollegeSettings } from './college-settings'
-import { countAttendance, pct, type AttendanceStatusValue } from './attendance'
+import { countAttendance, pct, type AttendanceStatusValue, isAtRisk } from './attendance'
 import { formatBytes } from './utils'
 import { assignmentFileKeyPrefix } from './files/storage'
 import { publishedSlotWhere } from './timetable'
+import { pairKey } from './pairs'
 
 // Faculty data-access layer (Phase 2, F1). Mirrors the Phase 1
 // getStudentScope pattern: ONE place where faculty pages read data —
@@ -57,7 +58,7 @@ export type FacultyScope = {
 }
 
 export function assignmentKey(subjectId: string, sectionId: string): string {
-  return `${subjectId}:${sectionId}`
+  return pairKey(subjectId, sectionId)
 }
 
 /** Exact (subjectId, sectionId) pairs for the caller's assignments —
@@ -584,7 +585,7 @@ export async function getFacultyDashboardData(
   const atRisk = new Set<string>()
   for (const [key, statuses] of bySubjectStudent) {
     const c = countAttendance(statuses)
-    if (c.total > 0 && pct(c.attended, c.total) < scope.attendanceThreshold) {
+    if (isAtRisk(c.attended, c.total, scope.attendanceThreshold)) {
       atRisk.add(key.split(':')[1])
     }
   }

@@ -1,0 +1,11 @@
+# Throwaway Postgres for integration tests (docs/testing.md).
+# Local only — credentials are throwaway test values, never real.
+services:
+  test-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: cc_test
+    ports:
+      - '55433:5432'

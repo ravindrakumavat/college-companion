@@ -36,6 +36,12 @@ export function countAttendance(statuses: AttendanceStatusValue[]): AttendanceCo
   return { attended, total }
 }
 
+/** At-risk = counted sessions exist and the percentage is strictly
+ * below the college threshold (exactly at threshold is safe). */
+export function isAtRisk(attended: number, total: number, threshold: number): boolean {
+  return total > 0 && pct(attended, total) < threshold
+}
+
 /** Consecutive lectures the student must attend to reach the threshold. */
 export function lecturesToRecover(attended: number, total: number, threshold: number): number {
   if (total <= 0) return 0
