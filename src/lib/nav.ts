@@ -19,6 +19,7 @@ import {
   ScrollText,
   ShieldCheck,
   Sparkles,
+  CreditCard,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -215,6 +216,12 @@ export const adminNav: NavItem[] = [
     href: '/admin/data-requests',
     icon: ShieldCheck,
     description: 'Export and deletion requests',
+  },
+  {
+    title: 'Billing',
+    href: '/admin/billing',
+    icon: CreditCard,
+    description: 'Plan, invoices and renewal',
   },
   {
     title: 'Companion',

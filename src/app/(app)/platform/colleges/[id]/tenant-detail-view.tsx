@@ -39,6 +39,7 @@ import {
   startImpersonation,
   endImpersonationFromTenant,
 } from '@/lib/actions/platform'
+import { issueInvoiceAction, recordManualPayment, voidInvoice } from '@/lib/actions/billing'
 import { MAX_IMPERSONATION_MINUTES } from '@/lib/impersonation-constants'
 
 const PLANS = ['CORE', 'PLUS', 'PRO'] as const
@@ -80,6 +81,38 @@ export function TenantDetailView({
   const [impUserId, setImpUserId] = useState('')
   const [impReason, setImpReason] = useState('')
   const [impDuration, setImpDuration] = useState('30')
+
+  const [invoicePlan, setInvoicePlan] = useState<(typeof PLANS)[number]>(
+    tenant.subscription?.plan ?? 'PLUS',
+  )
+  const issueInvoice = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const fd = new FormData(e.currentTarget)
+    fd.set('collegeId', tenant.id)
+    fd.set('plan', invoicePlan)
+    startTransition(async () => {
+      await runAction(
+        () => issueInvoiceAction(fd),
+        (res) => {
+          toast.success(res.message)
+          router.refresh()
+        },
+      )
+    })
+  }
+  const invoiceAction = (action: typeof recordManualPayment, invoiceId: string) => {
+    const fd = new FormData()
+    fd.set('invoiceId', invoiceId)
+    startTransition(async () => {
+      await runAction(
+        () => action(fd),
+        (res) => {
+          toast.success(res.message)
+          router.refresh()
+        },
+      )
+    })
+  }
 
   const activeSession = sessions.find((s) => s.status === 'ACTIVE')
   const health = tenant.health
@@ -489,13 +522,47 @@ export function TenantDetailView({
         </div>
       </GlassCard>
 
-      {/* Invoices — read-only */}
+      {/* Invoices (E1): issue, record manual payment, void */}
       <GlassCard className="overflow-hidden">
         <div className="p-6 pb-3">
           <h2 className="text-lg font-semibold">Invoices</h2>
           <p className="text-muted-foreground mt-1 text-sm">
-            Billing is not wired up yet — this list shows what the subscription records hold.
+            Flat yearly plan price + 18% GST. Recording a payment activates the plan for a year.
           </p>
+          <form onSubmit={issueInvoice} className="mt-4 flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <Label htmlFor="invoicePlan">Plan</Label>
+              <Select
+                value={invoicePlan}
+                onValueChange={(v) => setInvoicePlan(v as (typeof PLANS)[number])}
+                items={PLANS.map((p) => ({ value: p, label: p }))}
+              >
+                <SelectTrigger id="invoicePlan" className="w-32">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PLANS.map((p) => (
+                    <SelectItem key={p} value={p}>
+                      {p}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="invoiceStudents">Students (optional)</Label>
+              <Input
+                id="invoiceStudents"
+                name="studentCount"
+                type="number"
+                min={1}
+                className="w-36"
+              />
+            </div>
+            <Button type="submit" disabled={isPending}>
+              Issue invoice
+            </Button>
+          </form>
         </div>
         {tenant.invoices.length === 0 ? (
           <p className="p-6 pt-0 text-sm">No invoices yet.</p>
@@ -510,6 +577,7 @@ export function TenantDetailView({
                   <th className="px-6 py-3 text-right font-medium">GST</th>
                   <th className="px-6 py-3 font-medium">Issued</th>
                   <th className="px-6 py-3 font-medium">Paid</th>
+                  <th className="px-6 py-3 font-medium"> </th>
                 </tr>
               </thead>
               <tbody>
@@ -521,6 +589,28 @@ export function TenantDetailView({
                     <td className="px-6 py-3 text-right">{formatMoney(inv.gstAmountPaise)}</td>
                     <td className="px-6 py-3">{formatDateTime(inv.issuedAt)}</td>
                     <td className="px-6 py-3">{inv.paidAt ? formatDateTime(inv.paidAt) : '—'}</td>
+                    <td className="px-6 py-3">
+                      {inv.status !== 'PAID' && inv.status !== 'VOID' ? (
+                        <span className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={isPending}
+                            onClick={() => invoiceAction(recordManualPayment, inv.id)}
+                          >
+                            Record payment
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={isPending}
+                            onClick={() => invoiceAction(voidInvoice, inv.id)}
+                          >
+                            Void
+                          </Button>
+                        </span>
+                      ) : null}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -10,6 +10,7 @@ import {
 } from '@/lib/admin-reports'
 import { AdminOnlyNotice } from '@/components/shared/admin-only-notice'
 import { AdminReportsView } from './admin-reports-view'
+import { featureGateError } from '@/lib/subscription'
 
 // Reports page (Phase 2, A6 — one page, three sections). College
 // admins see their college; HoD sees their department, scoped
@@ -36,6 +37,17 @@ export default async function AdminReportsPage({
         title="Reports are for college admins and heads of department"
         description="Attendance, complaint and assignment reports cover the whole college — they are an admin tool."
         body="You are signed in with an account that cannot see college-wide reports. Your own numbers are on your dashboard and class pages — ask your college admin for a college-wide report."
+      />
+    )
+  }
+  // Plan gate (E1): reports are a Plus feature.
+  const gateError = await featureGateError(ctx.collegeId, 'reports')
+  if (gateError) {
+    return (
+      <AdminOnlyNotice
+        title="Reports are part of the Plus plan"
+        description={gateError}
+        body="Your data is untouched — upgrade the college plan to unlock attendance, complaint and assignment reports."
       />
     )
   }

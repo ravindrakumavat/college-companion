@@ -159,11 +159,14 @@ enum SubscriptionStatus {
   TRIALING
   ACTIVE
   PAST_DUE
+  // Grace period over: read-only, never deleted (Phase 5, E1).
+  LAPSED
   CANCELLED
 }
 
 enum InvoiceStatus {
   DRAFT
+  ISSUED
   PAID
   OVERDUE
   VOID
@@ -255,6 +258,9 @@ model College {
   gradingScale        String        @default("CGPA_10")
   logoUrl             String?
   primaryColor        String?
+  // Place of supply for GST split (Phase 5, E1); null = IGST.
+  state               String?
+  gstin               String?
   // Plan, AI and storage limits live on Subscription, the single source of
   // truth for the tier model — not here (see prisma/README.md).
   // `settings` is untyped Json for now; per-college config typing is Phase 1 work.
@@ -1094,6 +1100,9 @@ model Subscription {
   // Daily AI call cap for the college; part of the tier limits, whose single
   // source of truth is this model (College carries no plan/AI/storage fields).
   aiDailyCap         Int                @default(100)
+  // Days after currentPeriodEnd before the subscription lapses into
+  // read-only (Phase 5, E1). PAST_DUE inside grace, LAPSED after.
+  graceDays          Int                @default(14)
   currentPeriodStart DateTime?
   currentPeriodEnd   DateTime?
   createdAt          DateTime           @default(now())
@@ -1112,10 +1121,27 @@ model Invoice {
   subscriptionId String?
   subscription   Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   invoiceNumber  String
-  amountPaise    Int // amounts are stored in paise (INR)
+  // Plan + seats this invoice charges for (Phase 5, E1); null on
+  // legacy seed invoices.
+  plan           Plan?
+  studentCount   Int?
+  // Amounts in paise (INR). amountPaise is the TOTAL incl. GST
+  // (legacy meaning); subtotal + CGST/SGST or IGST split alongside.
+  amountPaise    Int
+  subtotalPaise  Int           @default(0)
+  cgstPaise      Int           @default(0)
+  sgstPaise      Int           @default(0)
+  igstPaise      Int           @default(0)
   gstAmountPaise Int           @default(0)
   currency       String        @default("INR")
   status         InvoiceStatus @default(DRAFT)
+  // Razorpay (test or live) order/payment ids; webhook idempotency
+  // keys off razorpayOrderId + status.
+  razorpayOrderId   String?    @unique
+  razorpayPaymentId String?
+  periodStart    DateTime?
+  periodEnd      DateTime?
+  dueAt          DateTime?
   issuedAt       DateTime      @default(now())
   paidAt         DateTime?
   createdAt      DateTime      @default(now())

@@ -5,6 +5,8 @@ import { headers } from 'next/headers'
 import { AppSidebar } from '@/components/shell/app-sidebar'
 import { Topbar } from '@/components/shell/topbar'
 import { ImpersonationBanner } from '@/components/shell/impersonation-banner'
+import { SubscriptionBanner } from '@/components/shell/subscription-banner'
+import { getSubscriptionState } from '@/lib/subscription'
 import { CompanionProvider } from '@/components/shell/companion-provider'
 import { TwoFactorGate } from '@/components/shell/two-factor-gate'
 import { enforceTwoFactor, requireAuth, requiresTwoFactor } from '@/lib/auth-server'
@@ -26,12 +28,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   // Shell data is real: the sidebar card and nav badges come from the
   // database, and the notification bell shows the latest notifications.
-  const [shell, notifications, companionStatus] = await Promise.all([
+  const [shell, notifications, companionStatus, subscription] = await Promise.all([
     getShellData(ctx),
     getNotificationsData(ctx, { page: 1 }),
     // Fail-soft by design (see getCompanionStatus): the sheet shows
     // an honest unavailable state instead of breaking the shell.
     getCompanionStatus(ctx),
+    // Fail-soft like companion status: a billing read must never
+    // break the shell (e.g. deploy before the E1 migration).
+    getSubscriptionState(ctx.collegeId).catch(() => null),
   ])
 
   return (
@@ -49,6 +54,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {/* Impersonation banner (S1): rendered server-side from the
       session, above everything else, while the browser holds an
       impersonation session. Never a client flag. */}
+      {subscription &&
+      (subscription.status === 'PAST_DUE' ||
+        subscription.status === 'LAPSED' ||
+        subscription.status === 'CANCELLED') ? (
+        <SubscriptionBanner
+          status={subscription.status}
+          isAdmin={ctx.roles.includes('COLLEGE_ADMIN')}
+        />
+      ) : null}
       {ctx.impersonation ? (
         <ImpersonationBanner
           impersonation={ctx.impersonation}

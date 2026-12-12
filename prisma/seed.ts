@@ -1260,11 +1260,13 @@ async function seedBilling(ctx: SeedCtx) {
   const subscription = await prisma.subscription.create({
     data: {
       collegeId: ctx.collegeId,
-      plan: 'CORE',
+      // VESIT is the demo/verification tenant: PRO + AI on so plan
+      // gates (Phase 5, E1) never remove features under test.
+      plan: 'PRO',
       status: 'ACTIVE',
       studentLimit: 500,
       storageLimitMb: 1024,
-      aiEnabled: false,
+      aiEnabled: true,
       aiDailyCap: 100,
       currentPeriodStart: new Date('2026-01-01'),
       currentPeriodEnd: new Date('2026-12-31'),
@@ -1274,9 +1276,15 @@ async function seedBilling(ctx: SeedCtx) {
     data: {
       collegeId: ctx.collegeId,
       subscriptionId: subscription.id,
-      invoiceNumber: 'INV-2026-001',
-      amountPaise: 500000,
-      gstAmountPaise: 90000,
+      invoiceNumber: 'CC-2026-0001',
+      plan: 'PRO',
+      studentCount: 10,
+      // Flat Pro price ₹1,49,999 + 18% GST (CGST/SGST, Maharashtra).
+      amountPaise: 17699882,
+      subtotalPaise: 14999900,
+      cgstPaise: 1349991,
+      sgstPaise: 1349991,
+      gstAmountPaise: 2699982,
       currency: 'INR',
       status: 'PAID',
       issuedAt: new Date('2026-01-01'),
