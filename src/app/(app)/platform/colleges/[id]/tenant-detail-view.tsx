@@ -38,6 +38,7 @@ import {
   reactivateCollege,
   startImpersonation,
   endImpersonationFromTenant,
+  setEmailDomainVerified,
 } from '@/lib/actions/platform'
 import { issueInvoiceAction, recordManualPayment, voidInvoice } from '@/lib/actions/billing'
 import { resetDemoCollege } from '@/lib/actions/onboarding'
@@ -84,6 +85,7 @@ export function TenantDetailView({
   const [impReason, setImpReason] = useState('')
   const [impDuration, setImpDuration] = useState('30')
   const [resetOpen, setResetOpen] = useState(false)
+  const [emailVerified, setEmailVerified] = useState(tenant.branding.emailDomainVerified)
 
   const [invoicePlan, setInvoicePlan] = useState<(typeof PLANS)[number]>(
     tenant.subscription?.plan ?? 'PLUS',
@@ -130,6 +132,22 @@ export function TenantDetailView({
     startTransition(async () => {
       await runAction(
         () => updatePlan(fd),
+        (res) => {
+          toast.success(res.message)
+          router.refresh()
+        },
+      )
+    })
+  }
+
+  const toggleEmailVerified = (verified: boolean) => {
+    setEmailVerified(verified)
+    const fd = new FormData()
+    fd.set('collegeId', tenant.id)
+    fd.set('verified', String(verified))
+    startTransition(async () => {
+      await runAction(
+        () => setEmailDomainVerified(fd),
         (res) => {
           toast.success(res.message)
           router.refresh()
@@ -403,6 +421,31 @@ export function TenantDetailView({
                 </Button>
               </div>
             )}
+          </div>
+        </GlassCard>
+
+        {/* White-labelling / email domain (E3) */}
+        <GlassCard className="p-6">
+          <h2 className="text-lg font-semibold">White-labelling</h2>
+          <p className="text-muted-foreground mt-1 text-sm">
+            Product name: {tenant.branding.productName ?? 'College Companion (default)'}. Email
+            from: {tenant.branding.emailFrom ?? 'not set by the college'}.
+          </p>
+          <div className="mt-4 flex items-start gap-3">
+            <Switch
+              id="emailDomainVerified"
+              checked={emailVerified}
+              onCheckedChange={toggleEmailVerified}
+              disabled={isPending || !tenant.branding.emailFrom}
+            />
+            <div className="grid gap-1">
+              <Label htmlFor="emailDomainVerified">Email domain verified</Label>
+              <p className="text-muted-foreground text-xs leading-relaxed">
+                Switch on only after the college domain&apos;s SPF/DKIM records verify in Resend.
+                Until then invites and notifications use the platform sender. Changing the
+                email-from address resets this automatically.
+              </p>
+            </div>
           </div>
         </GlassCard>
 

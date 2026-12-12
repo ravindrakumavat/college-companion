@@ -7,6 +7,7 @@ import { parseNotificationPrefs, type EmailEventKey } from './notification-prefs
 import { isPushConfigured, sendPushToUser } from './push'
 import { SITE_URL } from './site'
 import { collegeHasFeature } from './subscription'
+import { productNameOf, type CollegeBranding } from './branding'
 
 // Channel dispatch (Phase 3: C2 email, C3 push). Called by
 // notifications.ts after in-app rows are created, for event-keyed
@@ -66,17 +67,19 @@ export function inQuietHours(
   return start < end ? t >= start && t < end : t >= start || t < end
 }
 
-function notificationEmail(title: string, body: string) {
+function notificationEmail(title: string, body: string, branding: CollegeBranding) {
   const link = `${SITE_URL}/notifications`
+  const product = productNameOf(branding)
   return {
     subject: title,
     html: notificationEmailLayout(
       escapeHtml(title),
       `<p>${escapeHtml(body)}</p>
-<p><a href="${link}">Open College Companion</a></p>
-<p style="color:#6b7280;font-size:13px">You are receiving this because email notifications are on in your College Companion settings.</p>`,
+<p><a href="${link}">Open ${escapeHtml(product)}</a></p>
+<p style="color:#6b7280;font-size:13px">You are receiving this because email notifications are on in your ${escapeHtml(product)} settings.</p>`,
+      branding,
     ),
-    text: `${title}\n\n${body}\n\nOpen College Companion: ${link}`,
+    text: `${title}\n\n${body}\n\nOpen ${product}: ${link}`,
   }
 }
 
@@ -105,7 +108,7 @@ export async function dispatchEmailNotifications(input: {
   const userById = new Map(users.map((u) => [u.id, u]))
   const defaults = settings.notificationDefaults
   const quiet = inQuietHours(defaults.quietHours, new Date())
-  const email = notificationEmail(input.title, input.body)
+  const email = notificationEmail(input.title, input.body, settings.branding)
 
   type Decision = {
     recipient: EmailRecipient
@@ -178,7 +181,7 @@ export async function dispatchEmailNotifications(input: {
   const toSend = decisions.filter((d) => d.action === 'send' && d.to)
   for (const d of toSend) {
     await (async () => {
-      const result = await sendEmail({ to: d.to!, ...email })
+      const result = await sendEmail({ to: d.to!, ...email, branding: settings.branding })
       await prisma.notificationDelivery.create({
         data: {
           ...base,

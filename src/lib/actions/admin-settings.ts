@@ -22,6 +22,9 @@ import {
 } from '@/lib/files/storage'
 import { fileFrom } from '@/lib/form-data'
 import { COMPLAINT_CATEGORY_OPTIONS } from '@/lib/admin-settings'
+import { isValidEmailFrom } from '@/lib/branding'
+import { featureAllowed, upgradeMessage } from '@/lib/plans'
+import { getSubscriptionState } from '@/lib/subscription'
 import type { ActionResult } from '@/lib/action-result'
 import { bestEffort } from '@/lib/action-result'
 
@@ -193,6 +196,33 @@ export async function updateCollegeSettings(formData: FormData): Promise<ActionR
       else if (HEX_COLOR.test(rawColor)) nextPrimaryColor = rawColor
       else {
         return { ok: false, message: 'Primary colour must be a hex colour like #1D4ED8.' }
+      }
+    }
+
+    // White-labelling (E3): product name, support email,
+    // hide-powered-by, email-from. Empty = clear to platform
+    // default. emailDomainVerified is NEVER read from the form —
+    // only the platform sets it after Resend domain verification,
+    // and changing emailFrom resets it (new domain, new proof).
+    const brandingInput = {
+      productName: formString(formData, 'productName') || null,
+      supportEmail: formString(formData, 'supportEmail') || null,
+      hidePoweredBy: formData.get('hidePoweredBy') === 'on',
+      emailFrom: formString(formData, 'emailFrom') || null,
+    }
+    if (brandingInput.productName && brandingInput.productName.length > 60) {
+      return { ok: false, message: 'Product name must be at most 60 characters.' }
+    }
+    if (
+      brandingInput.supportEmail &&
+      !z.string().email().safeParse(brandingInput.supportEmail).success
+    ) {
+      return { ok: false, message: 'Support email must be a valid email address.' }
+    }
+    if (brandingInput.emailFrom && !isValidEmailFrom(brandingInput.emailFrom)) {
+      return {
+        ok: false,
+        message: 'Email-from must be an address like noreply@yourcollege.edu.in.',
       }
     }
 
@@ -390,6 +420,41 @@ export async function updateCollegeSettings(formData: FormData): Promise<ActionR
         quietHours: data.notificationDefaults.quietHours,
         digest: data.notificationDefaults.digest,
       }
+    }
+
+    const prevBranding = prevSettings.branding
+    const nextBranding = { ...prevBranding, ...brandingInput }
+    if (brandingInput.emailFrom !== prevBranding.emailFrom) {
+      nextBranding.emailDomainVerified = false
+    }
+    // Turning hide-powered-by ON needs the Pro white-label feature;
+    // leaving it on after a downgrade is harmless (the footer reads
+    // the plan live) and must not block unrelated saves.
+    if (brandingInput.hidePoweredBy && !prevBranding.hidePoweredBy) {
+      const subscription = await getSubscriptionState(collegeId).catch(() => null)
+      if (!featureAllowed(subscription, 'white-label')) {
+        return { ok: false, message: upgradeMessage('white-label') }
+      }
+    }
+    let brandingChanged = false
+    for (const key of [
+      'productName',
+      'supportEmail',
+      'hidePoweredBy',
+      'emailFrom',
+      'emailDomainVerified',
+    ] as const) {
+      if (nextBranding[key] !== prevBranding[key]) {
+        changed.push({
+          key: `branding.${key}`,
+          from: prevBranding[key],
+          to: nextBranding[key],
+        })
+        brandingChanged = true
+      }
+    }
+    if (brandingChanged) {
+      settingsUpdates.branding = { ...rawNested('branding'), ...nextBranding }
     }
 
     if (changed.length === 0) return { ok: true, message: 'Nothing changed.' }

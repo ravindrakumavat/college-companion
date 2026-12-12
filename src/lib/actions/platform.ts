@@ -8,6 +8,8 @@ import { bestEffort, type ActionResult } from '@/lib/action-result'
 import { requireSuperAdmin, requiresTwoFactor, requireAuth, loadSession } from '@/lib/auth-server'
 import { createInvitedUser, sendInviteEmail } from '@/lib/invite'
 import { notifyCollegeAdmins } from '@/lib/notifications'
+import { parseCollegeSettings } from '@/lib/college-settings'
+import type { Prisma } from '@prisma/client'
 import { MAX_IMPERSONATION_MINUTES } from '@/lib/impersonation-constants'
 import {
   createImpersonationSession,
@@ -594,5 +596,76 @@ export async function getMyActiveImpersonation(): Promise<{
     expiresAt: active.expiresAt.toISOString(),
     superAdminName: active.superAdmin.name,
     collegeName: active.college.name,
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Email domain verification (Phase 5, E3)
+// ---------------------------------------------------------------------------
+
+const emailDomainSchema = z.object({
+  collegeId: z.string().min(1),
+  verified: z.preprocess((v) => v === 'true' || v === true, z.boolean()),
+})
+
+/** Mark a college's email-from domain verified (or revoke it).
+ * Platform-only by design: the college admin sets the address in
+ * branding settings, but only the platform flips this after the
+ * domain's SPF/DKIM records verify in Resend — otherwise any tenant
+ * could spoof any sender domain. Audited. */
+export async function setEmailDomainVerified(formData: FormData): Promise<ActionResult> {
+  const ctx = await requireSuperAdmin()
+  try {
+    const input = emailDomainSchema.safeParse({
+      collegeId: formData.get('collegeId'),
+      verified: formData.get('verified'),
+    })
+    if (!input.success) return { ok: false, message: 'Check the college and try again.' }
+    const college = await prisma.college.findUnique({
+      where: { id: input.data.collegeId },
+      select: { settings: true },
+    })
+    if (!college) return { ok: false, message: 'College not found.' }
+    const branding = parseCollegeSettings(college.settings).branding
+    if (input.data.verified && !branding.emailFrom) {
+      return {
+        ok: false,
+        message: 'This college has not set an email-from address yet.',
+      }
+    }
+    const raw = (college.settings as Record<string, unknown> | null) ?? {}
+    const rawBranding =
+      raw.branding && typeof raw.branding === 'object' && !Array.isArray(raw.branding)
+        ? (raw.branding as Record<string, unknown>)
+        : {}
+    await prisma.college.update({
+      where: { id: input.data.collegeId },
+      data: {
+        settings: {
+          ...raw,
+          branding: { ...rawBranding, emailDomainVerified: input.data.verified },
+        } as Prisma.InputJsonValue,
+      },
+    })
+    await bestEffort('EMAIL_DOMAIN_VERIFIED audit', () =>
+      writeAudit({
+        collegeId: input.data.collegeId,
+        actorId: ctx.user.id,
+        action: 'EMAIL_DOMAIN_VERIFIED',
+        entityType: 'College',
+        entityId: input.data.collegeId,
+        previousValue: { emailDomainVerified: branding.emailDomainVerified },
+        newValue: { emailDomainVerified: input.data.verified, emailFrom: branding.emailFrom },
+      }),
+    )
+    return {
+      ok: true,
+      message: input.data.verified
+        ? 'Email domain marked verified — tenant sender is live.'
+        : 'Email domain verification revoked — platform sender applies.',
+    }
+  } catch (error) {
+    console.error('Email domain verification failed:', error)
+    return { ok: false, message: 'Could not update email verification — try again.' }
   }
 }

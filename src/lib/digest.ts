@@ -7,6 +7,8 @@ import { isNotificationEventEnabled } from './notifications'
 import { dispatchEmailNotifications, dispatchPushNotifications } from './notification-delivery'
 import { notificationEmailLayout, sendEmail } from './email'
 import { SITE_URL } from './site'
+import { parseCollegeSettings } from './college-settings'
+import { productNameOf } from './branding'
 import { formatWallClockDate } from './utils'
 
 // Daily digest + reminders cron (Phase 3, C2). Run once a day by
@@ -240,7 +242,13 @@ async function flushDigest(): Promise<{ emails: number; items: number }> {
       userId: true,
       title: true,
       body: true,
-      user: { select: { email: true, isActive: true, college: { select: { status: true } } } },
+      user: {
+        select: {
+          email: true,
+          isActive: true,
+          college: { select: { status: true, settings: true } },
+        },
+      },
     },
   })
   const byUser = new Map<string, typeof queued>()
@@ -263,9 +271,11 @@ async function flushDigest(): Promise<{ emails: number; items: number }> {
       })
       continue
     }
+    const branding = parseCollegeSettings(user.college?.settings).branding
+    const product = productNameOf(branding)
     const link = `${SITE_URL}/notifications`
     const subject =
-      rows.length === 1 ? rows[0].title : `Your College Companion digest (${rows.length} updates)`
+      rows.length === 1 ? rows[0].title : `Your ${product} digest (${rows.length} updates)`
     const htmlItems = rows
       .map(
         (r) =>

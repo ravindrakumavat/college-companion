@@ -127,6 +127,28 @@ const collegeSettingsSchema = z.object({
   // so this survives unrelated settings edits.
   termsAcceptedAt: z.string().nullable().default(null),
   termsAcceptedBy: z.string().nullable().default(null),
+  // White-labelling (Phase 5, E3). Product name / support email /
+  // hide-powered-by / email-from live here (settings JSON, no
+  // migration); college name, logo and accent colour stay on the
+  // College columns (A5). emailDomainVerified is platform-set only:
+  // the admin settings action never writes it from form input, and
+  // changing emailFrom resets it to false. Per-key defaults so a
+  // partial branding object still parses.
+  branding: z
+    .object({
+      productName: z.string().trim().min(1).max(60).nullable().default(null).catch(null),
+      supportEmail: z.string().trim().email().max(120).nullable().default(null).catch(null),
+      hidePoweredBy: z.boolean().default(false).catch(false),
+      emailFrom: z.string().trim().min(3).max(120).nullable().default(null).catch(null),
+      emailDomainVerified: z.boolean().default(false).catch(false),
+    })
+    .default({
+      productName: null,
+      supportEmail: null,
+      hidePoweredBy: false,
+      emailFrom: null,
+      emailDomainVerified: false,
+    }),
 })
 
 export type CollegeSettings = z.infer<typeof collegeSettingsSchema>

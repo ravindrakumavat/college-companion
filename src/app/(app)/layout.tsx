@@ -13,6 +13,7 @@ import { enforceTwoFactor, requireAuth, requiresTwoFactor } from '@/lib/auth-ser
 import { getNotificationsData, getShellData } from '@/lib/student-data'
 import { getCompanionStatus } from '@/lib/ai/companion'
 import { initialsOf } from '@/lib/utils'
+import { accentCssVars } from '@/lib/branding'
 
 // Server-side auth guard (Phase 1). The proxy redirects unauthenticated
 // users before this runs; this is the second layer — no app page renders
@@ -70,22 +71,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           targetRoles={ctx.roles}
         />
       ) : null}
-      {/* The college's primary colour (A5) is applied as a CSS
-      variable on the shell wrapper, so every accent element that
-      already uses the primary token picks it up. It does not retheme
-      the whole app: the variable overrides --primary (and its sidebar
-      twin) for descendants only, and the theme default applies when
-      no colour is set. */}
+      {/* The college's accent colour (A5, E3) is applied as CSS
+      variables on the shell wrapper — primary, its contrast-safe
+      foreground, sidebar twins and focus rings — so accent elements
+      pick it up without retheming surfaces. No/invalid colour = the
+      theme default, untouched. */}
       <div
         className="relative flex min-h-screen w-full"
-        style={
-          shell.primaryColor
-            ? ({
-                '--primary': shell.primaryColor,
-                '--sidebar-primary': shell.primaryColor,
-              } as React.CSSProperties)
-            : undefined
-        }
+        style={accentCssVars(shell.primaryColor) as React.CSSProperties | undefined}
       >
         {/* Ambient backdrop tint */}
         <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
@@ -100,6 +93,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
             <div className="mx-auto w-full max-w-7xl">{children}</div>
           </main>
+          {/* White-label footer (E3): tenant product name + support
+          inbox; "Powered by" unless a Pro college hid it. */}
+          <footer className="text-muted-foreground border-t px-4 py-4 text-xs sm:px-6 lg:px-8">
+            <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-medium">{shell.productName}</span>
+              <a
+                href={`mailto:${shell.supportEmail}`}
+                className="hover:text-foreground underline-offset-2 hover:underline"
+              >
+                {shell.supportEmail}
+              </a>
+              {shell.showPoweredBy ? (
+                <span className="ml-auto">Powered by College Companion</span>
+              ) : null}
+            </div>
+          </footer>
         </div>
       </div>
     </CompanionProvider>
