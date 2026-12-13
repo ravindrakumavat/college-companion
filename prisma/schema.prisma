@@ -249,6 +249,16 @@ enum SignupRequestStatus {
   REJECTED
 }
 
+// Phase 6, F2: feature-request log status. NEW = logged, PLANNED =
+// committed to build, BUILT = shipped, DECLINED = decided against
+// (reason lives in the audit trail / reply to the college).
+enum FeatureRequestStatus {
+  NEW
+  PLANNED
+  BUILT
+  DECLINED
+}
+
 // ---------------------------------------------------------------------------
 // Tenancy & identity
 // ---------------------------------------------------------------------------
@@ -311,6 +321,7 @@ model College {
   aiRequestLogs          AiRequestLog[]
   dataRequests           DataRequest[]
   signupRequests         CollegeSignupRequest[]
+  featureRequests        FeatureRequest[]
 
   @@map("colleges")
 }
@@ -385,6 +396,7 @@ model User {
   dataRequests           DataRequest[]          @relation("DataRequestUser")
   decidedDataRequests    DataRequest[]          @relation("DataRequestDecider")
   decidedSignupRequests  CollegeSignupRequest[] @relation("SignupRequestDecider")
+  featureRequests        FeatureRequest[]       @relation("FeatureRequester")
 
   @@unique([collegeId, email])
   // Roll numbers are unique per college (backstop for the import
@@ -410,6 +422,9 @@ model UserRole {
   @@unique([userId, role, collegeId])
   @@index([collegeId])
   @@index([userId])
+  // F2 index review: role counts/lists per college (setup checklist,
+  // metrics denominators, admin user filters).
+  @@index([collegeId, role])
   @@map("user_roles")
 }
 
@@ -657,6 +672,8 @@ model Enrolment {
   @@unique([studentId, subjectId, termId])
   @@index([collegeId, studentId])
   @@index([collegeId, subjectId])
+  // F2: section roster reads.
+  @@index([collegeId, sectionId])
   @@map("enrolments")
 }
 
@@ -707,6 +724,8 @@ model AttendanceSession {
 
   @@index([collegeId, subjectId, heldAt])
   @@index([collegeId, sectionId])
+  // F2: college-wide date-range reads (dashboard, pilot adoption metric).
+  @@index([collegeId, heldAt])
   @@map("attendance_sessions")
 }
 
@@ -787,6 +806,8 @@ model Submission {
 
   @@unique([assignmentId, studentId])
   @@index([collegeId, assignmentId])
+  // F2: per-student submission history + weekly-active metric.
+  @@index([collegeId, studentId, submittedAt])
   @@map("submissions")
 }
 
@@ -915,6 +936,8 @@ model TimetableSlot {
   updatedAt DateTime @updatedAt
 
   @@index([collegeId, termId, sectionId, dayOfWeek])
+  // F2: faculty's own timetable / lectures-to-mark reads.
+  @@index([collegeId, facultyId, dayOfWeek])
   @@map("timetable_slots")
 }
 
@@ -945,7 +968,9 @@ model Complaint {
   history ComplaintHistory[]
 
   @@unique([collegeId, complaintNumber])
-  @@index([collegeId, status])
+  // F2: queue lists order by createdAt within a status; the old
+  // [collegeId, status] index is a prefix of this one.
+  @@index([collegeId, status, createdAt])
   @@index([collegeId, raisedById])
   @@map("complaints")
 }
@@ -983,6 +1008,8 @@ model ComplaintHistory {
   createdAt   DateTime               @default(now())
 
   @@index([collegeId, complaintId, createdAt])
+  // F2: resolution-time metric scans RESOLVED actions per college.
+  @@index([collegeId, action, createdAt])
   @@map("complaint_history")
 }
 
@@ -1008,6 +1035,8 @@ model Notification {
   deliveries NotificationDelivery[]
 
   @@index([collegeId, userId, isRead])
+  // F2: notification list is newest-first per user.
+  @@index([collegeId, userId, createdAt])
   @@map("notifications")
 }
 
@@ -1029,6 +1058,8 @@ model AuditLog {
 
   @@index([collegeId, entityType, entityId])
   @@index([collegeId, createdAt])
+  // F2: platform audit filtered by actor.
+  @@index([actorId, createdAt])
   @@map("audit_logs")
 }
 
@@ -1325,4 +1356,29 @@ model CollegeSignupRequest {
   @@index([status, createdAt])
   @@index([contactEmail, createdAt])
   @@map("college_signup_requests")
+}
+
+// Feature-request log (Phase 6, F2). One row per request; the same
+// idea from several colleges is several rows grouped by normalised
+// title in the platform UI, so "build what multiple colleges need"
+// is a count, not a guess. collegeId is nullable: platform-logged
+// ideas (from calls, demos) may belong to no tenant yet. requestedBy
+// is free text (name/email as given) so requests survive account
+// deletion; requestedById links the account when known.
+model FeatureRequest {
+  id            String               @id @default(cuid())
+  title         String
+  description   String?
+  collegeId     String?
+  college       College?             @relation(fields: [collegeId], references: [id], onDelete: SetNull)
+  requestedBy   String
+  requestedById String?
+  requester     User?                @relation("FeatureRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+  status        FeatureRequestStatus @default(NEW)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  @@index([status, createdAt])
+  @@index([collegeId, createdAt])
+  @@map("feature_requests")
 }

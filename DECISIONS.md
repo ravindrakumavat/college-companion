@@ -1637,6 +1637,52 @@ Full posture in docs/security.md. Decisions:
   privacy/terms (legal shell) and status. Sitemap lists public
   pages only; robots disallows app/API routes.
 
+## Phase 6, F1+F2 — pilot preparation (2026-12-13)
+
+- **Pilot/sales kit in `docs/pilot/`:** proposal (one department,
+  one term, free; success metrics agreed in advance), sales kit
+  (summary, flat pricing sheet, security/privacy FAQ from shipped
+  facts only), support model (founder-keepable hours/severity
+  targets), contract basics (draft, pending legal review),
+  onboarding runbook (second college without heroics), pilot log
+  template with permission-to-quote checklist. No invented
+  customers/metrics/testimonials anywhere.
+- **Feature-request log:** `FeatureRequest` model (collegeId
+  nullable for platform-logged ideas, requestedBy free text so
+  provenance survives account deletion). Platform UI groups by
+  normalised title with distinct requesting-college count;
+  college admins submit tenant-scoped from `/admin/feature-requests`.
+  Submissions and status changes audited.
+- **Pilot metrics** (`/platform/metrics`, pure helpers in
+  `src/lib/pilot-metrics.ts`): adoption = scheduled published-slot
+  occurrences (Mon–Sat, holidays excluded, last 30d) with a
+  matching session / all scheduled; weekly active students =
+  submission/complaint/companion/notification-read signals (7d);
+  complaint median hours to first RESOLVED; feature requests per
+  100 active users (30d) as a labelled proxy until support tickets
+  exist. Empty denominator = "not enough data", never 0%.
+- **PWA:** static `src/app/manifest.webmanifest` (standalone,
+  theme #4f46e5), icons generated from `src/app/icon.svg`
+  (192/512/maskable/apple-touch in `public/icons/`). Service
+  worker extended: navigation network-first with static
+  `/offline.html` fallback; **authenticated pages/data are never
+  cached** — only the offline page + icon are precached. Push
+  handlers unchanged. SW now registers on every page in
+  production (registration ≠ push opt-in, which stays in
+  Settings). Install guide added to the help centre.
+- **Index review:** added user_roles(collegeId,role),
+  enrolments(collegeId,sectionId),
+  attendance_sessions(collegeId,heldAt),
+  submissions(collegeId,studentId,submittedAt),
+  timetable_slots(collegeId,facultyId,dayOfWeek),
+  complaint_history(collegeId,action,createdAt),
+  notifications(collegeId,userId,createdAt),
+  audit_logs(actorId,createdAt); complaints status index widened
+  to (collegeId,status,createdAt). No caching layer added —
+  indexes first, measure during pilot.
+- **Release checklist** in `docs/operations.md`: never ship a
+  breaking change in a college's exam week.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

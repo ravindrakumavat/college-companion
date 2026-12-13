@@ -135,6 +135,37 @@ Post the same text to affected college admins by email + in-app
 announcement once the app allows; keep /status honest (it is a
 live check, so it corrects itself when service returns).
 
+## Release checklist (semester rhythm, Phase 6 F2)
+
+Colleges run on an academic calendar; our releases respect it.
+**Never ship a breaking change in a college's exam week** — if a
+pilot/paid college is in exams, only S1 fixes ship, everything
+else waits.
+
+Before merging to `main` (every change):
+
+- [ ] CI green: unit tests, integration (tenant isolation),
+      lint, typecheck, format check, production build.
+- [ ] Schema change? Migration is forward-only, hand-checked
+      SQL, and the staging run is planned for right after merge.
+- [ ] Tenant isolation: every new query/action checks role +
+      `collegeId`; exact (subject, section) pairs, never
+      cross-product filtering.
+- [ ] Public claims still true: pricing/security/privacy/help
+      copy matches what ships (no invented numbers, ever).
+- [ ] Exam-week check: no pilot/paid college in exams for
+      breaking or UI-reshaping changes.
+- [ ] Rollback known: previous Vercel deployment can be
+      promoted instantly (see Rollback); DB changes have a
+      forward-fix plan.
+
+After merging:
+
+- [ ] Staging DB run if a migration landed; verify it succeeded.
+- [ ] Production deploy finished; `/api/health` ok, `/status`
+      honest, one signed-in smoke check of the changed flow.
+- [ ] Note the release in the pilot log of any affected college.
+
 ## Env / config checklist
 
 Staging mirrors production: same variable names everywhere; only

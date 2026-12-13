@@ -23,6 +23,8 @@ import {
   ListChecks,
   Inbox,
   LifeBuoy,
+  Lightbulb,
+  Gauge,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -251,6 +253,12 @@ export const adminNav: NavItem[] = [
     icon: UserPlus,
     description: 'Invite users',
   },
+  {
+    title: 'Feature requests',
+    href: '/admin/feature-requests',
+    icon: Lightbulb,
+    description: 'Tell us what your college needs',
+  },
 ]
 
 export const hodNav: NavItem[] = [
@@ -304,6 +312,18 @@ export const platformNav: NavItem[] = [
     href: '/platform/signup-requests',
     icon: Inbox,
     description: 'Colleges asking for a pilot',
+  },
+  {
+    title: 'Feature requests',
+    href: '/platform/feature-requests',
+    icon: Lightbulb,
+    description: 'Grouped by requesting colleges',
+  },
+  {
+    title: 'Pilot metrics',
+    href: '/platform/metrics',
+    icon: Gauge,
+    description: 'Adoption, activity, resolution',
   },
   {
     title: 'Audit log',
