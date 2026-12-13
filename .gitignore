@@ -44,3 +44,6 @@ next-env.d.ts
 # database backups (scripts/backup-db.sh) — never commit dumps
 /backups/
 *.dump
+
+# PWA icons — generated at build time by scripts/generate-icons.mjs
+/public/icons/*.png
