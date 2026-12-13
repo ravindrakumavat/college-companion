@@ -159,6 +159,19 @@ export const HELP_GUIDES: HelpGuide[] = [
     ],
   },
   {
+    id: 'student-install-app',
+    role: 'Student',
+    title: 'Install College Companion on your phone',
+    summary: 'Add it to your home screen — no app store needed.',
+    steps: [
+      'Android (Chrome): open the site, tap the ⋮ menu, then “Install app” or “Add to Home screen”.',
+      'iPhone (Safari): open the site, tap Share, then “Add to Home Screen”.',
+      'The installed app opens full-screen from your home screen and stays signed in.',
+      'It still needs an internet connection — your records are never stored on the phone, so a lost phone does not leak your data.',
+      'Want notifications? After installing, open Settings in the app and turn on push notifications for this device.',
+    ],
+  },
+  {
     id: 'student-data',
     role: 'Student',
     title: 'Download or delete your data',

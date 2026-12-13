@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { connection } from 'next/server'
 import { headers } from 'next/headers'
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
@@ -6,6 +6,7 @@ import './globals.css'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { ServiceWorkerRegister } from '@/components/service-worker-register'
 import { SITE_URL } from '@/lib/site'
 
 const jakarta = Plus_Jakarta_Sans({
@@ -20,7 +21,22 @@ const jetbrains = JetBrains_Mono({
   display: 'swap',
 })
 
+// PWA (Phase 6, F2): manifest at src/app/manifest.webmanifest,
+// icons in public/icons. themeColor matches the manifest.
+export const viewport: Viewport = {
+  themeColor: '#4f46e5',
+}
+
 export const metadata: Metadata = {
+  manifest: '/manifest.webmanifest',
+  appleWebApp: {
+    capable: true,
+    title: 'Companion',
+    statusBarStyle: 'default',
+  },
+  icons: {
+    apple: '/icons/apple-touch-icon.png',
+  },
   title: 'College Companion — attendance, assignments, timetable and complaints for your college',
   description:
     'A campus platform for colleges: attendance, assignments, timetable, notes, complaints, notifications and an AI companion. Free pilot: one department, one term.',
@@ -83,6 +99,7 @@ export default async function RootLayout({
               Skip to content
             </a>
             {children}
+            <ServiceWorkerRegister />
             <Toaster richColors closeButton position="top-right" />
           </TooltipProvider>
         </ThemeProvider>

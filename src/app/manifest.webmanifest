@@ -1,0 +1,23 @@
+{
+  "background_color": "#ffffff",
+  "description": "Attendance, assignments, timetable, complaints and an AI companion for your college.",
+  "display": "standalone",
+  "icons": [
+    { "purpose": "any", "sizes": "192x192", "src": "/icons/icon-192.png", "type": "image/png" },
+    { "purpose": "any", "sizes": "512x512", "src": "/icons/icon-512.png", "type": "image/png" },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "/icons/icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "id": "/dashboard",
+  "lang": "en-IN",
+  "name": "College Companion",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "Companion",
+  "start_url": "/dashboard",
+  "theme_color": "#4f46e5"
+}
