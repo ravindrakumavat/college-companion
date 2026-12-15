@@ -42,6 +42,14 @@ export function AnimatedNumber({
   const match = text.match(/-?[\d,]+(?:\.\d+)?/)
   const reduced = usePrefersReducedMotion()
   const ref = React.useRef<HTMLSpanElement>(null)
+  // First paint is the zero-formatted value ("0%", "0.00"), never
+  // the final number — otherwise the real value flashes, drops to
+  // zero, and counts back up, which reads as placeholder data.
+  const initial = match
+    ? `${text.slice(0, match.index)}${(0).toFixed(
+        match[0].includes('.') ? (match[0].split('.')[1]?.length ?? 0) : 0,
+      )}${text.slice((match.index ?? 0) + match[0].length)}`
+    : text
 
   React.useEffect(() => {
     const node = ref.current
@@ -91,7 +99,7 @@ export function AnimatedNumber({
   return (
     <span className={cn('tabular-nums', className)} aria-label={text}>
       <span aria-hidden="true" ref={ref}>
-        {text}
+        {initial}
       </span>
     </span>
   )

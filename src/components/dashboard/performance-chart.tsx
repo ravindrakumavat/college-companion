@@ -53,8 +53,8 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
       >
         <defs>
           <linearGradient id="attGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="oklch(0.66 0.14 285)" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="oklch(0.66 0.14 285)" stopOpacity="0" />
+            <stop offset="0%" stopColor="oklch(0.68 0.13 235)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="oklch(0.68 0.13 235)" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -100,7 +100,7 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
         {/* line */}
         <path
           d={buildPath()}
-          className="stroke-[#8b7cf6]"
+          className="stroke-[#0ea5e9]"
           strokeWidth={2.5}
           pathLength={1}
           strokeDasharray={1}
@@ -118,14 +118,14 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
             cx={xs[i]}
             cy={yScale(d.attendance)}
             r="3.4"
-            className="animate-fade-in fill-[#8b7cf6]"
+            className="animate-fade-in fill-[#0ea5e9]"
           />
         ))}
       </svg>
 
       <div className="mt-2 flex items-center gap-4 text-xs">
         <span className="text-muted-foreground inline-flex items-center gap-2">
-          <span className={cn('h-2 w-2 rounded-full', 'bg-[#8b7cf6]')} />
+          <span className={cn('h-2 w-2 rounded-full', 'bg-[#0ea5e9]')} />
           Attendance
         </span>
       </div>

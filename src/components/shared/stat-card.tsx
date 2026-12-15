@@ -20,7 +20,7 @@ type StatCardProps = {
   trend?: { value: string; positive?: boolean }
   hint?: string
   delay?: number
-  accent?: 'blue' | 'cyan' | 'emerald' | 'amber' | 'rose' | 'violet'
+  accent?: 'blue' | 'cyan' | 'emerald' | 'amber' | 'rose' | 'ink'
 }
 
 /**
@@ -49,9 +49,9 @@ const accentMap: Record<NonNullable<StatCardProps['accent']>, { tint: string; ch
     tint: 'from-rose-100/80 dark:from-rose-400/10',
     chip: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
   },
-  violet: {
-    tint: 'from-violet-100/80 dark:from-violet-400/10',
-    chip: 'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300',
+  ink: {
+    tint: 'from-neutral-200/70 dark:from-neutral-400/10',
+    chip: 'bg-foreground text-background',
   },
 }
 
@@ -100,7 +100,6 @@ export function StatCard({
               )}
               {trend.value}
             </span>
-            <span className="text-muted-foreground">vs last fortnight</span>
           </div>
         ) : null}
       </GlassCard>

@@ -104,7 +104,7 @@ const historyDot: Record<string, string> = {
   STATUS_CHANGED: 'bg-amber-500',
   ASSIGNED: 'bg-amber-500',
   REPLY_ADDED: 'bg-cyan-500',
-  REOPENED: 'bg-violet-500',
+  REOPENED: 'bg-rose-500',
 }
 
 type ComplaintsData = {

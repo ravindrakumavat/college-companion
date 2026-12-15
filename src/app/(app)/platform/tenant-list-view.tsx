@@ -82,7 +82,7 @@ export function TenantListView({ tenants }: { tenants: TenantListItem[] }) {
                         {t.isDemo ? (
                           <Badge
                             variant="outline"
-                            className="border-violet-200 bg-violet-100 text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/15 dark:text-violet-300"
+                            className="border-sky-200 bg-sky-100 text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/15 dark:text-sky-300"
                           >
                             Demo
                           </Badge>

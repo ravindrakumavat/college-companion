@@ -176,7 +176,7 @@ const historyDot: Record<string, string> = {
   STATUS_CHANGED: 'bg-amber-500',
   ASSIGNED: 'bg-amber-500',
   REPLY_ADDED: 'bg-cyan-500',
-  REOPENED: 'bg-violet-500',
+  REOPENED: 'bg-rose-500',
   RESOLVED: 'bg-emerald-500',
   CLOSED: 'bg-muted-foreground',
 }
@@ -457,7 +457,7 @@ export function StaffComplaintsView({
                           </span>
                         ) : null}
                         {c.escalated ? (
-                          <span className="rounded-full bg-violet-500/15 px-1.5 py-0.5 font-semibold text-violet-600 dark:text-violet-400">
+                          <span className="rounded-full bg-rose-500/15 px-1.5 py-0.5 font-semibold text-rose-600 dark:text-rose-400">
                             Escalated
                           </span>
                         ) : null}
@@ -508,7 +508,7 @@ export function StaffComplaintsView({
                       {active.escalated ? (
                         <Badge
                           variant="secondary"
-                          className="rounded-full border border-violet-200 bg-violet-500/15 text-[10px] text-violet-600 dark:border-violet-400/20 dark:text-violet-400"
+                          className="rounded-full border border-rose-200 bg-rose-500/15 text-[10px] text-rose-600 dark:border-rose-400/20 dark:text-rose-400"
                         >
                           Escalated
                         </Badge>

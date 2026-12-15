@@ -67,7 +67,7 @@ const KIND_LABEL: Record<FormTarget['kind'], string> = {
   assignment: 'Faculty assignment',
 }
 
-const SUBJECT_COLORS = ['sky', 'violet', 'emerald', 'amber', 'rose', 'cyan'] as const
+const SUBJECT_COLORS = ['sky', 'teal', 'emerald', 'amber', 'rose', 'cyan'] as const
 
 function Field({
   label,

@@ -54,7 +54,7 @@ const quickActions = [
     label: 'Upload notes',
     icon: FileText,
     href: '/notes',
-    tint: 'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300',
+    tint: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300',
   },
   {
     label: 'Raise complaint',
@@ -73,7 +73,7 @@ type ScratchTask = {
 }
 
 const categoryTint: Record<string, string> = {
-  event: 'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300',
+  event: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
   academic: 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300',
   placement: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
   admin: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
@@ -187,7 +187,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
               ? { value: `${data.overdueCount} overdue`, positive: false }
               : undefined
           }
-          hint="Across all subjects"
+          hint={data.pendingCount === 0 ? 'All caught up' : 'Across all subjects'}
           accent="amber"
           delay={0.1}
         />
@@ -440,8 +440,15 @@ export function DashboardView({ data }: { data: DashboardData }) {
                           {a.subject} · due {formatWallClockDate(a.dueDate)}
                         </p>
                       </div>
-                      <Badge variant="secondary" className="rounded-full text-[10px]">
-                        pending
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          'rounded-full text-[10px]',
+                          a.overdue &&
+                            'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+                        )}
+                      >
+                        {a.overdue ? 'overdue' : 'pending'}
                       </Badge>
                     </div>
                   )

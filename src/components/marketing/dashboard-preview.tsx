@@ -155,8 +155,8 @@ export function DashboardPreview() {
                 <svg viewBox="0 0 320 110" className="mt-3 h-24 w-full" aria-hidden="true">
                   <defs>
                     <linearGradient id="dpGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="oklch(0.66 0.14 285)" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="oklch(0.66 0.14 285)" stopOpacity="0" />
+                      <stop offset="0%" stopColor="oklch(0.68 0.13 235)" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="oklch(0.68 0.13 235)" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   <path
@@ -166,7 +166,7 @@ export function DashboardPreview() {
                   />
                   <path
                     d="M0,80 C40,60 80,84 120,58 S200,34 240,44 S300,26 320,30"
-                    className="stroke-[#8b7cf6]"
+                    className="stroke-[#0ea5e9]"
                     strokeWidth="2.5"
                     fill="none"
                     strokeLinecap="round"

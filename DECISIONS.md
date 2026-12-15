@@ -1698,6 +1698,16 @@ Full posture in docs/security.md. Decisions:
   More drawer), safe-area insets, 44px targets, 2-col compact stat
   grids, tables scroll horizontally inside their container, no
   page-level horizontal scroll. Desktop sidebar never squeezed.
+- Fixes (2026-12-15, live verification): default theme is light
+  (system only when the user explicitly picks it; stored choice
+  preserved); purple/violet categorical colours replaced with
+  ink/pastel (chart sky, progress sky→emerald, event rose, lab
+  teal, graded emerald, companion ink chip, logo ink; subject
+  palette violet→teal with legacy rows mapped to teal); dashboard
+  "pending" counts overdue too (overdue is the subset pill), no
+  orphan trend label, skeleton loading + counters start at zero
+  so no placeholder numbers flash; companion page is a viewport-
+  height flex column so input + disclaimer never clip.
 
 ## Known risks (accepted, 2026-12-09)
 

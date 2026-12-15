@@ -63,14 +63,19 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
             className="border-border h-9 w-9 shrink-0 rounded-xl border object-cover"
           />
         ) : (
-          <span className="bg-primary text-primary-foreground flex h-9 w-9 items-center justify-center rounded-xl">
+          <span className="bg-primary text-primary-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
             <GraduationCap className="h-5 w-5" strokeWidth={2.4} />
           </span>
         )}
-        <div className="leading-tight">
+        <div className="min-w-0 flex-1 leading-tight">
           {/* The college name comes from the College row (A5); a
-          college-less viewer (super-admin) keeps the product name. */}
-          <p className="truncate text-sm font-semibold tracking-tight">
+          college-less viewer (super-admin) keeps the product name.
+          min-w-0 + flex-1 lets truncate actually ellipsise inside
+          the flex row instead of pushing past the sidebar edge. */}
+          <p
+            className="truncate text-sm font-semibold tracking-tight"
+            title={shell.collegeName ?? 'College Companion'}
+          >
             {shell.collegeName ?? 'College Companion'}
           </p>
           <p className="text-muted-foreground truncate text-[11px]">
@@ -162,7 +167,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
           className="border-border bg-muted/40 hover:border-foreground/20 block rounded-2xl border p-4 transition-colors duration-150"
         >
           <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10">
+            <Avatar className="h-10 w-10 shrink-0">
               <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
                 {shell.initials}
               </AvatarFallback>
@@ -172,10 +177,10 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
               <p className="text-muted-foreground truncate text-xs">{shell.cardLine1}</p>
             </div>
           </div>
-          <div className="text-muted-foreground mt-3 flex items-center justify-between text-[11px]">
-            <span>{shell.cardLine2}</span>
+          <div className="text-muted-foreground mt-3 flex items-center justify-between gap-3 text-[11px] whitespace-nowrap">
+            <span className="min-w-0 truncate">{shell.cardLine2}</span>
             {shell.rank !== null ? (
-              <span className="text-foreground font-semibold">Rank #{shell.rank}</span>
+              <span className="text-foreground shrink-0 font-semibold">Rank #{shell.rank}</span>
             ) : null}
           </div>
         </Link>

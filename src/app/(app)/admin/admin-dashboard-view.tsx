@@ -112,7 +112,7 @@ export function AdminDashboardView({
           label="Subjects"
           value={data.counts.subjects}
           icon={<BookOpen className="h-5 w-5" />}
-          accent="violet"
+          accent="ink"
           hint={data.subjectsTermName ? `In ${data.subjectsTermName}` : 'No active term'}
         />
       </div>

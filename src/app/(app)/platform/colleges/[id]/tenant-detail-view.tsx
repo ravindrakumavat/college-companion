@@ -230,7 +230,7 @@ export function TenantDetailView({
       />
 
       {tenant.isDemo ? (
-        <GlassCard className="flex flex-wrap items-start justify-between gap-3 border-violet-500/30 p-4">
+        <GlassCard className="flex flex-wrap items-start justify-between gap-3 border-sky-500/30 p-4">
           <div>
             <p className="text-sm font-medium">Demo college — example data only</p>
             <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
