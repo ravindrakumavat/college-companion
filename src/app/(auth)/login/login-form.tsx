@@ -148,10 +148,10 @@ export function LoginForm({ sso }: { sso: { google: boolean; microsoft: boolean 
     <motion.div
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ type: 'spring', stiffness: 300, damping: 32, mass: 1 }}
       className="w-full max-w-[520px]"
     >
-      <div className="animate-rise border-border bg-card relative overflow-hidden rounded-3xl border p-8 sm:p-10">
+      <div className="animate-rise border-border bg-card shadow-float relative overflow-hidden rounded-3xl border p-8 sm:p-10">
         <div className="relative">
           <div className="space-y-1.5">
             <p className="text-primary text-xs font-semibold tracking-widest uppercase">

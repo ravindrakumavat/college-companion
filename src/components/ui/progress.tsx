@@ -48,7 +48,7 @@ function ProgressTrack({ className, ...props }: ProgressPrimitive.Track.Props) {
   return (
     <ProgressPrimitive.Track
       className={cn(
-        'bg-muted relative flex h-1.5 w-full items-center overflow-hidden rounded-full',
+        'relative flex h-2 w-full items-center overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800',
         className,
       )}
       data-slot="progress-track"
@@ -65,7 +65,7 @@ function ProgressIndicator({ className }: { className?: string }) {
       aria-hidden="true"
       className={cn(
         'bg-foreground h-full w-full origin-left rounded-full',
-        'transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
+        'transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]',
         className,
       )}
       style={{ transform: `scaleX(${pct / 100})` }}

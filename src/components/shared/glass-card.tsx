@@ -8,8 +8,9 @@ type GlassCardProps = React.HTMLAttributes<HTMLDivElement> & {
 }
 
 /**
- * Card surface used across the app. Sentinel theme (2026-12-15):
- * solid card, hairline border, no shadow, no glass (Cal).
+ * Card surface used across the app. Cal richness pass: white card
+ * on #FAFAFA canvas, hairline border + multi-layer soft shadow,
+ * fluid hover lift on interactive cards. No glass.
  * Name kept so every existing caller restyles in place.
  */
 export function GlassCard({
@@ -22,9 +23,9 @@ export function GlassCard({
   return (
     <Component
       className={cn(
-        'bg-card text-card-foreground border-border rounded-2xl border',
+        'bg-card text-card-foreground border-border shadow-card rounded-2xl border',
         interactive &&
-          'cursor-pointer transition-colors duration-150 hover:border-neutral-300 dark:hover:border-neutral-600',
+          'hover:shadow-card-hover cursor-pointer transition-[transform,box-shadow,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-px hover:border-neutral-300 dark:hover:border-neutral-600',
         className,
       )}
       {...props}

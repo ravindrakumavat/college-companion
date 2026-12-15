@@ -1,5 +1,7 @@
 import 'server-only'
 
+import { cache } from 'react'
+
 import { prisma } from './prisma'
 import {
   effectiveStatus,
@@ -33,36 +35,39 @@ export type SubscriptionState = {
   graceDays: number
 } | null
 
-export async function getSubscriptionState(collegeId: string | null): Promise<SubscriptionState> {
-  if (!collegeId) return null
-  const sub = await prisma.subscription.findUnique({
-    where: { collegeId },
-    select: {
-      plan: true,
-      status: true,
-      studentLimit: true,
-      storageLimitMb: true,
-      aiEnabled: true,
-      aiDailyCap: true,
-      currentPeriodEnd: true,
-      graceDays: true,
-    },
-  })
-  if (!sub) return null
-  const status = effectiveStatus(sub)
-  return {
-    plan: sub.plan,
-    status,
-    storedStatus: sub.status,
-    readOnly: isReadOnlyStatus(status),
-    studentLimit: sub.studentLimit,
-    storageLimitMb: sub.storageLimitMb,
-    aiEnabled: sub.aiEnabled,
-    aiDailyCap: sub.aiDailyCap,
-    currentPeriodEnd: sub.currentPeriodEnd,
-    graceDays: sub.graceDays,
-  }
-}
+// Request-cached: layout banner + shell branding + gates share one read.
+export const getSubscriptionState = cache(
+  async (collegeId: string | null): Promise<SubscriptionState> => {
+    if (!collegeId) return null
+    const sub = await prisma.subscription.findUnique({
+      where: { collegeId },
+      select: {
+        plan: true,
+        status: true,
+        studentLimit: true,
+        storageLimitMb: true,
+        aiEnabled: true,
+        aiDailyCap: true,
+        currentPeriodEnd: true,
+        graceDays: true,
+      },
+    })
+    if (!sub) return null
+    const status = effectiveStatus(sub)
+    return {
+      plan: sub.plan,
+      status,
+      storedStatus: sub.status,
+      readOnly: isReadOnlyStatus(status),
+      studentLimit: sub.studentLimit,
+      storageLimitMb: sub.storageLimitMb,
+      aiEnabled: sub.aiEnabled,
+      aiDailyCap: sub.aiDailyCap,
+      currentPeriodEnd: sub.currentPeriodEnd,
+      graceDays: sub.graceDays,
+    }
+  },
+)
 
 export const READ_ONLY_MESSAGE =
   'Your college subscription has lapsed, so College Companion is read-only. Your data is safe — ask your college admin to renew to make changes again.'

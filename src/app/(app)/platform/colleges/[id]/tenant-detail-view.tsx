@@ -52,7 +52,7 @@ const sessionStyle: Record<ImpersonationListItem['status'], string> = {
     'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   ENDED: 'bg-muted text-muted-foreground border-border',
   EXPIRED:
-    'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
 }
 
 function formatDateTime(iso: string): string {

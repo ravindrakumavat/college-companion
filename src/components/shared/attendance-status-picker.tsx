@@ -16,10 +16,13 @@ const OPTIONS: { value: AttendanceStatusValue; label: string; short: string }[] 
 ]
 
 const activeStyle: Record<AttendanceStatusValue, string> = {
-  PRESENT: 'bg-neutral-500 text-neutral-700 dark:text-neutral-400 ring-neutral-500',
-  ABSENT: 'bg-neutral-500 text-neutral-700 dark:text-neutral-400 ring-neutral-500',
-  LATE: 'bg-neutral-500 text-neutral-700 dark:text-neutral-400 ring-neutral-500',
-  EXCUSED: 'bg-neutral-500 text-neutral-700 dark:text-neutral-400 ring-neutral-500',
+  PRESENT:
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 ring-neutral-500',
+  ABSENT:
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 ring-neutral-500',
+  LATE: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 ring-neutral-500',
+  EXCUSED:
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 ring-neutral-500',
 }
 
 export function AttendanceStatusPicker({
@@ -69,7 +72,7 @@ export const STATUS_BADGE: Record<AttendanceStatusValue, string> = {
     'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   ABSENT:
     'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
-  LATE: 'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
+  LATE: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   EXCUSED:
     'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
 }

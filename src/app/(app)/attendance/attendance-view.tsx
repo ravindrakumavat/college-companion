@@ -176,7 +176,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                     <p
                       className={cn(
                         'text-2xl font-semibold tabular-nums',
-                        danger ? 'text-neutral-500' : 'text-neutral-500',
+                        danger ? 'text-foreground' : 'text-neutral-600 dark:text-neutral-400',
                       )}
                     >
                       {s.pct}%
@@ -197,21 +197,18 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                 <div className="mt-4 flex items-end justify-between">
                   {points ? (
                     <svg viewBox={`0 0 ${w} ${h}`} className="h-12 w-2/3">
-                      <defs>
-                        <linearGradient id={`g-${s.code}`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="oklch(0.25 0 0)" stopOpacity="0.35" />
-                          <stop offset="100%" stopColor="oklch(0.25 0 0)" stopOpacity="0" />
-                        </linearGradient>
-                      </defs>
                       <polyline
                         points={points}
                         fill="none"
-                        className="stroke-neutral-500"
+                        className="stroke-neutral-800 dark:stroke-neutral-200"
                         strokeWidth="2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
-                      <polygon points={`0,${h} ${points} ${w},${h}`} fill={`url(#g-${s.code})`} />
+                      <polygon
+                        points={`0,${h} ${points} ${w},${h}`}
+                        className="fill-neutral-200 dark:fill-neutral-800"
+                      />
                     </svg>
                   ) : (
                     <p className="text-muted-foreground text-xs">No sessions yet this term.</p>

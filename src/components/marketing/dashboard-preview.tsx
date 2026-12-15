@@ -24,7 +24,7 @@ import { AnimatedNumber, RevealInView } from '@/components/shared/motion'
 export function DashboardPreview() {
   return (
     <RevealInView className="relative">
-      <div className="border-border bg-card relative overflow-hidden rounded-3xl border">
+      <div className="border-border bg-card shadow-float relative overflow-hidden rounded-3xl border">
         {/* Window chrome */}
         <div className="border-border flex items-center gap-2 border-b px-4 py-3">
           <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />
@@ -153,16 +153,9 @@ export function DashboardPreview() {
                   <span className="text-muted-foreground">Last 8 weeks</span>
                 </div>
                 <svg viewBox="0 0 320 110" className="mt-3 h-24 w-full" aria-hidden="true">
-                  <defs>
-                    <linearGradient id="dpGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="oklch(0.25 0 0)" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="oklch(0.25 0 0)" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
                   <path
                     d="M0,80 C40,60 80,84 120,58 S200,34 240,44 S300,26 320,30 L320,110 L0,110 Z"
-                    fill="url(#dpGrad)"
-                    className="animate-fade-in"
+                    className="animate-fade-in fill-neutral-200 dark:fill-neutral-800"
                   />
                   <path
                     d="M0,80 C40,60 80,84 120,58 S200,34 240,44 S300,26 320,30"
@@ -174,7 +167,7 @@ export function DashboardPreview() {
                     strokeDasharray={1}
                     strokeDashoffset={1}
                     style={{
-                      animation: 'cc-line-draw 0.9s cubic-bezier(0.16,1,0.3,1) forwards',
+                      animation: 'cc-line-draw 0.75s cubic-bezier(0.16,1,0.3,1) forwards',
                     }}
                   />
                 </svg>

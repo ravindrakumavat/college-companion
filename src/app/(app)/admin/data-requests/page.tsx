@@ -15,7 +15,7 @@ import { DataRequestActions } from './data-request-actions'
 
 const STATUS_STYLE: Record<string, string> = {
   PENDING:
-    'border-neutral-200 dark:border-neutral-700 bg-neutral-500 text-neutral-700 dark:text-neutral-400',
+    'border-neutral-200 dark:border-neutral-700 bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
   FULFILLED:
     'border-neutral-200 dark:border-neutral-700 bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
   REJECTED:

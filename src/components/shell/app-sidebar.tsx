@@ -105,14 +105,14 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                   'group/nav relative flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px] transition-colors duration-150',
                   active
                     ? 'text-sidebar-accent-foreground font-semibold'
-                    : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground font-medium',
+                    : 'text-sidebar-foreground/85 hover:text-sidebar-accent-foreground font-medium hover:bg-neutral-200 dark:hover:bg-neutral-800',
                 )}
               >
                 {active ? (
                   <motion.span
                     layoutId="sidebar-active-pill"
-                    className="bg-sidebar-accent absolute inset-0 rounded-[10px]"
-                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                    className="bg-sidebar-accent shadow-card absolute inset-0 rounded-[10px] dark:bg-neutral-800"
+                    transition={{ type: 'spring', stiffness: 380, damping: 34, mass: 0.9 }}
                   />
                 ) : null}
                 <Icon
@@ -152,23 +152,26 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                 href={item.href}
                 onClick={onNavigate}
                 className={cn(
-                  'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
+                  'relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
                   active
                     ? 'text-sidebar-accent-foreground font-semibold'
-                    : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground font-medium',
+                    : 'text-sidebar-foreground/85 hover:text-sidebar-accent-foreground font-medium hover:bg-neutral-200 dark:hover:bg-neutral-800',
                 )}
               >
                 {active ? (
                   <motion.span
                     layoutId="sidebar-active-pill"
-                    className="bg-sidebar-accent absolute inset-0 rounded-[10px]"
-                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                    className="bg-sidebar-accent shadow-card absolute inset-0 rounded-[10px] dark:bg-neutral-800"
+                    transition={{ type: 'spring', stiffness: 380, damping: 34, mass: 0.9 }}
                   />
                 ) : null}
                 <Icon
-                  className={cn('h-4 w-4', active ? 'text-foreground' : 'text-muted-foreground')}
+                  className={cn(
+                    'relative z-10 h-4 w-4',
+                    active ? 'text-foreground' : 'text-muted-foreground',
+                  )}
                 />
-                <span>{item.title}</span>
+                <span className="relative z-10">{item.title}</span>
               </Link>
             )
           })}

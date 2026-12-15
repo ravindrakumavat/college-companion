@@ -6,10 +6,16 @@ import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 
 /**
- * Sentinel motion primitives (2026-12-15): calm count-ups, stagger
- * rise, page fade-slide. All respect prefers-reduced-motion (CSS
- * kills keyframe animation; the counter checks matchMedia itself).
+ * Motion primitives — fluid dynamics pass (2026-12-15 evening,
+ * Ravindra: "add some fluid dynamics"). Spring-feel without
+ * bounce: critically-damped counter curve, fast stagger (total
+ * entrance <400ms so dashboards feel instant), morphing solid-grey
+ * ink blobs. Transform/opacity only; reduced-motion respected.
  */
+
+/** Shared framer-motion spring: stiff, critically damped, no overshoot. */
+export const FLUID_SPRING = { type: 'spring', stiffness: 380, damping: 34, mass: 0.9 } as const
+export const FLUID_SPRING_SOFT = { type: 'spring', stiffness: 300, damping: 32, mass: 1 } as const
 
 export function usePrefersReducedMotion() {
   return React.useSyncExternalStore(
@@ -31,7 +37,7 @@ export function usePrefersReducedMotion() {
  */
 export function AnimatedNumber({
   value,
-  duration = 900,
+  duration = 750,
   className,
 }: {
   value: string | number
@@ -73,7 +79,9 @@ export function AnimatedNumber({
     const t0 = performance.now()
     const tick = (t: number) => {
       const p = Math.min(1, (t - t0) / duration)
-      const eased = p >= 1 ? 1 : 1 - Math.pow(2, -10 * p)
+      // Critically-damped spring response: fast attack, fluid settle.
+      const w = 6.5
+      const eased = p >= 1 ? 1 : 1 - (1 + w * p) * Math.exp(-w * p)
       if (p >= 1) {
         node.textContent = text
         return
@@ -118,7 +126,7 @@ export function Reveal({
   return (
     <div
       className={cn('animate-rise', className)}
-      style={{ animationDelay: `${Math.min(index, 8) * 75}ms` }}
+      style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
     >
       {children}
     </div>
@@ -173,6 +181,51 @@ export function RevealInView({
       className={cn(shown && 'animate-rise', armed && !shown && 'opacity-0', className)}
     >
       {children}
+    </div>
+  )
+}
+
+/**
+ * Fluid ink-blob backdrop: solid grey morphing shapes (no gradient,
+ * no glass). Pure CSS transform/border-radius morph; pauses under
+ * reduced-motion (globals.css). Decorative only.
+ */
+export function FluidBlob({
+  className,
+  parallax = false,
+}: {
+  className?: string
+  parallax?: boolean
+}) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const reduced = usePrefersReducedMotion()
+  React.useEffect(() => {
+    if (!parallax || reduced) return
+    let raf = 0
+    const onScroll = () => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        if (ref.current) {
+          // Subtle scroll-linked drift, transform only.
+          ref.current.style.transform = `translate3d(0, ${Math.min(window.scrollY, 600) * 0.08}px, 0)`
+        }
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(raf)
+    }
+  }, [parallax, reduced])
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className={cn('pointer-events-none absolute inset-0 overflow-hidden', className)}
+    >
+      <div className="animate-blob absolute -top-24 -right-24 h-96 w-96 bg-neutral-200 dark:bg-neutral-800" />
+      <div className="animate-blob-drift absolute top-1/3 -left-32 h-80 w-80 rounded-full bg-neutral-300 dark:bg-neutral-700" />
+      <div className="animate-blob absolute right-1/4 -bottom-32 h-72 w-72 bg-neutral-100 [animation-delay:-6s] dark:bg-neutral-900" />
     </div>
   )
 }

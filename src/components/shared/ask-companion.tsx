@@ -174,7 +174,7 @@ export function CompanionChat({
             key={m.id}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ type: 'spring', stiffness: 320, damping: 30, mass: 0.9 }}
             className={cn('flex gap-3', m.role === 'user' && 'flex-row-reverse')}
           >
             <span
@@ -193,7 +193,7 @@ export function CompanionChat({
                   'rounded-2xl px-4 py-3 text-[15px] leading-relaxed whitespace-pre-line',
                   m.role === 'user'
                     ? 'bg-primary text-primary-foreground rounded-tr-md'
-                    : 'bg-card text-foreground border-border rounded-tl-md border',
+                    : 'bg-card text-foreground border-border shadow-card rounded-tl-md border',
                 )}
               >
                 {m.content.split('\n').map((line, i) => (
@@ -244,7 +244,7 @@ export function CompanionChat({
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ type: 'spring', stiffness: 320, damping: 30, mass: 0.9 }}
             className="flex gap-3"
           >
             <span className="bg-foreground text-background mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
@@ -268,7 +268,7 @@ export function CompanionChat({
                   key={s}
                   type="button"
                   onClick={() => send(s)}
-                  className="border-border h-full rounded-xl border px-3 py-2 text-left text-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 dark:hover:border-neutral-600 dark:hover:bg-neutral-800"
+                  className="border-border bg-card shadow-card h-full rounded-xl border px-3 py-2.5 text-left text-sm transition-[transform,box-shadow,border-color] duration-200 hover:-translate-y-px hover:border-neutral-300 dark:hover:border-neutral-600"
                 >
                   {s}
                 </button>
