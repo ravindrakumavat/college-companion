@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 // creates the tenant and emails the first admin an activation link.
 export default function RequestAccessPage() {
   return (
-    <main id="main-content" className="mx-auto w-full max-w-2xl flex-1 px-4 py-10 sm:px-6">
+    <main id="main-content" className="mx-auto w-full max-w-2xl flex-1 px-4 py-16 sm:px-6 sm:py-20">
       <Link href="/" className="flex items-center gap-2.5">
         <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-xl">
           <GraduationCap className="h-4 w-4" strokeWidth={2.4} />
@@ -25,9 +25,7 @@ export default function RequestAccessPage() {
         <span className="text-sm font-semibold">College Companion</span>
       </Link>
 
-      <h1 className="mt-8 text-3xl font-bold tracking-tight">
-        Bring College Companion to your college
-      </h1>
+      <h1 className="cal-h1 animate-heading mt-10">Bring College Companion to your college</h1>
       <p className="text-muted-foreground mt-3 leading-relaxed">
         Tell us about your college and we will review your request manually. Approved colleges start
         with a <strong>free pilot — one department, one term</strong> — so your faculty and students

@@ -60,7 +60,7 @@ export function Topbar({
               type="search"
               placeholder="Search subjects, assignments, complaints…"
               aria-label="Search subjects, assignments, complaints"
-              className="bg-muted focus:border-ring focus:ring-ring focus:bg-card h-10 w-full rounded-lg border border-transparent pr-3 pl-9 text-sm transition-colors duration-150 outline-none focus:ring-2"
+              className="bg-muted focus:bg-card h-11 w-full rounded-[10px] border border-transparent pr-3 pl-10 text-[15px] transition-colors duration-150 outline-none focus:border-neutral-400 focus:ring-2 focus:ring-neutral-900/15 dark:focus:ring-white/25"
             />
             <kbd className="border-border bg-background text-muted-foreground absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">
               ⌘K
@@ -124,7 +124,7 @@ export function Topbar({
       {open ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-          <div className="bg-sidebar absolute inset-y-0 left-0 flex w-72 flex-col shadow-[0_12px_40px_rgba(0,0,0,0.08)]">
+          <div className="bg-sidebar shadow-float absolute inset-y-0 left-0 flex w-72 flex-col">
             <button
               onClick={() => setOpen(false)}
               className="hover:bg-muted absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-md"

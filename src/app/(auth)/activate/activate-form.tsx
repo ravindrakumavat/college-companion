@@ -39,15 +39,17 @@ export default function ActivateForm({ name }: { name: string }) {
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full max-w-md"
+      className="w-full max-w-[520px]"
     >
-      <div className="animate-rise border-border bg-card relative overflow-hidden rounded-3xl border p-7 shadow-sm sm:p-8">
+      <div className="animate-rise border-border bg-card relative overflow-hidden rounded-3xl border p-8 sm:p-10">
         <div className="relative">
           <div className="space-y-1.5">
             <p className="text-primary text-xs font-semibold tracking-widest uppercase">
               Activate your account
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Welcome, {name}</h1>
+            <h1 className="text-[32px] leading-tight font-semibold tracking-[-0.03em]">
+              Welcome, {name}
+            </h1>
             <p className="text-muted-foreground text-sm">
               Your email is verified. Set a password to finish activating your account — at least 8
               characters.

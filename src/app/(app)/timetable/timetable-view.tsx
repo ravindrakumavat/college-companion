@@ -213,7 +213,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.3, delay: 0.1 }}
                       className={cn(
-                        'absolute right-1 left-1 overflow-hidden rounded-lg border p-2 text-[11px] leading-tight shadow-sm transition-[transform,opacity,background-color,border-color,color] duration-150 hover:z-10',
+                        'absolute right-1 left-1 overflow-hidden rounded-xl border p-2.5 text-[11px] leading-tight transition-[transform,opacity,background-color,border-color,color] duration-150 hover:z-10 hover:border-neutral-400 dark:hover:border-neutral-500',
                         typeStyle[type],
                       )}
                       style={{ top: top + 2, height: Math.max(height - 4, 24) }}

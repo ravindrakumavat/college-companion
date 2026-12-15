@@ -104,7 +104,7 @@ export function MobileTabBar({ shell }: { shell: ShellData }) {
             className="animate-fade-in absolute inset-0 bg-black/50"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="animate-drawer-in bg-sidebar absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col shadow-sm">
+          <div className="animate-drawer-in bg-sidebar absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col">
             <button
               onClick={() => setDrawerOpen(false)}
               className="hover:bg-muted absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-lg"

@@ -74,7 +74,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
           min-w-0 + flex-1 lets truncate actually ellipsise inside
           the flex row instead of pushing past the sidebar edge. */}
           <p
-            className="truncate text-sm font-semibold tracking-tight"
+            className="truncate text-[15px] font-semibold tracking-[-0.01em]"
             title={shell.collegeName ?? 'College Companion'}
           >
             {shell.collegeName ?? 'College Companion'}
@@ -86,7 +86,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
       </Link>
 
       <div className="px-3">
-        <div className="text-muted-foreground px-2 pt-3 pb-1.5 text-[10px] font-bold tracking-[0.12em] uppercase">
+        <div className="text-muted-foreground px-2 pt-3 pb-1.5 text-[11px] font-semibold tracking-[0.07em] uppercase">
           Workspace
         </div>
         <nav className="flex flex-col gap-0.5">
@@ -102,7 +102,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                 href={item.href}
                 onClick={onNavigate}
                 className={cn(
-                  'group/nav relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors duration-150',
+                  'group/nav relative flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px] transition-colors duration-150',
                   active
                     ? 'text-sidebar-accent-foreground font-semibold'
                     : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground font-medium',
@@ -111,13 +111,13 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                 {active ? (
                   <motion.span
                     layoutId="sidebar-active-pill"
-                    className="bg-sidebar-accent absolute inset-0 rounded-lg"
+                    className="bg-sidebar-accent absolute inset-0 rounded-[10px]"
                     transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                   />
                 ) : null}
                 <Icon
                   className={cn(
-                    'relative z-10 h-4 w-4 shrink-0',
+                    'relative z-10 h-[18px] w-[18px] shrink-0',
                     active
                       ? 'text-foreground'
                       : 'text-muted-foreground group-hover/nav:text-foreground',
@@ -128,7 +128,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                   <span
                     className={cn(
                       'relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
-                      'bg-muted text-muted-foreground',
+                      'bg-primary text-primary-foreground',
                     )}
                   >
                     {badgeCount}
@@ -139,7 +139,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
           })}
         </nav>
 
-        <div className="text-muted-foreground px-2 pt-5 pb-1.5 text-[10px] font-bold tracking-[0.12em] uppercase">
+        <div className="text-muted-foreground px-2 pt-5 pb-1.5 text-[11px] font-semibold tracking-[0.07em] uppercase">
           Account
         </div>
         <nav className="flex flex-col gap-0.5">
@@ -161,7 +161,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                 {active ? (
                   <motion.span
                     layoutId="sidebar-active-pill"
-                    className="bg-sidebar-accent absolute inset-0 rounded-lg"
+                    className="bg-sidebar-accent absolute inset-0 rounded-[10px]"
                     transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                   />
                 ) : null}
@@ -179,7 +179,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
         <Link
           href="/profile"
           onClick={onNavigate}
-          className="border-border bg-muted hover:border-foreground block rounded-2xl border p-4 transition-colors duration-150"
+          className="border-border bg-card block rounded-2xl border p-4 transition-colors duration-150 hover:border-neutral-300 dark:hover:border-neutral-600"
         >
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10 shrink-0">

@@ -262,7 +262,7 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
                   className={cn(
                     'group w-full rounded-2xl border p-4 text-left transition-[transform,opacity,background-color,border-color,color] duration-150',
                     isActive
-                      ? 'border-foreground bg-muted shadow-sm'
+                      ? 'border-foreground bg-muted'
                       : 'border-border bg-card hover:border-foreground hover:bg-primary/[0.02]',
                   )}
                 >

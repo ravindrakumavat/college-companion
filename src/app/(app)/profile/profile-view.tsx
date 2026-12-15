@@ -126,7 +126,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
           <div className="bg-muted absolute inset-x-0 top-0 h-32" />
           <div className="relative flex flex-col gap-5 p-6 sm:flex-row sm:items-end">
             <div className="relative">
-              <Avatar className="h-24 w-24 border-4 border-white shadow-sm dark:border-neutral-700">
+              <Avatar className="h-24 w-24 border-4 border-white dark:border-neutral-700">
                 <AvatarFallback className="bg-primary text-primary-foreground text-xl font-semibold">
                   {initials}
                 </AvatarFallback>
@@ -139,7 +139,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
                       'Photo upload is not available yet — the college has not set up file storage.',
                     )
                   }
-                  className="bg-background hover:bg-muted absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border shadow-sm transition-colors"
+                  className="bg-background hover:bg-muted absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border transition-colors"
                 >
                   <Camera className="h-3.5 w-3.5" />
                 </button>

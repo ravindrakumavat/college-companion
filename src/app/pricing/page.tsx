@@ -30,12 +30,10 @@ export default function PricingPage() {
 
   return (
     <PublicShell>
-      <div className="mx-auto max-w-2xl text-center">
-        <p className="text-primary text-xs font-semibold tracking-widest uppercase">Pricing</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-          One flat yearly fee per college.
-        </h1>
-        <p className="text-muted-foreground mt-3 text-base leading-relaxed">
+      <div className="mx-auto max-w-4xl pt-20 text-center sm:pt-28">
+        <span className="cal-chip">Pricing</span>
+        <h1 className="cal-h1 animate-heading mt-6">One flat yearly fee per college.</h1>
+        <p className="cal-lead mx-auto mt-6 max-w-2xl">
           Students never pay, and the price does not rise with every admission — each plan covers
           your whole college up to its student limit. Start with a{' '}
           <strong className="text-foreground">free pilot: one department, one term</strong>, then
@@ -43,30 +41,46 @@ export default function PricingPage() {
         </p>
       </div>
 
-      <div className="mt-12 grid gap-4 lg:grid-cols-3">
+      <div className="mx-auto mt-16 grid max-w-6xl gap-4 pb-4 lg:grid-cols-3">
         {cards.map((card, index) => (
           <section
             key={card.id}
             aria-label={`${card.name} plan`}
             className={cn(
-              'border-border bg-card rounded-2xl border p-6',
-              card.id === 'PLUS' && 'border-foreground shadow-sm',
+              'animate-rise rounded-3xl border p-8',
+              card.id === 'PLUS'
+                ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900'
+                : 'border-border bg-card',
             )}
           >
-            <h2 className="text-lg font-semibold tracking-tight">{card.name}</h2>
+            <h2 className="text-xl font-semibold tracking-[-0.01em]">
+              {card.name}
+              {card.id === 'PLUS' ? (
+                <span className="ml-2.5 align-middle text-[11px] font-semibold tracking-[0.06em] uppercase opacity-60">
+                  Most popular
+                </span>
+              ) : null}
+            </h2>
             <p className="mt-3">
-              <span className="text-4xl font-semibold tracking-tight">{card.priceLabel}</span>
+              <span className="text-6xl font-semibold tracking-[-0.03em]">{card.priceLabel}</span>
             </p>
-            <p className="text-muted-foreground mt-1 text-sm">
+            <p
+              className={cn(
+                'mt-2 text-base',
+                card.id === 'PLUS'
+                  ? 'text-neutral-400 dark:text-neutral-500'
+                  : 'text-muted-foreground',
+              )}
+            >
               {card.periodLabel} · {card.studentCapLabel}
             </p>
-            <p className="mt-5 text-sm font-medium">
+            <p className="mt-7 text-[15px] font-semibold">
               {index === 0 ? 'Includes' : `Everything in ${cards[index - 1].name}, plus`}
             </p>
-            <ul className="mt-2 space-y-2 text-sm">
+            <ul className="mt-3 space-y-2.5 text-base">
               {card.includedFeatures.map((feature) => (
                 <li key={feature} className="flex items-start gap-2">
-                  <Check className="text-primary mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+                  <Check className="mt-1 h-[18px] w-[18px] shrink-0" aria-hidden />
                   <span>{feature}</span>
                 </li>
               ))}
@@ -74,10 +88,10 @@ export default function PricingPage() {
             <Link
               href="/request-access"
               className={cn(
-                'mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors',
+                'mt-8 inline-flex h-[52px] w-full items-center justify-center rounded-[14px] px-4 text-base font-medium transition-colors duration-150',
                 card.id === 'PLUS'
-                  ? 'bg-primary text-primary-foreground hover:bg-neutral-700 dark:hover:bg-neutral-300'
-                  : 'border-border hover:bg-muted border',
+                  ? 'bg-white text-neutral-900 hover:bg-neutral-200 dark:bg-neutral-900 dark:text-white dark:hover:bg-neutral-700'
+                  : 'border-border border hover:border-neutral-300 hover:bg-neutral-50 dark:hover:border-neutral-600 dark:hover:bg-neutral-800',
               )}
             >
               Start with the free pilot
@@ -92,10 +106,10 @@ export default function PricingPage() {
         payment is late.
       </p>
 
-      <section aria-label="Feature comparison" className="mx-auto mt-16 max-w-3xl">
-        <h2 className="text-2xl font-semibold tracking-tight">Compare plans</h2>
-        <div className="border-border mt-6 overflow-x-auto rounded-2xl border">
-          <table className="w-full text-left text-sm">
+      <section aria-label="Feature comparison" className="mx-auto mt-24 max-w-4xl pb-24">
+        <h2 className="text-4xl font-semibold tracking-[-0.03em]">Compare plans</h2>
+        <div className="border-border mt-8 overflow-x-auto rounded-3xl border">
+          <table className="w-full text-left text-base">
             <thead>
               <tr className="bg-muted border-b">
                 <th scope="col" className="px-4 py-3 font-medium">

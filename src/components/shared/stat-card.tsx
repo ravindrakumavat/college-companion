@@ -28,18 +28,18 @@ type StatCardProps = {
 export function StatCard({ label, value, icon, trend, hint, delay = 0 }: StatCardProps) {
   return (
     <div className="animate-rise h-full" style={{ animationDelay: `${delay * 1000}ms` }}>
-      <GlassCard className="h-full p-4 sm:p-5">
+      <GlassCard className="h-full p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5">
-            <p className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">
+            <p className="text-muted-foreground text-[11px] font-semibold tracking-[0.07em] uppercase">
               {label}
             </p>
-            <p className="text-[22px] leading-none font-bold tracking-tight sm:text-[28px]">
+            <p className="text-[28px] leading-none font-semibold tracking-[-0.03em] sm:text-[34px]">
               <AnimatedNumber value={value} />
             </p>
-            {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+            {hint ? <p className="text-muted-foreground text-[13px]">{hint}</p> : null}
           </div>
-          <div className="bg-muted text-foreground hidden rounded-xl p-2.5 min-[400px]:block">
+          <div className="border-border text-foreground hidden h-11 w-11 items-center justify-center rounded-full border min-[400px]:flex">
             {icon}
           </div>
         </div>
