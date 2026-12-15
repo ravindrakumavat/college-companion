@@ -183,7 +183,7 @@ function isUniqueViolation(error: unknown): boolean {
 /** The subject colours the seed uses. The form offers exactly these;
  * the server rejects anything else so a forged request cannot store
  * a colour the UI cannot render. */
-const SUBJECT_COLORS = ['sky', 'violet', 'emerald', 'amber', 'rose', 'cyan'] as const
+const SUBJECT_COLORS = ['sky', 'teal', 'emerald', 'amber', 'rose', 'cyan'] as const
 
 async function findDuplicateCode(
   model: 'department' | 'programme' | 'subject' | 'term',

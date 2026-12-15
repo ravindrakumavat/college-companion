@@ -88,7 +88,7 @@ export default async function RootLayout({
         <ThemeProvider
           nonce={nonce}
           attribute="class"
-          defaultTheme="system"
+          defaultTheme="light"
           enableSystem
           disableTransitionOnChange
         >

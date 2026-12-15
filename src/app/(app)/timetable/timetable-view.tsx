@@ -25,7 +25,7 @@ const dayLabels: Record<DayKey, string> = {
 type SlotType = 'lecture' | 'lab' | 'tutorial' | 'break'
 const typeStyle: Record<SlotType, string> = {
   lecture: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300',
-  lab: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
+  lab: 'border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300',
   tutorial: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   break: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
 }

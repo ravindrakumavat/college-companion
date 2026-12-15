@@ -20,7 +20,7 @@ const statusStyle: Record<ClassStudentSubmission['status'], string> = {
   missing:
     'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
   graded:
-    'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300 border-violet-200 dark:border-violet-400/20',
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
 }
 
 const statusLabel: Record<ClassStudentSubmission['status'], string> = {
@@ -93,7 +93,7 @@ export function FacultyClassDetailView({ data }: { data: FacultyClassDetail }) {
           label="Assignments"
           value={data.assignments.length}
           icon={<ClipboardList className="h-5 w-5" />}
-          accent="violet"
+          accent="ink"
           hint="Published and closed"
         />
       </div>

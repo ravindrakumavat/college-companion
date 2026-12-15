@@ -465,7 +465,13 @@ export type DashboardData = {
     room: string | null
     daysAway: number
   } | null
-  upcomingAssignments: { id: string; title: string; subject: string; dueDate: string }[]
+  upcomingAssignments: {
+    id: string
+    title: string
+    subject: string
+    dueDate: string
+    overdue: boolean
+  }[]
   subjectAttendance: {
     code: string
     name: string
@@ -538,7 +544,10 @@ export async function getDashboardData(
     ...a,
     derived: assignmentStatusOf(a.submissions[0], a.dueDate, now),
   }))
-  const pending = withStatus.filter((a) => a.derived === 'pending')
+  // "Pending" on the dashboard means every unsubmitted assignment,
+  // overdue included — otherwise the card could read 0 pending
+  // next to a red "6 overdue" pill. Overdue is the subset.
+  const open = withStatus.filter((a) => a.derived === 'pending' || a.derived === 'overdue')
   const overdue = withStatus.filter((a) => a.derived === 'overdue')
 
   // Next exam: the next occurrence (from today) of an exam slot's
@@ -598,14 +607,15 @@ export async function getDashboardData(
     gpa,
     rank,
     rankTotal,
-    pendingCount: pending.length,
+    pendingCount: open.length,
     overdueCount: overdue.length,
     nextExam,
-    upcomingAssignments: pending.slice(0, 3).map((a) => ({
+    upcomingAssignments: open.slice(0, 3).map((a) => ({
       id: a.id,
       title: a.title,
       subject: a.subject.name,
       dueDate: a.dueDate.toISOString(),
+      overdue: a.derived === 'overdue',
     })),
     subjectAttendance: perSubject.slice(0, 5),
     weeklyAttendance,

@@ -51,7 +51,9 @@ function refusalText(label: string, parts: DependentPart[]): string | null {
 
 const SUBJECT_COLOR_DOT: Record<string, string> = {
   sky: 'bg-sky-500',
-  violet: 'bg-violet-500',
+  teal: 'bg-teal-500',
+  // Legacy rows stored before the Sentinel palette swap.
+  violet: 'bg-teal-500',
   emerald: 'bg-emerald-500',
   amber: 'bg-amber-500',
   rose: 'bg-rose-500',

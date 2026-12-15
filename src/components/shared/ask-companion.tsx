@@ -168,7 +168,7 @@ export function CompanionChat({
 
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col', className)}>
-      <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto p-5">
+      <div ref={scrollRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5">
         {messages.map((m) => (
           <motion.div
             key={m.id}
@@ -182,7 +182,7 @@ export function CompanionChat({
                 'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
                 m.role === 'user'
                   ? 'bg-primary text-primary-foreground'
-                  : 'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300',
+                  : 'bg-foreground text-background',
               )}
             >
               {m.role === 'user' ? initials : <Sparkles className="h-3.5 w-3.5" />}
@@ -246,7 +246,7 @@ export function CompanionChat({
             animate={{ opacity: 1, y: 0 }}
             className="flex gap-3"
           >
-            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">
+            <span className="bg-foreground text-background mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
               <Sparkles className="h-3.5 w-3.5" />
             </span>
             <div className="bg-card border-border inline-flex items-center gap-2 rounded-2xl rounded-tl-md border px-3.5 py-3 text-sm">
@@ -261,13 +261,13 @@ export function CompanionChat({
             <p className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
               Try asking
             </p>
-            <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {suggestions.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => send(s)}
-                  className="border-border hover:border-primary/40 hover:bg-primary/[0.03] rounded-xl border px-3 py-2 text-left text-sm transition-colors"
+                  className="border-border hover:border-primary/40 hover:bg-primary/[0.03] h-full rounded-xl border px-3 py-2 text-left text-sm transition-colors"
                 >
                   {s}
                 </button>
@@ -282,7 +282,7 @@ export function CompanionChat({
           e.preventDefault()
           send(draft)
         }}
-        className="border-t p-4"
+        className="shrink-0 border-t p-4"
       >
         {unavailable ? (
           <p className="bg-muted/60 rounded-xl px-3.5 py-3 text-sm leading-relaxed">
@@ -308,7 +308,12 @@ export function CompanionChat({
             <Button
               type="submit"
               size="icon-sm"
-              className="shrink-0 rounded-xl"
+              className={cn(
+                'shrink-0 rounded-xl transition-[transform,opacity,background-color,color] duration-150',
+                draft.trim() && !pending
+                  ? 'bg-primary text-primary-foreground scale-100 opacity-100'
+                  : 'bg-muted text-muted-foreground scale-95 opacity-60',
+              )}
               disabled={!draft.trim() || pending}
               aria-label="Send"
             >

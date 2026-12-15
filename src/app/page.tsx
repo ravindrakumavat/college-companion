@@ -194,7 +194,7 @@ export default function LandingPage() {
         <div className="flex flex-col items-center gap-6 text-center">
           <Badge
             variant="secondary"
-            className="rounded-full border border-violet-200 bg-violet-100 px-3 py-1 text-xs font-medium text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/15 dark:text-violet-300"
+            className="border-border bg-card text-foreground rounded-full border px-3 py-1 text-xs font-medium"
           >
             <Sparkles className="mr-1.5 h-3 w-3" /> Free pilot — one department, one term
           </Badge>
@@ -307,7 +307,7 @@ export default function LandingPage() {
             <ol className="relative space-y-5">
               {pilotSteps.map((s) => (
                 <li key={s.n} className="flex gap-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">
+                  <span className="bg-primary text-primary-foreground flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
                     {s.n}
                   </span>
                   <div>

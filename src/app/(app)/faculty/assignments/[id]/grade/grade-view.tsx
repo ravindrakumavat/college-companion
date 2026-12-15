@@ -42,7 +42,7 @@ const statusStyle: Record<GradeRow['status'], string> = {
     'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300 border-cyan-200 dark:border-cyan-400/20',
   late: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
   graded:
-    'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300 border-violet-200 dark:border-violet-400/20',
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
   released:
     'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
 }
@@ -235,7 +235,7 @@ export function GradeView({ data }: { data: FacultyGradeData }) {
           label="Graded"
           value={data.gradedCount}
           icon={<ClipboardCheck className="h-5 w-5" />}
-          accent="violet"
+          accent="ink"
         />
         <StatCard
           label="Released"

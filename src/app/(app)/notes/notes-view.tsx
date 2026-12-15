@@ -210,7 +210,7 @@ export function NotesView({
           label="This week"
           value={data.weekCount}
           icon={<Plus className="h-5 w-5" />}
-          accent="violet"
+          accent="ink"
           delay={0.15}
           hint="New notes added"
         />
