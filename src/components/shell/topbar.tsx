@@ -42,12 +42,12 @@ export function Topbar({
 
   return (
     <>
-      <header className="border-border/60 bg-background/80 sticky top-0 z-30 border-b backdrop-blur-xl">
-        <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
+      <header className="border-border bg-background sticky top-0 z-30 border-b">
+        <div className="flex h-14 items-center gap-3 px-4 sm:px-6 md:h-16">
           <Button
             variant="ghost"
             size="icon"
-            className="lg:hidden"
+            className="hidden md:inline-flex lg:hidden"
             onClick={() => setOpen(true)}
             aria-label="Open menu"
           >
@@ -60,7 +60,7 @@ export function Topbar({
               type="search"
               placeholder="Search subjects, assignments, complaints…"
               aria-label="Search subjects, assignments, complaints"
-              className="bg-muted/40 focus:border-primary/40 focus:ring-primary/20 h-10 w-full rounded-xl border border-transparent pr-3 pl-9 text-sm transition-colors outline-none focus:bg-transparent focus:ring-2"
+              className="bg-muted/60 focus:border-ring/50 focus:ring-ring/20 focus:bg-card h-10 w-full rounded-lg border border-transparent pr-3 pl-9 text-sm transition-colors duration-150 outline-none focus:ring-2"
             />
             <kbd className="border-border bg-background text-muted-foreground absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">
               ⌘K
@@ -100,7 +100,7 @@ export function Topbar({
                 aria-label="Account menu"
               >
                 <Avatar className="h-full w-full rounded-none">
-                  <AvatarFallback className="bg-primary/10 text-primary rounded-none text-xs font-semibold">
+                  <AvatarFallback className="bg-muted text-foreground rounded-none text-xs font-semibold">
                     {shell.initials}
                   </AvatarFallback>
                 </Avatar>
@@ -123,11 +123,8 @@ export function Topbar({
       {/* Mobile drawer */}
       {open ? (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div
-            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-            onClick={() => setOpen(false)}
-          />
-          <div className="bg-sidebar absolute inset-y-0 left-0 flex w-72 flex-col shadow-2xl">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
+          <div className="bg-sidebar absolute inset-y-0 left-0 flex w-72 flex-col shadow-[0_12px_40px_rgba(0,0,0,0.08)]">
             <button
               onClick={() => setOpen(false)}
               className="hover:bg-muted absolute top-3 right-3 flex h-8 w-8 items-center justify-center rounded-md"

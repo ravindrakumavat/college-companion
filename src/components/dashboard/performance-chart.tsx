@@ -53,8 +53,8 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
       >
         <defs>
           <linearGradient id="attGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="oklch(0.55 0.21 263)" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="oklch(0.55 0.21 263)" stopOpacity="0" />
+            <stop offset="0%" stopColor="oklch(0.66 0.14 285)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="oklch(0.66 0.14 285)" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -95,13 +95,17 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
         ))}
 
         {/* area */}
-        <path d={buildArea()} fill="url(#attGrad)" />
+        <path d={buildArea()} fill="url(#attGrad)" className="animate-fade-in" />
 
         {/* line */}
         <path
           d={buildPath()}
-          className="stroke-blue-500"
-          strokeWidth={2.2}
+          className="stroke-[#8b7cf6]"
+          strokeWidth={2.5}
+          pathLength={1}
+          strokeDasharray={1}
+          strokeDashoffset={1}
+          style={{ animation: 'cc-line-draw 1.4s 0.2s cubic-bezier(0.22,1,0.36,1) forwards' }}
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -114,14 +118,14 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
             cx={xs[i]}
             cy={yScale(d.attendance)}
             r="3.4"
-            className="fill-blue-500"
+            className="animate-fade-in fill-[#8b7cf6]"
           />
         ))}
       </svg>
 
       <div className="mt-2 flex items-center gap-4 text-xs">
         <span className="text-muted-foreground inline-flex items-center gap-2">
-          <span className={cn('h-2 w-2 rounded-full', 'bg-blue-500')} />
+          <span className={cn('h-2 w-2 rounded-full', 'bg-[#8b7cf6]')} />
           Attendance
         </span>
       </div>

@@ -65,9 +65,9 @@ export default async function SupportAccessPage() {
                         variant="outline"
                         className={cn(
                           s.status === 'ACTIVE'
-                            ? 'border-emerald-500/20 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                            ? 'border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/15 dark:text-emerald-300'
                             : s.status === 'EXPIRED'
-                              ? 'border-amber-500/20 bg-amber-500/15 text-amber-700 dark:text-amber-400'
+                              ? 'border-amber-200 bg-amber-500/15 text-amber-700 dark:border-amber-400/20 dark:text-amber-400'
                               : 'bg-muted text-muted-foreground border-border',
                         )}
                       >

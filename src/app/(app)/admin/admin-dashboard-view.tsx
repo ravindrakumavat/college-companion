@@ -24,15 +24,21 @@ function formatDateTime(iso: string): string {
 }
 
 const IMPORT_STATUS_STYLE: Record<string, string> = {
-  COMPLETED: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-  FAILED: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20',
-  PENDING: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
+  COMPLETED:
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+  FAILED:
+    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
+  PENDING:
+    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
 }
 
 const COLLEGE_STATUS_STYLE: Record<string, string> = {
-  ACTIVE: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-  TRIAL: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
-  SUSPENDED: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20',
+  ACTIVE:
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+  TRIAL:
+    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+  SUSPENDED:
+    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
 }
 
 // Admin dashboard (Phase 2, A1). A server component — nothing here
@@ -89,7 +95,7 @@ export function AdminDashboardView({
         </GlassCard>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <StatCard
           label="Students"
           value={data.counts.students}

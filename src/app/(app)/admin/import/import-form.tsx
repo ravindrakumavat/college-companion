@@ -171,7 +171,7 @@ export default function ImportForm({ jobs }: { jobs: ImportJobSummary[] }) {
             <Label htmlFor="import-file">Spreadsheet file (CSV)</Label>
             <label
               htmlFor="import-file"
-              className="border-border/60 hover:border-primary/40 hover:bg-primary/[0.03] flex h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"
+              className="border-border hover:border-primary/40 hover:bg-primary/[0.03] flex h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"
             >
               <span className="text-muted-foreground text-xs">
                 {file ? file.name : 'Click or drop a .csv file'}

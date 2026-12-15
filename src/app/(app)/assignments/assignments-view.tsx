@@ -68,10 +68,14 @@ const STATUS_FILTERS = [
 type StatusKey = (typeof STATUS_FILTERS)[number]['key']
 
 const statusStyle: Record<AssignmentListItem['status'], string> = {
-  pending: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20',
-  submitted: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
-  graded: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-  overdue: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20',
+  pending:
+    'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300 border-amber-200 dark:border-amber-400/20',
+  submitted:
+    'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300 border-cyan-200 dark:border-cyan-400/20',
+  graded:
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+  overdue:
+    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
 }
 
 function daysFromNow(iso: string) {
@@ -165,7 +169,7 @@ export function AssignmentsView({
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Pending"
           value={counts.pending}
@@ -377,7 +381,7 @@ export function AssignmentsView({
               <Label htmlFor="file">Attach file</Label>
               <label
                 htmlFor="file"
-                className="border-border/60 hover:border-primary/40 hover:bg-primary/[0.03] flex h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"
+                className="border-border hover:border-primary/40 hover:bg-primary/[0.03] flex h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"
               >
                 <Paperclip className="text-muted-foreground h-4 w-4" />
                 <span className="text-muted-foreground text-xs">
@@ -470,7 +474,7 @@ export function AssignmentsView({
               </p>
             ) : null}
             {detail?.grade ? (
-              <div className="border-border/60 rounded-xl border p-3">
+              <div className="border-border rounded-xl border p-3">
                 <p className="font-semibold">
                   Grade · {detail.grade.letter ?? '—'}
                   {detail.grade.marks !== null

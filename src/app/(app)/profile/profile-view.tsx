@@ -53,25 +53,25 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
       icon: Award,
       label: 'Current GPA',
       value: data.gpa !== null ? data.gpa.toFixed(2) : '—',
-      tint: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
+      tint: 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300',
     },
     {
       icon: BookOpenCheck,
       label: 'Subjects',
       value: data.subjects.length,
-      tint: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+      tint: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300',
     },
     {
       icon: Star,
       label: 'Class rank',
       value: data.rank !== null ? `#${data.rank}` : '—',
-      tint: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+      tint: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
     },
     {
       icon: Clock,
       label: 'Attendance',
       value: `${data.overallAttendance.pct}%`,
-      tint: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+      tint: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
     },
   ]
 
@@ -123,9 +123,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
         transition={{ duration: 0.4 }}
       >
         <GlassCard className="relative overflow-hidden">
-          <div className="from-primary/30 absolute inset-x-0 top-0 h-32 bg-gradient-to-br via-cyan-500/20 to-transparent" />
-          <div className="absolute -top-16 -right-16 h-48 w-48 rounded-full bg-blue-500/20 blur-3xl" />
-          <div className="absolute -top-12 -left-12 h-40 w-40 rounded-full bg-violet-500/15 blur-3xl" />
+          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-sky-100/90 to-transparent dark:from-sky-400/10" />
           <div className="relative flex flex-col gap-5 p-6 sm:flex-row sm:items-end">
             <div className="relative">
               <Avatar className="h-24 w-24 border-4 border-white/80 shadow-lg dark:border-white/10">
@@ -174,7 +172,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
         </GlassCard>
       </motion.div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {stats.map((s, i) => (
           <motion.div
             key={s.label}

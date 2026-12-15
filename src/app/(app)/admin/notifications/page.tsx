@@ -19,11 +19,14 @@ const CHANNELS = ['EMAIL', 'PUSH'] as const
 const PAGE_SIZE = 20
 
 const STATUS_STYLE: Record<(typeof STATUSES)[number], string> = {
-  SENT: 'border-emerald-500/20 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-  LOGGED: 'border-amber-500/20 bg-amber-500/15 text-amber-700 dark:text-amber-400',
-  FAILED: 'border-rose-500/20 bg-rose-500/15 text-rose-600 dark:text-rose-400',
+  SENT: 'border-emerald-200 dark:border-emerald-400/20 bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+  LOGGED:
+    'border-amber-200 dark:border-amber-400/20 bg-amber-500/15 text-amber-700 dark:text-amber-400',
+  FAILED:
+    'border-rose-200 dark:border-rose-400/20 bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
   SUPPRESSED: 'bg-muted text-muted-foreground border-border',
-  QUEUED: 'border-sky-500/20 bg-sky-500/15 text-sky-600 dark:text-sky-400',
+  QUEUED:
+    'border-sky-200 dark:border-sky-400/20 bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300',
 }
 
 // Server-rendered times pin Asia/Kolkata (support-access lesson).

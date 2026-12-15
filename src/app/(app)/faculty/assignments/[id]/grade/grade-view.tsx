@@ -38,10 +38,13 @@ const GRADE_LETTERS = ['O', 'A+', 'A', 'B', 'C', 'D', 'E', 'P', 'F'] as const
 
 const statusStyle: Record<GradeRow['status'], string> = {
   'not-submitted': 'bg-muted text-muted-foreground border-border',
-  submitted: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
-  late: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
-  graded: 'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/20',
-  released: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+  submitted:
+    'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300 border-cyan-200 dark:border-cyan-400/20',
+  late: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+  graded:
+    'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300 border-violet-200 dark:border-violet-400/20',
+  released:
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
 }
 
 const statusLabel: Record<GradeRow['status'], string> = {
@@ -215,7 +218,7 @@ export function GradeView({ data }: { data: FacultyGradeData }) {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Students"
           value={data.totalStudents}

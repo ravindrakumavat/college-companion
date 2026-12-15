@@ -2,11 +2,11 @@
 
 import * as React from 'react'
 import type { ReactNode } from 'react'
-import { motion } from 'framer-motion'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { GlassCard } from './glass-card'
+import { AnimatedNumber } from './motion'
 
 type StatCardProps = {
   label: string
@@ -23,13 +23,36 @@ type StatCardProps = {
   accent?: 'blue' | 'cyan' | 'emerald' | 'amber' | 'rose' | 'violet'
 }
 
-const accentMap: Record<NonNullable<StatCardProps['accent']>, string> = {
-  blue: 'from-blue-500/20 to-blue-500/0 text-blue-600 dark:text-blue-400',
-  cyan: 'from-cyan-500/20 to-cyan-500/0 text-cyan-600 dark:text-cyan-400',
-  emerald: 'from-emerald-500/20 to-emerald-500/0 text-emerald-600 dark:text-emerald-400',
-  amber: 'from-amber-500/20 to-amber-500/0 text-amber-600 dark:text-amber-400',
-  rose: 'from-rose-500/20 to-rose-500/0 text-rose-600 dark:text-rose-400',
-  violet: 'from-violet-500/20 to-violet-500/0 text-violet-600 dark:text-violet-400',
+/**
+ * Sentinel pastel tints: a soft wash at the top of the card fading
+ * into the card surface, with a matching icon chip. Text stays ink
+ * on white, so contrast holds in both themes.
+ */
+const accentMap: Record<NonNullable<StatCardProps['accent']>, { tint: string; chip: string }> = {
+  blue: {
+    tint: 'from-sky-100/80 dark:from-sky-400/10',
+    chip: 'bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300',
+  },
+  cyan: {
+    tint: 'from-cyan-100/80 dark:from-cyan-400/10',
+    chip: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300',
+  },
+  emerald: {
+    tint: 'from-emerald-100/80 dark:from-emerald-400/10',
+    chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+  },
+  amber: {
+    tint: 'from-amber-100/90 dark:from-amber-400/10',
+    chip: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+  },
+  rose: {
+    tint: 'from-rose-100/80 dark:from-rose-400/10',
+    chip: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+  },
+  violet: {
+    tint: 'from-violet-100/80 dark:from-violet-400/10',
+    chip: 'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300',
+  },
 }
 
 export function StatCard({
@@ -42,40 +65,32 @@ export function StatCard({
   accent = 'blue',
 }: StatCardProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <GlassCard className="relative overflow-hidden p-5">
-        <div
-          className={cn(
-            'pointer-events-none absolute -top-12 -right-12 h-32 w-32 rounded-full bg-gradient-to-br opacity-70 blur-2xl',
-            accentMap[accent],
-          )}
-        />
-        <div className="relative flex items-start justify-between gap-3">
+    <div className="animate-rise h-full" style={{ animationDelay: `${delay * 1000}ms` }}>
+      <GlassCard
+        className={cn('to-card h-full bg-gradient-to-b p-4 sm:p-5', accentMap[accent].tint)}
+      >
+        <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5">
-            <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            <p className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">
               {label}
             </p>
-            <p className="text-2xl font-semibold tracking-tight sm:text-3xl">{value}</p>
+            <p className="text-[22px] leading-none font-bold tracking-tight sm:text-[28px]">
+              <AnimatedNumber value={value} />
+            </p>
             {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
           </div>
-          <div
-            className={cn('rounded-xl p-2.5 ring-1', 'bg-primary/10 text-primary ring-primary/15')}
-          >
+          <div className={cn('hidden rounded-xl p-2.5 min-[400px]:block', accentMap[accent].chip)}>
             {icon}
           </div>
         </div>
         {trend ? (
-          <div className="relative mt-4 flex items-center gap-1.5 text-xs font-medium">
+          <div className="mt-4 flex items-center gap-1.5 text-xs font-medium">
             <span
               className={cn(
                 'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5',
                 trend.positive
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400',
+                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300'
+                  : 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
               )}
             >
               {trend.positive ? (
@@ -89,6 +104,6 @@ export function StatCard({
           </div>
         ) : null}
       </GlassCard>
-    </motion.div>
+    </div>
   )
 }

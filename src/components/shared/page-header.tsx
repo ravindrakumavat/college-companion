@@ -20,9 +20,11 @@ export function PageHeader({ title, description, actions, eyebrow, className }: 
     >
       <div className="space-y-1.5">
         {eyebrow ? (
-          <div className="text-primary text-xs font-medium tracking-wide uppercase">{eyebrow}</div>
+          <div className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">
+            {eyebrow}
+          </div>
         ) : null}
-        <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">{title}</h1>
         {description ? (
           <p className="text-muted-foreground max-w-2xl text-sm sm:text-base">{description}</p>
         ) : null}

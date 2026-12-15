@@ -49,7 +49,7 @@ export default function PricingPage() {
             key={card.id}
             aria-label={`${card.name} plan`}
             className={cn(
-              'border-border/60 bg-card rounded-2xl border p-6',
+              'border-border bg-card rounded-2xl border p-6',
               card.id === 'PLUS' && 'border-primary/40 shadow-primary/5 shadow-lg',
             )}
           >
@@ -94,7 +94,7 @@ export default function PricingPage() {
 
       <section aria-label="Feature comparison" className="mx-auto mt-16 max-w-3xl">
         <h2 className="text-2xl font-semibold tracking-tight">Compare plans</h2>
-        <div className="border-border/60 mt-6 overflow-x-auto rounded-2xl border">
+        <div className="border-border mt-6 overflow-x-auto rounded-2xl border">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="bg-muted/40 border-b">

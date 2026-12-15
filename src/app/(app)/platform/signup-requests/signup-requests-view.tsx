@@ -17,9 +17,12 @@ import type { SignupRequestItem } from '@/lib/onboarding-data'
 import { cn } from '@/lib/utils'
 
 const statusStyle: Record<SignupRequestItem['status'], string> = {
-  PENDING: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
-  APPROVED: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-  REJECTED: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20',
+  PENDING:
+    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+  APPROVED:
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+  REJECTED:
+    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
 }
 
 function formatDate(iso: string): string {

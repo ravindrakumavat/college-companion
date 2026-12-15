@@ -63,7 +63,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
             className="border-border h-9 w-9 shrink-0 rounded-xl border object-cover"
           />
         ) : (
-          <span className="bg-primary text-primary-foreground flex h-9 w-9 items-center justify-center rounded-xl shadow-sm shadow-blue-500/20">
+          <span className="bg-primary text-primary-foreground flex h-9 w-9 items-center justify-center rounded-xl">
             <GraduationCap className="h-5 w-5" strokeWidth={2.4} />
           </span>
         )}
@@ -80,7 +80,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
       </Link>
 
       <div className="px-3">
-        <div className="text-muted-foreground px-2 pt-3 pb-1.5 text-[10px] font-semibold tracking-widest uppercase">
+        <div className="text-muted-foreground px-2 pt-3 pb-1.5 text-[10px] font-bold tracking-[0.12em] uppercase">
           Workspace
         </div>
         <nav className="flex flex-col gap-0.5">
@@ -96,20 +96,17 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                 href={item.href}
                 onClick={onNavigate}
                 className={cn(
-                  'group/nav relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
+                  'group/nav relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors duration-150',
                   active
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                    ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
+                    : 'text-sidebar-foreground/85 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground font-medium',
                 )}
               >
-                {active ? (
-                  <span className="bg-primary absolute top-1/2 -left-3 h-5 w-1 -translate-y-1/2 rounded-r-full" />
-                ) : null}
                 <Icon
                   className={cn(
                     'h-4 w-4 shrink-0',
                     active
-                      ? 'text-primary'
+                      ? 'text-foreground'
                       : 'text-muted-foreground group-hover/nav:text-foreground',
                   )}
                 />
@@ -118,9 +115,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                   <span
                     className={cn(
                       'rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
-                      active
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-muted-foreground',
+                      'bg-muted text-muted-foreground',
                     )}
                   >
                     {badgeCount}
@@ -131,7 +126,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
           })}
         </nav>
 
-        <div className="text-muted-foreground px-2 pt-5 pb-1.5 text-[10px] font-semibold tracking-widest uppercase">
+        <div className="text-muted-foreground px-2 pt-5 pb-1.5 text-[10px] font-bold tracking-[0.12em] uppercase">
           Account
         </div>
         <nav className="flex flex-col gap-0.5">
@@ -146,12 +141,12 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                 className={cn(
                   'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
                   active
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+                    ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
+                    : 'text-sidebar-foreground/85 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground font-medium',
                 )}
               >
                 <Icon
-                  className={cn('h-4 w-4', active ? 'text-primary' : 'text-muted-foreground')}
+                  className={cn('h-4 w-4', active ? 'text-foreground' : 'text-muted-foreground')}
                 />
                 <span>{item.title}</span>
               </Link>
@@ -164,11 +159,10 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
         <Link
           href="/profile"
           onClick={onNavigate}
-          className="from-primary/10 via-primary/5 border-border/60 hover:border-primary/30 relative block overflow-hidden rounded-xl border bg-gradient-to-br to-transparent p-4 transition-colors"
+          className="border-border bg-muted/40 hover:border-foreground/20 block rounded-2xl border p-4 transition-colors duration-150"
         >
-          <div className="absolute -top-8 -right-8 h-24 w-24 rounded-full bg-blue-500/15 blur-2xl" />
-          <div className="relative flex items-center gap-3">
-            <Avatar className="h-10 w-10 ring-2 ring-white/40 dark:ring-white/10">
+          <div className="flex items-center gap-3">
+            <Avatar className="h-10 w-10">
               <AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
                 {shell.initials}
               </AvatarFallback>
@@ -181,7 +175,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
           <div className="text-muted-foreground mt-3 flex items-center justify-between text-[11px]">
             <span>{shell.cardLine2}</span>
             {shell.rank !== null ? (
-              <span className="text-primary font-semibold">Rank #{shell.rank}</span>
+              <span className="text-foreground font-semibold">Rank #{shell.rank}</span>
             ) : null}
           </div>
         </Link>

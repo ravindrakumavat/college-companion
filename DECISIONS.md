@@ -1683,6 +1683,22 @@ Full posture in docs/security.md. Decisions:
 - **Release checklist** in `docs/operations.md`: never ship a
   breaking change in a college's exam week.
 
+## Sentinel theme + motion + mobile (2026-12-15)
+
+- Ravindra approved a new theme from a live demo, replacing the
+  original glassy purple look: soft off-white canvas, white cards,
+  hairline borders, ink primary, pastel stat-card tints, quiet
+  sidebar (grey active pill), Inter. Dark mode kept with calm
+  neutral tokens. White-label accent still overrides primary.
+- Motion is transform/opacity only: count-up counters (rAF, direct
+  DOM writes), stagger-rise cards, chart line-draw, scaleX progress
+  bars, 350ms page fade-slide, 150ms hovers. No backdrop-blur
+  anywhere. prefers-reduced-motion disables animation.
+- Mobile: bottom tab bar under 768px (role nav x3 + Companion +
+  More drawer), safe-area insets, 44px targets, 2-col compact stat
+  grids, tables scroll horizontally inside their container, no
+  page-level horizontal scroll. Desktop sidebar never squeezed.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

@@ -57,9 +57,9 @@ const typeIcon: Record<string, React.ElementType> = {
 }
 
 const typeTint: Record<string, string> = {
-  PDF: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  DOC: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  SLIDES: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  PDF: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+  DOC: 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300',
+  SLIDES: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
 }
 
 // Honest scan label for every non-clean status. CLEAN shows no label.
@@ -201,7 +201,7 @@ export function FacultyNotesView({
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
         <StatCard
           label="Notes published"
           value={data.total}
@@ -250,7 +250,7 @@ export function FacultyNotesView({
       </GlassCard>
 
       {/* Grid */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
         {data.items.map((n, i) => {
           const Icon = typeIcon[n.type] ?? FileText
           return (
@@ -408,7 +408,7 @@ export function FacultyNotesView({
               <Label htmlFor="note-file">File</Label>
               <label
                 htmlFor="note-file"
-                className="border-border/60 hover:border-primary/40 hover:bg-primary/[0.03] flex h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"
+                className="border-border hover:border-primary/40 hover:bg-primary/[0.03] flex h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"
               >
                 <Paperclip className="text-muted-foreground h-4 w-4" />
                 <span className="text-muted-foreground text-xs">

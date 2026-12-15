@@ -59,8 +59,10 @@ const categoryLabel: Record<string, string> = {
 }
 
 const assignmentStatusStyle: Record<'PUBLISHED' | 'CLOSED', string> = {
-  PUBLISHED: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-  CLOSED: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
+  PUBLISHED:
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+  CLOSED:
+    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
 }
 
 function formatHours(value: number | null): string {
@@ -284,7 +286,7 @@ export function AdminReportsView({
                       {r.atRiskCount > 0 ? (
                         <Badge
                           variant="outline"
-                          className="border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                          className="border-rose-200 bg-rose-500/10 text-rose-600 dark:border-rose-400/20 dark:text-rose-400"
                         >
                           {r.atRiskCount}
                         </Badge>
@@ -345,7 +347,7 @@ export function AdminReportsView({
                       {r.overdue > 0 ? (
                         <Badge
                           variant="outline"
-                          className="border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                          className="border-rose-200 bg-rose-500/10 text-rose-600 dark:border-rose-400/20 dark:text-rose-400"
                         >
                           {r.overdue}
                         </Badge>

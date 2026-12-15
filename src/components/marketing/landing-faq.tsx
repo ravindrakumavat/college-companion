@@ -2,7 +2,6 @@
 
 import * as React from 'react'
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -13,7 +12,7 @@ export function LandingFaq({ items }: { items: FaqItem[] }) {
   const [open, setOpen] = useState<number | null>(0)
 
   return (
-    <ul className="border-border/60 bg-card/60 divide-border/60 divide-y rounded-2xl border shadow-sm backdrop-blur-sm">
+    <ul className="border-border bg-card divide-border divide-y rounded-2xl border shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
       {items.map((item, i) => {
         const isOpen = open === i
         return (
@@ -35,21 +34,11 @@ export function LandingFaq({ items }: { items: FaqItem[] }) {
                 )}
               />
             </button>
-            <AnimatePresence initial={false}>
-              {isOpen ? (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="overflow-hidden"
-                >
-                  <p className="text-muted-foreground px-5 pb-5 text-sm leading-relaxed sm:text-[15px]">
-                    {item.a}
-                  </p>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
+            {isOpen ? (
+              <p className="animate-fade-in text-muted-foreground px-5 pb-5 text-sm leading-relaxed sm:text-[15px]">
+                {item.a}
+              </p>
+            ) : null}
           </li>
         )
       })}
