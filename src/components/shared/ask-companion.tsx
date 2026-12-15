@@ -190,7 +190,7 @@ export function CompanionChat({
             <div className="max-w-[80%]">
               <div
                 className={cn(
-                  'rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line',
+                  'rounded-2xl px-4 py-3 text-[15px] leading-relaxed whitespace-pre-line',
                   m.role === 'user'
                     ? 'bg-primary text-primary-foreground rounded-tr-md'
                     : 'bg-card text-foreground border-border rounded-tl-md border',
@@ -268,7 +268,7 @@ export function CompanionChat({
                   key={s}
                   type="button"
                   onClick={() => send(s)}
-                  className="border-border hover:border-foreground hover:bg-primary/[0.03] h-full rounded-xl border px-3 py-2 text-left text-sm transition-colors"
+                  className="border-border h-full rounded-xl border px-3 py-2 text-left text-sm transition-colors hover:border-neutral-300 hover:bg-neutral-50 dark:hover:border-neutral-600 dark:hover:bg-neutral-800"
                 >
                   {s}
                 </button>
@@ -288,7 +288,7 @@ export function CompanionChat({
         {unavailable ? (
           <p className="bg-muted rounded-xl px-3.5 py-3 text-sm leading-relaxed">{unavailable}</p>
         ) : (
-          <div className="bg-muted focus-within:ring-ring flex items-end gap-2 rounded-2xl border p-1.5 transition-shadow focus-within:ring-2">
+          <div className="bg-card flex items-end gap-2 rounded-2xl border p-2 transition-[border-color,box-shadow] duration-150 focus-within:border-neutral-400 focus-within:ring-2 focus-within:ring-neutral-900/15 dark:focus-within:ring-white/25">
             <textarea
               rows={1}
               value={draft}

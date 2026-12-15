@@ -25,7 +25,7 @@ export function LegalShell({
 }) {
   const support = tenant?.supportEmail ?? supportEmail()
   return (
-    <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-10 sm:px-6">
+    <main id="main-content" className="mx-auto w-full max-w-3xl flex-1 px-4 py-16 sm:px-6 sm:py-20">
       <Link href="/" className="flex items-center gap-2.5">
         <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-xl">
           <GraduationCap className="h-4 w-4" strokeWidth={2.4} />
@@ -40,7 +40,7 @@ export function LegalShell({
         ) : null}
       </Link>
 
-      <h1 className="mt-8 text-3xl font-bold tracking-tight">{title}</h1>
+      <h1 className="cal-h1 animate-heading mt-10">{title}</h1>
       <p className="text-muted-foreground mt-2 text-sm">Last updated: {updated}</p>
 
       <div className="prose-legal mt-8 space-y-6 text-[15px] leading-relaxed">{children}</div>

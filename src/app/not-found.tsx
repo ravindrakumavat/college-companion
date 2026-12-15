@@ -24,7 +24,7 @@ export default function NotFound() {
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/"
-          className="bg-primary text-primary-foreground inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium shadow-sm transition-colors hover:bg-neutral-700 dark:hover:bg-neutral-300"
+          className="bg-primary text-primary-foreground inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium transition-colors hover:bg-neutral-700 dark:hover:bg-neutral-300"
         >
           <Home className="h-4 w-4" />
           Back to home

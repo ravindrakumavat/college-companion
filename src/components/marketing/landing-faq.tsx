@@ -1,18 +1,19 @@
 'use client'
 
-import * as React from 'react'
 import { useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
 export type FaqItem = { q: string; a: string }
 
+/** Cal-style FAQ: hairline dividers, no card, plus icon, smooth
+ * height animation (grid-rows), 300ms expo. */
 export function LandingFaq({ items }: { items: FaqItem[] }) {
   const [open, setOpen] = useState<number | null>(0)
 
   return (
-    <ul className="border-border bg-card divide-border divide-y rounded-2xl border shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+    <ul className="border-border divide-border divide-y border-y">
       {items.map((item, i) => {
         const isOpen = open === i
         return (
@@ -21,24 +22,28 @@ export function LandingFaq({ items }: { items: FaqItem[] }) {
               type="button"
               onClick={() => setOpen(isOpen ? null : i)}
               aria-expanded={isOpen}
-              className={cn(
-                'group flex w-full items-center justify-between gap-4 px-5 py-5 text-left transition-colors',
-                'hover:bg-muted',
-              )}
+              className="flex w-full items-center justify-between gap-4 py-6 text-left"
             >
-              <span className="text-sm font-medium sm:text-base">{item.q}</span>
-              <ChevronDown
+              <span className="text-lg font-medium tracking-[-0.01em] sm:text-xl">{item.q}</span>
+              <Plus
                 className={cn(
-                  'text-muted-foreground h-4 w-4 shrink-0 transition-transform duration-200',
-                  isOpen && 'rotate-180',
+                  'text-muted-foreground h-5 w-5 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+                  isOpen && 'rotate-45',
                 )}
               />
             </button>
-            {isOpen ? (
-              <p className="animate-fade-in text-muted-foreground px-5 pb-5 text-sm leading-relaxed sm:text-[15px]">
-                {item.a}
-              </p>
-            ) : null}
+            <div
+              className={cn(
+                'grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]',
+                isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+              )}
+            >
+              <div className="overflow-hidden">
+                <p className="text-muted-foreground max-w-2xl pb-6 text-base leading-relaxed sm:text-lg">
+                  {item.a}
+                </p>
+              </div>
+            </div>
           </li>
         )
       })}

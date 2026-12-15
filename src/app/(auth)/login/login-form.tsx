@@ -149,15 +149,15 @@ export function LoginForm({ sso }: { sso: { google: boolean; microsoft: boolean 
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-      className="w-full max-w-md"
+      className="w-full max-w-[520px]"
     >
-      <div className="animate-rise border-border bg-card relative overflow-hidden rounded-3xl border p-7 shadow-sm sm:p-8">
+      <div className="animate-rise border-border bg-card relative overflow-hidden rounded-3xl border p-8 sm:p-10">
         <div className="relative">
           <div className="space-y-1.5">
             <p className="text-primary text-xs font-semibold tracking-widest uppercase">
               Welcome back
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            <h1 className="text-[32px] leading-tight font-semibold tracking-[-0.03em]">
               Sign in to your campus
             </h1>
             <p className="text-muted-foreground text-sm">Use your college email and password.</p>
@@ -185,7 +185,11 @@ export function LoginForm({ sso }: { sso: { google: boolean; microsoft: boolean 
                   {useBackupCode ? ' or a backup code.' : '.'}
                 </p>
               </div>
-              <Button type="submit" className="mt-2 w-full gap-1.5" disabled={loading}>
+              <Button
+                type="submit"
+                className="mt-2 h-12 w-full gap-1.5 rounded-xl text-base"
+                disabled={loading}
+              >
                 {loading ? 'Verifying…' : 'Verify and sign in'}
                 {!loading ? <ArrowRight className="h-4 w-4" /> : null}
               </Button>
@@ -238,7 +242,11 @@ export function LoginForm({ sso }: { sso: { google: boolean; microsoft: boolean 
                 </div>
               </div>
 
-              <Button type="submit" className="mt-2 w-full gap-1.5" disabled={loading}>
+              <Button
+                type="submit"
+                className="mt-2 h-12 w-full gap-1.5 rounded-xl text-base"
+                disabled={loading}
+              >
                 {loading ? 'Signing in…' : 'Sign in'}
                 {!loading ? <ArrowRight className="h-4 w-4" /> : null}
               </Button>

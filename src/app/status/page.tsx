@@ -38,7 +38,7 @@ export default async function StatusPage() {
         Live check, run when you loaded this page — not a cached badge.
       </p>
 
-      <div className="bg-card mt-8 rounded-2xl border p-6">
+      <div className="bg-card mt-8 rounded-3xl border p-8">
         <div className="flex items-center gap-3">
           {report.ok ? (
             <CheckCircle2 className="h-8 w-8 text-neutral-600" aria-hidden />

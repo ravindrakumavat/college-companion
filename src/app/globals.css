@@ -39,84 +39,86 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+  --radius-4xl: 1.5rem;
 }
 
 :root {
-  /* Sentinel theme (approved 2026-12-15): soft off-white canvas,
-     white cards, hairline borders, ink primary, pastel accents. */
-  --background: oklch(0.966 0.002 100);
-  --foreground: oklch(0.21 0.004 100);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.004 100);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.004 100);
-  --primary: oklch(0.21 0.004 100);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.955 0.002 100);
-  --secondary-foreground: oklch(0.3 0.004 100);
-  --muted: oklch(0.955 0.002 100);
-  --muted-foreground: oklch(0.52 0.004 100);
-  --accent: oklch(0.95 0.003 100);
-  --accent-foreground: oklch(0.25 0.004 100);
-  --destructive: oklch(0.32 0 0);
-  --border: oklch(0.917 0.002 100);
-  --input: oklch(0.9 0.002 100);
-  --ring: oklch(0.45 0.01 100);
-  --chart-1: oklch(0.25 0 0);
-  --chart-2: oklch(0.45 0 0);
-  --chart-3: oklch(0.6 0 0);
-  --chart-4: oklch(0.72 0 0);
-  --chart-5: oklch(0.82 0 0);
-  --radius: 0.875rem;
-  --sidebar: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.35 0.004 100);
-  --sidebar-primary: oklch(0.21 0.004 100);
-  --sidebar-primary-foreground: oklch(0.99 0 0);
-  --sidebar-accent: oklch(0.955 0.002 100);
-  --sidebar-accent-foreground: oklch(0.18 0.004 100);
-  --sidebar-border: oklch(0.93 0.002 100);
-  --sidebar-ring: oklch(0.45 0.01 100);
+  /* Cal.com design language (researched live 2026-12-15, applied
+     at Ravindra's direction): pure monochrome, highlight by
+     inversion, hairline borders, separation without shadow.
+     Light is the default; .dark is the exact token inversion. */
+  --background: #ffffff;
+  --foreground: #242424;
+  --card: #ffffff;
+  --card-foreground: #242424;
+  --popover: #ffffff;
+  --popover-foreground: #242424;
+  --primary: #171717;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f5f5;
+  --secondary-foreground: #242424;
+  --muted: #fafafa;
+  --muted-foreground: #898989;
+  --accent: #f5f5f5;
+  --accent-foreground: #171717;
+  --destructive: #171717;
+  --border: #e5e5e5;
+  --input: #e5e5e5;
+  --ring: #a3a3a3;
+  --chart-1: #171717;
+  --chart-2: #525252;
+  --chart-3: #898989;
+  --chart-4: #a3a3a3;
+  --chart-5: #d4d4d4;
+  --radius: 0.625rem;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #525252;
+  --sidebar-primary: #171717;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e5e5e5;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #a3a3a3;
 }
 
 .dark {
-  --background: oklch(0.17 0.003 100);
-  --foreground: oklch(0.94 0.002 100);
-  --card: oklch(0.215 0.003 100);
-  --card-foreground: oklch(0.94 0.002 100);
-  --popover: oklch(0.23 0.003 100);
-  --popover-foreground: oklch(0.94 0.002 100);
-  --primary: oklch(0.94 0.002 100);
-  --primary-foreground: oklch(0.2 0.004 100);
-  --secondary: oklch(0.26 0.003 100);
-  --secondary-foreground: oklch(0.92 0.002 100);
-  --muted: oklch(0.26 0.003 100);
-  --muted-foreground: oklch(0.68 0.003 100);
-  --accent: oklch(0.28 0.003 100);
-  --accent-foreground: oklch(0.94 0.002 100);
-  --destructive: oklch(0.88 0 0);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.75 0.01 100);
-  --chart-1: oklch(0.92 0 0);
-  --chart-2: oklch(0.78 0 0);
-  --chart-3: oklch(0.65 0 0);
-  --chart-4: oklch(0.52 0 0);
-  --chart-5: oklch(0.4 0 0);
-  --sidebar: oklch(0.19 0.003 100);
-  --sidebar-foreground: oklch(0.82 0.002 100);
-  --sidebar-primary: oklch(0.94 0.002 100);
-  --sidebar-primary-foreground: oklch(0.2 0.004 100);
-  --sidebar-accent: oklch(0.27 0.003 100);
-  --sidebar-accent-foreground: oklch(0.96 0.002 100);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: oklch(0.75 0.01 100);
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #171717;
+  --card-foreground: #fafafa;
+  --popover: #171717;
+  --popover-foreground: #fafafa;
+  --primary: #ffffff;
+  --primary-foreground: #0a0a0a;
+  --secondary: #262626;
+  --secondary-foreground: #fafafa;
+  --muted: #171717;
+  --muted-foreground: #a3a3a3;
+  --accent: #262626;
+  --accent-foreground: #fafafa;
+  --destructive: #fafafa;
+  --border: #262626;
+  --input: #333333;
+  --ring: #737373;
+  --chart-1: #fafafa;
+  --chart-2: #d4d4d4;
+  --chart-3: #a3a3a3;
+  --chart-4: #737373;
+  --chart-5: #404040;
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #a3a3a3;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-accent: #262626;
+  --sidebar-accent-foreground: #fafafa;
+  --sidebar-border: #262626;
+  --sidebar-ring: #737373;
 }
 
 @layer base {
@@ -126,6 +128,18 @@
   body {
     @apply bg-background text-foreground;
     overflow-x: clip;
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
   }
   html {
     @apply font-sans;
@@ -145,7 +159,7 @@
 @keyframes cc-rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(16px);
   }
   to {
     opacity: 1;
@@ -185,7 +199,7 @@
 }
 
 @utility animate-rise {
-  animation: cc-rise 0.7s var(--ease-expo) both;
+  animation: cc-rise 0.6s var(--ease-expo) both;
 }
 @utility animate-page-in {
   animation: cc-page-in 0.35s var(--ease-page) both;
@@ -204,7 +218,7 @@
   }
 }
 @utility animate-heading {
-  animation: cc-heading-rise 0.8s var(--ease-expo) both;
+  animation: cc-heading-rise 0.7s var(--ease-expo) both;
 }
 @keyframes cc-drawer-in {
   from {
@@ -220,12 +234,12 @@
 
 @layer base {
   ::selection {
-    background: oklch(0.88 0 0);
-    color: oklch(0.2 0 0);
+    background: #171717;
+    color: #ffffff;
   }
   .dark ::selection {
-    background: oklch(0.45 0 0);
-    color: oklch(0.97 0 0);
+    background: #fafafa;
+    color: #0a0a0a;
   }
 }
 
@@ -238,4 +252,58 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ---- Cal.com type + surface helpers ------------------------------
+   Headings: 600, tracking -0.03em, line-height ~1.0 (Inter stands
+   in for Cal Sans). Subheads are always muted. Eyebrows uppercase
+   +0.07em. Floating surfaces get the one soft shadow; everything
+   else separates by 1px border alone. */
+@utility cal-display {
+  font-size: clamp(2.75rem, 8vw, 6.5rem);
+  line-height: 0.98;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+@utility cal-h1 {
+  font-size: clamp(2.5rem, 6vw, 5.5rem);
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+@utility cal-h2 {
+  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+@utility cal-lead {
+  font-size: clamp(1.125rem, 2vw, 1.5rem);
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+@utility cal-eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+@utility cal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background: var(--muted);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--foreground);
+}
+@utility shadow-float {
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.12);
+}
+.dark .shadow-float {
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
 }

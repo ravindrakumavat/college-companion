@@ -197,11 +197,9 @@ export default function SecurityPage() {
   const support = supportEmail()
   return (
     <PublicShell>
-      <div className="mx-auto max-w-3xl">
-        <p className="text-primary text-xs font-semibold tracking-widest uppercase">Security</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
-          Security and privacy, stated plainly.
-        </h1>
+      <div className="mx-auto max-w-4xl pt-20 sm:pt-28">
+        <p className="cal-eyebrow">Security</p>
+        <h1 className="cal-h1 animate-heading mt-4">Security and privacy, stated plainly.</h1>
         <p className="text-muted-foreground mt-3 leading-relaxed">
           What is enforced in the product today, who processes your data, and what is still ahead of
           us. No certifications we do not hold, no numbers we have not measured.
@@ -210,7 +208,7 @@ export default function SecurityPage() {
         <div className="mt-10 space-y-10">
           {sections.map((section) => (
             <section key={section.heading}>
-              <h2 className="text-lg font-semibold tracking-tight">{section.heading}</h2>
+              <h2 className="text-xl font-semibold tracking-[-0.01em]">{section.heading}</h2>
               <div className="text-muted-foreground [&_strong]:text-foreground mt-2 space-y-3 leading-relaxed">
                 {section.body}
               </div>
@@ -218,7 +216,7 @@ export default function SecurityPage() {
           ))}
 
           <section>
-            <h2 className="text-lg font-semibold tracking-tight">Report a vulnerability</h2>
+            <h2 className="text-xl font-semibold tracking-[-0.01em]">Report a vulnerability</h2>
             <p className="text-muted-foreground mt-2 leading-relaxed">
               Found a security issue? Email{' '}
               <a className="underline" href={`mailto:${support}`}>

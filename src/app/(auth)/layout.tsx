@@ -16,15 +16,15 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   const tenant = await getTenantBrandingFromHost()
   return (
     <div
-      className="relative flex min-h-screen flex-col overflow-hidden"
+      className="bg-muted relative flex min-h-screen flex-col overflow-hidden"
       style={accentCssVars(tenant?.primaryColor) as React.CSSProperties | undefined}
     >
       <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <Link href="/" className="flex items-center gap-2">
-          <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-xl">
+          <span className="bg-primary text-primary-foreground flex h-9 w-9 items-center justify-center rounded-[10px]">
             <GraduationCap className="h-4 w-4" strokeWidth={2.4} />
           </span>
-          <span className="text-sm font-semibold tracking-tight">
+          <span className="text-base font-semibold tracking-[-0.02em]">
             {tenant ? tenant.collegeName : 'College Companion'}
           </span>
           {tenant && tenant.productName !== tenant.collegeName ? (

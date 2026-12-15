@@ -24,7 +24,7 @@ import { AnimatedNumber, RevealInView } from '@/components/shared/motion'
 export function DashboardPreview() {
   return (
     <RevealInView className="relative">
-      <div className="border-border bg-card relative overflow-hidden rounded-3xl border shadow-sm">
+      <div className="border-border bg-card relative overflow-hidden rounded-3xl border">
         {/* Window chrome */}
         <div className="border-border flex items-center gap-2 border-b px-4 py-3">
           <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />
