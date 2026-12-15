@@ -22,9 +22,9 @@ import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
 
 const statusStyle: Record<string, string> = {
-  present: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-  absent: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  late: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
+  present: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+  absent: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+  late: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
   excused: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
 }
 
@@ -60,7 +60,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
         description={`Below ${threshold}%? You will see it here first. Above 90%? Treat yourself to chai.`}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Overall attendance"
           value={`${data.overall.pct}%`}
@@ -102,7 +102,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
         >
           <GlassCard className="border-rose-400/30 bg-rose-500/[0.04] p-5">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">
                 <AlertTriangle className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">

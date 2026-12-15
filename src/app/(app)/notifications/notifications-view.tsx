@@ -50,12 +50,12 @@ const iconMap: Record<string, React.ElementType> = {
 }
 
 const tintMap: Record<string, string> = {
-  ATTENDANCE: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-  ASSIGNMENT: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
-  EXAM: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
-  ANNOUNCEMENT: 'bg-blue-500/15 text-blue-600 dark:text-blue-400',
-  COMPLAINT: 'bg-violet-500/15 text-violet-600 dark:text-violet-400',
-  GRADE: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400',
+  ATTENDANCE: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+  ASSIGNMENT: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+  EXAM: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+  ANNOUNCEMENT: 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300',
+  COMPLAINT: 'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300',
+  GRADE: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300',
   SYSTEM: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
 }
 
@@ -143,7 +143,7 @@ export function NotificationsView({
               'rounded-full border px-3 py-1.5 text-xs font-medium capitalize transition-colors',
               activeFilters.type === f
                 ? 'bg-primary text-primary-foreground border-primary'
-                : 'border-border/60 hover:bg-muted text-muted-foreground',
+                : 'border-border hover:bg-muted text-muted-foreground',
             )}
           >
             {f === 'ALL' ? 'All' : f.toLowerCase()}
@@ -240,7 +240,7 @@ export function NotificationsView({
             ) : (
               <ul className="mt-3 space-y-3">
                 {pinned.map((a) => (
-                  <li key={a.id} className="border-border/60 rounded-xl border p-3">
+                  <li key={a.id} className="border-border rounded-xl border p-3">
                     <Badge variant="secondary" className="rounded-full text-[10px] capitalize">
                       {a.category.toLowerCase()}
                     </Badge>

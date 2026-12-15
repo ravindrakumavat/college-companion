@@ -182,7 +182,7 @@ export function CompanionChat({
                 'mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold',
                 m.role === 'user'
                   ? 'bg-primary text-primary-foreground'
-                  : 'from-primary bg-gradient-to-br to-cyan-500 text-white',
+                  : 'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300',
               )}
             >
               {m.role === 'user' ? initials : <Sparkles className="h-3.5 w-3.5" />}
@@ -193,7 +193,7 @@ export function CompanionChat({
                   'rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line',
                   m.role === 'user'
                     ? 'bg-primary text-primary-foreground rounded-tr-md'
-                    : 'bg-muted/70 text-foreground rounded-tl-md',
+                    : 'bg-card text-foreground border-border rounded-tl-md border',
                 )}
               >
                 {m.content.split('\n').map((line, i) => (
@@ -246,10 +246,10 @@ export function CompanionChat({
             animate={{ opacity: 1, y: 0 }}
             className="flex gap-3"
           >
-            <span className="from-primary mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br to-cyan-500 text-white">
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">
               <Sparkles className="h-3.5 w-3.5" />
             </span>
-            <div className="bg-muted/70 inline-flex items-center gap-2 rounded-2xl rounded-tl-md px-3.5 py-3 text-sm">
+            <div className="bg-card border-border inline-flex items-center gap-2 rounded-2xl rounded-tl-md border px-3.5 py-3 text-sm">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               <span className="text-muted-foreground">Looking through your records…</span>
             </div>
@@ -267,7 +267,7 @@ export function CompanionChat({
                   key={s}
                   type="button"
                   onClick={() => send(s)}
-                  className="border-border/60 hover:border-primary/40 hover:bg-primary/[0.03] rounded-xl border px-3 py-2 text-left text-sm transition-colors"
+                  className="border-border hover:border-primary/40 hover:bg-primary/[0.03] rounded-xl border px-3 py-2 text-left text-sm transition-colors"
                 >
                   {s}
                 </button>
@@ -345,7 +345,7 @@ export function AskCompanion({
       <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md md:max-w-lg">
         <SheetHeader className="border-b p-5">
           <div className="flex items-center gap-3">
-            <span className="from-primary relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br to-cyan-500 text-white shadow-md shadow-blue-500/30">
+            <span className="bg-foreground text-background relative flex h-10 w-10 items-center justify-center rounded-xl">
               <Sparkles className="h-5 w-5" />
             </span>
             <div className="leading-tight">

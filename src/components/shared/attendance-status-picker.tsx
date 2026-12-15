@@ -65,8 +65,11 @@ export const STATUS_LABEL: Record<AttendanceStatusValue, string> = {
 }
 
 export const STATUS_BADGE: Record<AttendanceStatusValue, string> = {
-  PRESENT: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-  ABSENT: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20',
-  LATE: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
-  EXCUSED: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
+  PRESENT:
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+  ABSENT:
+    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
+  LATE: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+  EXCUSED:
+    'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300 border-cyan-200 dark:border-cyan-400/20',
 }

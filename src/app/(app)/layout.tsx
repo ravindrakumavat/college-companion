@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 
 import { AppSidebar } from '@/components/shell/app-sidebar'
 import { Topbar } from '@/components/shell/topbar'
+import { MobileTabBar } from '@/components/shell/mobile-tab-bar'
 import { ImpersonationBanner } from '@/components/shell/impersonation-banner'
 import { SubscriptionBanner } from '@/components/shell/subscription-banner'
 import { getSubscriptionState } from '@/lib/subscription'
@@ -14,6 +15,7 @@ import { getNotificationsData, getShellData } from '@/lib/student-data'
 import { getCompanionStatus } from '@/lib/ai/companion'
 import { initialsOf } from '@/lib/utils'
 import { accentCssVars } from '@/lib/branding'
+import { PageTransition } from '@/components/shared/motion'
 
 // Server-side auth guard (Phase 1). The proxy redirects unauthenticated
 // users before this runs; this is the second layer — no app page renders
@@ -80,22 +82,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         className="relative flex min-h-screen w-full"
         style={accentCssVars(shell.primaryColor) as React.CSSProperties | undefined}
       >
-        {/* Ambient backdrop tint */}
-        <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-          <div className="absolute -top-40 -left-40 h-[420px] w-[420px] rounded-full bg-blue-500/10 blur-3xl" />
-          <div className="absolute -right-40 -bottom-40 h-[480px] w-[480px] rounded-full bg-cyan-500/10 blur-3xl" />
-        </div>
-
         <AppSidebar shell={shell} className="sticky top-0 hidden h-screen lg:flex" />
 
         <div className="flex min-w-0 flex-1 flex-col">
           <Topbar shell={shell} notifications={notifications} />
-          <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-            <div className="mx-auto w-full max-w-7xl">{children}</div>
+          <main
+            id="main-content"
+            className="flex-1 px-4 pt-5 pb-28 sm:px-6 md:pb-8 lg:px-8 lg:py-8"
+          >
+            <div className="mx-auto w-full max-w-7xl">
+              <PageTransition>{children}</PageTransition>
+            </div>
           </main>
           {/* White-label footer (E3): tenant product name + support
           inbox; "Powered by" unless a Pro college hid it. */}
-          <footer className="text-muted-foreground border-t px-4 py-4 text-xs sm:px-6 lg:px-8">
+          <footer className="text-muted-foreground hidden border-t px-4 py-4 text-xs sm:px-6 md:block lg:px-8">
             <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-1">
               <span className="font-medium">{shell.productName}</span>
               <a
@@ -110,6 +111,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
           </footer>
         </div>
+        <MobileTabBar shell={shell} />
       </div>
     </CompanionProvider>
   )

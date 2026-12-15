@@ -79,9 +79,11 @@ const categoryIcon: Record<string, React.ElementType> = {
 }
 
 const statusBadge: Record<string, string> = {
-  OPEN: 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/20',
-  IN_PROGRESS: 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border-blue-500/20',
-  RESOLVED: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+  OPEN: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300 border-amber-200 dark:border-amber-400/20',
+  IN_PROGRESS:
+    'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300 border-blue-200 dark:border-blue-400/20',
+  RESOLVED:
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
   CLOSED: 'bg-muted text-muted-foreground',
 }
 
@@ -94,8 +96,8 @@ const statusIcon: Record<string, React.ElementType> = {
 
 const priorityTint: Record<string, string> = {
   LOW: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
-  MEDIUM: 'bg-amber-500/15 text-amber-600 dark:text-amber-400',
-  HIGH: 'bg-rose-500/15 text-rose-600 dark:text-rose-400',
+  MEDIUM: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+  HIGH: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
 }
 
 const STATUS_FILTERS = [
@@ -322,7 +324,7 @@ export function StaffComplaintsView({
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Open"
           value={data.counts.open}
@@ -413,10 +415,10 @@ export function StaffComplaintsView({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: i * 0.04 }}
                   className={cn(
-                    'group w-full rounded-2xl border p-4 text-left transition-all',
+                    'group w-full rounded-2xl border p-4 text-left transition-[transform,opacity,background-color,border-color,color] duration-150',
                     isActive
                       ? 'border-primary/40 bg-primary/[0.04] shadow-md'
-                      : 'border-border/60 bg-card/60 hover:border-primary/30 hover:bg-primary/[0.02]',
+                      : 'border-border bg-card hover:border-primary/30 hover:bg-primary/[0.02]',
                   )}
                 >
                   <div className="flex items-start gap-3">
@@ -498,7 +500,7 @@ export function StaffComplaintsView({
                       {active.isOverdue ? (
                         <Badge
                           variant="secondary"
-                          className="rounded-full border border-rose-500/20 bg-rose-500/15 text-[10px] text-rose-600 dark:text-rose-400"
+                          className="rounded-full border border-rose-200 bg-rose-500/15 text-[10px] text-rose-600 dark:border-rose-400/20 dark:text-rose-400"
                         >
                           <TriangleAlert className="mr-1 h-3 w-3" /> Overdue
                         </Badge>
@@ -506,7 +508,7 @@ export function StaffComplaintsView({
                       {active.escalated ? (
                         <Badge
                           variant="secondary"
-                          className="rounded-full border border-violet-500/20 bg-violet-500/15 text-[10px] text-violet-600 dark:text-violet-400"
+                          className="rounded-full border border-violet-200 bg-violet-500/15 text-[10px] text-violet-600 dark:border-violet-400/20 dark:text-violet-400"
                         >
                           Escalated
                         </Badge>
@@ -697,7 +699,7 @@ export function StaffComplaintsView({
                           <li
                             key={r.id}
                             className={cn(
-                              'border-border/60 rounded-xl border p-3',
+                              'border-border rounded-xl border p-3',
                               r.isInternal && 'border-amber-500/30 bg-amber-500/[0.04]',
                             )}
                           >
@@ -706,7 +708,7 @@ export function StaffComplaintsView({
                               {r.isInternal ? (
                                 <Badge
                                   variant="secondary"
-                                  className="ml-2 rounded-full border border-amber-500/20 bg-amber-500/15 text-[10px] text-amber-700 dark:text-amber-400"
+                                  className="ml-2 rounded-full border border-amber-200 bg-amber-500/15 text-[10px] text-amber-700 dark:border-amber-400/20 dark:text-amber-400"
                                 >
                                   Internal note
                                 </Badge>

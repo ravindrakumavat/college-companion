@@ -122,7 +122,7 @@ export function AuditListView({
                         <Badge
                           variant="outline"
                           className={cn(
-                            'ml-2 border-amber-500/20 bg-amber-500/15 text-amber-700 dark:text-amber-400',
+                            'ml-2 border-amber-200 bg-amber-500/15 text-amber-700 dark:border-amber-400/20 dark:text-amber-400',
                           )}
                         >
                           impersonation

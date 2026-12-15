@@ -14,10 +14,13 @@ import { Badge } from '@/components/ui/badge'
 
 const statusStyle: Record<ClassStudentSubmission['status'], string> = {
   'not-submitted': 'bg-muted text-muted-foreground border-border',
-  submitted: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
-  late: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
-  missing: 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/20',
-  graded: 'bg-violet-500/15 text-violet-600 dark:text-violet-400 border-violet-500/20',
+  submitted:
+    'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300 border-cyan-200 dark:border-cyan-400/20',
+  late: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+  missing:
+    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
+  graded:
+    'bg-violet-100 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300 border-violet-200 dark:border-violet-400/20',
 }
 
 const statusLabel: Record<ClassStudentSubmission['status'], string> = {
@@ -65,7 +68,7 @@ export function FacultyClassDetailView({ data }: { data: FacultyClassDetail }) {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Students"
           value={data.studentCount}
@@ -146,7 +149,7 @@ export function FacultyClassDetailView({ data }: { data: FacultyClassDetail }) {
                         {a.status === 'CLOSED' ? (
                           <Badge
                             variant="outline"
-                            className="ml-1 border-amber-500/20 bg-amber-500/15 text-amber-700 dark:text-amber-400"
+                            className="ml-1 border-amber-200 bg-amber-500/15 text-amber-700 dark:border-amber-400/20 dark:text-amber-400"
                           >
                             Closed
                           </Badge>
@@ -181,7 +184,7 @@ export function FacultyClassDetailView({ data }: { data: FacultyClassDetail }) {
                       {row.atRisk ? (
                         <Badge
                           variant="outline"
-                          className="border-rose-500/20 bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                          className="border-rose-200 bg-rose-100 text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/15 dark:text-rose-300"
                         >
                           At risk
                         </Badge>

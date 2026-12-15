@@ -431,7 +431,7 @@ export function StructureView({
               {t.isActive ? (
                 <Badge
                   variant="outline"
-                  className="border-emerald-500/20 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                  className="border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/15 dark:text-emerald-300"
                 >
                   Active
                 </Badge>

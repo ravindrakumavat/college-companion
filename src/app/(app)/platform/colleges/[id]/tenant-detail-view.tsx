@@ -48,9 +48,11 @@ import { MAX_IMPERSONATION_MINUTES } from '@/lib/impersonation-constants'
 const PLANS = ['CORE', 'PLUS', 'PRO'] as const
 
 const sessionStyle: Record<ImpersonationListItem['status'], string> = {
-  ACTIVE: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+  ACTIVE:
+    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
   ENDED: 'bg-muted text-muted-foreground border-border',
-  EXPIRED: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
+  EXPIRED:
+    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
 }
 
 function formatDateTime(iso: string): string {
@@ -279,7 +281,7 @@ export function TenantDetailView({
         </GlassCard>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard
           label="Students"
           value={health.usersByRole.STUDENT ?? 0}
@@ -579,7 +581,7 @@ export function TenantDetailView({
           Free tier only, capped in code (20/user/day, 200/college/day) — cost $0. Requests count
           every attempt, including cap and kill-switch refusals.
         </p>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           <div>
             <p className="text-2xl font-semibold">{tenant.aiUsage.today}</p>
             <p className="text-muted-foreground text-xs">

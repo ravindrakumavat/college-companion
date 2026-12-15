@@ -68,7 +68,7 @@ export default async function PlatformMetricsPage() {
               </Link>
               {c.isDemo ? <Badge variant="outline">Demo data</Badge> : null}
             </div>
-            <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               <div>
                 <dt className="text-muted-foreground text-sm">Attendance adoption</dt>
                 <dd className="mt-1 text-2xl font-semibold">

@@ -65,11 +65,13 @@ function statusOf(user: AdminUserListItem): { label: string; className: string }
   if (user.mustSetPassword)
     return {
       label: 'Invite pending',
-      className: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/20',
+      className:
+        'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
     }
   return {
     label: 'Active',
-    className: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+    className:
+      'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
   }
 }
 

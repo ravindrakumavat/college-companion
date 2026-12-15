@@ -142,18 +142,11 @@ export default function LandingPage() {
 
   return (
     <div id="main-content" className="relative flex flex-1 flex-col">
-      {/* Backdrop glow (original theme) */}
-      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-32 left-1/2 h-[480px] w-[680px] -translate-x-1/2 rounded-full bg-blue-500/15 blur-3xl" />
-        <div className="absolute top-[60vh] -right-40 h-[420px] w-[420px] rounded-full bg-cyan-500/10 blur-3xl" />
-        <div className="absolute top-[120vh] -left-40 h-[420px] w-[420px] rounded-full bg-violet-500/10 blur-3xl" />
-      </div>
-
       {/* Floating navbar */}
       <header className="sticky top-3 z-40 mx-auto mt-3 w-full max-w-6xl px-3 sm:px-6">
-        <div className="border-border/60 bg-background/70 supports-[backdrop-filter]:bg-background/60 flex h-14 items-center justify-between rounded-2xl border px-3 shadow-sm backdrop-blur-xl sm:px-5">
+        <div className="border-border bg-card flex h-14 items-center justify-between rounded-2xl border px-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:px-5">
           <Link href="/" className="flex items-center gap-2">
-            <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-xl shadow-sm shadow-blue-500/20">
+            <span className="bg-primary text-primary-foreground flex h-8 w-8 items-center justify-center rounded-xl">
               <GraduationCap className="h-4 w-4" strokeWidth={2.4} />
             </span>
             <span className="text-sm font-semibold tracking-tight">College Companion</span>
@@ -201,11 +194,11 @@ export default function LandingPage() {
         <div className="flex flex-col items-center gap-6 text-center">
           <Badge
             variant="secondary"
-            className="border-primary/20 bg-primary/10 text-primary rounded-full border px-3 py-1 text-xs font-medium"
+            className="rounded-full border border-violet-200 bg-violet-100 px-3 py-1 text-xs font-medium text-violet-700 dark:border-violet-400/20 dark:bg-violet-400/15 dark:text-violet-300"
           >
             <Sparkles className="mr-1.5 h-3 w-3" /> Free pilot — one department, one term
           </Badge>
-          <h1 className="from-foreground via-foreground to-foreground/70 max-w-4xl bg-gradient-to-br bg-clip-text text-4xl font-semibold tracking-tight text-transparent sm:text-5xl md:text-6xl lg:text-7xl">
+          <h1 className="animate-rise max-w-4xl text-4xl font-semibold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
             Your whole college, in one workspace.
           </h1>
           <p className="text-muted-foreground max-w-2xl text-base sm:text-lg">
@@ -214,10 +207,7 @@ export default function LandingPage() {
             student’s own records, and admin tools your office staff can actually use.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-            <Link
-              href="/request-access"
-              className={cn(buttonVariants({ size: 'lg' }), 'shadow-primary/30 gap-1.5 shadow-lg')}
-            >
+            <Link href="/request-access" className={cn(buttonVariants({ size: 'lg' }), 'gap-1.5')}>
               Request the free pilot <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
@@ -254,7 +244,7 @@ export default function LandingPage() {
       <section id="features" className="bg-muted/30 border-y">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-primary text-xs font-semibold tracking-widest uppercase">
+            <p className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">
               What ships today
             </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -265,14 +255,13 @@ export default function LandingPage() {
               on, so you judge the real thing — not a brochure.
             </p>
           </div>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-12 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {features.map(({ icon: Icon, title, description }) => (
               <div
                 key={title}
-                className="group border-border/60 bg-card hover:border-primary/30 hover:shadow-primary/5 relative overflow-hidden rounded-2xl border p-6 transition-all hover:-translate-y-0.5 hover:shadow-xl"
+                className="animate-rise group border-border bg-card hover:border-foreground/20 relative overflow-hidden rounded-2xl border p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[transform,border-color] duration-150 hover:-translate-y-0.5"
               >
-                <div className="from-primary/10 absolute -top-12 -right-12 h-28 w-28 rounded-full bg-gradient-to-br to-transparent opacity-0 blur-2xl transition-opacity group-hover:opacity-100" />
-                <div className="bg-primary/10 text-primary ring-primary/15 relative flex h-11 w-11 items-center justify-center rounded-xl ring-1">
+                <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="relative mt-4 text-lg font-semibold tracking-tight">{title}</h3>
@@ -289,7 +278,7 @@ export default function LandingPage() {
       <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
           <div>
-            <p className="text-primary text-xs font-semibold tracking-widest uppercase">
+            <p className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">
               The pilot
             </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -314,13 +303,11 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="border-border/60 bg-card relative overflow-hidden rounded-3xl border p-6 shadow-xl">
-            <div className="absolute -top-20 -right-16 h-48 w-48 rounded-full bg-blue-500/15 blur-3xl" />
-            <div className="absolute -bottom-20 -left-16 h-48 w-48 rounded-full bg-cyan-500/10 blur-3xl" />
+          <div className="border-border bg-card relative overflow-hidden rounded-3xl border p-6 shadow-[0_12px_40px_rgba(0,0,0,0.06)]">
             <ol className="relative space-y-5">
               {pilotSteps.map((s) => (
                 <li key={s.n} className="flex gap-3">
-                  <span className="bg-primary/10 text-primary ring-primary/15 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ring-1">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-100 text-xs font-semibold text-violet-700 dark:bg-violet-400/15 dark:text-violet-300">
                     {s.n}
                   </span>
                   <div>
@@ -338,7 +325,9 @@ export default function LandingPage() {
       <section className="bg-muted/30 border-y">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-primary text-xs font-semibold tracking-widest uppercase">Pricing</p>
+            <p className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">
+              Pricing
+            </p>
             <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
               Flat yearly pricing. Students never pay.
             </h2>
@@ -354,7 +343,7 @@ export default function LandingPage() {
             {cards.map((card) => (
               <div
                 key={card.id}
-                className="border-border/60 bg-card rounded-2xl border p-6 text-center"
+                className="border-border bg-card rounded-2xl border p-6 text-center"
               >
                 <p className="text-sm font-semibold tracking-wide uppercase">{card.name}</p>
                 <p className="mt-2 text-3xl font-semibold tracking-tight">{card.priceLabel}</p>
@@ -370,7 +359,7 @@ export default function LandingPage() {
       {/* Security summary */}
       <section className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
         <div className="mx-auto max-w-3xl text-center">
-          <p className="text-primary text-xs font-semibold tracking-widest uppercase">
+          <p className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">
             Security &amp; privacy
           </p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -399,7 +388,9 @@ export default function LandingPage() {
       {/* FAQ */}
       <section id="faq" className="mx-auto w-full max-w-3xl px-4 pb-20 sm:px-6">
         <div className="text-center">
-          <p className="text-primary text-xs font-semibold tracking-widest uppercase">FAQ</p>
+          <p className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">
+            FAQ
+          </p>
           <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">
             Questions colleges ask first.
           </h2>
