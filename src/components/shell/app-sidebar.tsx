@@ -61,10 +61,10 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
           <img
             src={shell.collegeLogoUrl}
             alt={`${shell.collegeName ?? 'College'} logo`}
-            className="border-border h-9 w-9 shrink-0 rounded-xl border object-cover"
+            className="border-border h-9 w-9 shrink-0 rounded-xl border object-cover grayscale"
           />
         ) : (
-          <span className="bg-primary text-primary-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
+          <span className="bg-foreground text-background flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
             <GraduationCap className="h-5 w-5" strokeWidth={2.4} />
           </span>
         )}
