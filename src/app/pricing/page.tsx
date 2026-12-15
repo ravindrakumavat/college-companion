@@ -50,7 +50,7 @@ export default function PricingPage() {
             aria-label={`${card.name} plan`}
             className={cn(
               'border-border bg-card rounded-2xl border p-6',
-              card.id === 'PLUS' && 'border-primary/40 shadow-primary/5 shadow-lg',
+              card.id === 'PLUS' && 'border-foreground shadow-sm',
             )}
           >
             <h2 className="text-lg font-semibold tracking-tight">{card.name}</h2>
@@ -76,7 +76,7 @@ export default function PricingPage() {
               className={cn(
                 'mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors',
                 card.id === 'PLUS'
-                  ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                  ? 'bg-primary text-primary-foreground hover:bg-neutral-700 dark:hover:bg-neutral-300'
                   : 'border-border hover:bg-muted border',
               )}
             >
@@ -97,7 +97,7 @@ export default function PricingPage() {
         <div className="border-border mt-6 overflow-x-auto rounded-2xl border">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="bg-muted/40 border-b">
+              <tr className="bg-muted border-b">
                 <th scope="col" className="px-4 py-3 font-medium">
                   Feature
                 </th>
@@ -131,7 +131,7 @@ export default function PricingPage() {
                   ))}
                 </tr>
               ))}
-              <tr className="bg-muted/20">
+              <tr className="bg-muted">
                 <th scope="row" className="px-4 py-3 font-normal">
                   Student limit
                 </th>

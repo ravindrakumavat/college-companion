@@ -66,10 +66,10 @@ const TYPE_LABEL: Record<string, string> = {
 }
 
 const TYPE_BADGE: Record<string, string> = {
-  LECTURE: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300',
-  LAB: 'border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300',
-  TUTORIAL: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  BREAK: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  LECTURE: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
+  LAB: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
+  TUTORIAL: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
+  BREAK: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
 }
 
 /** Half-hour start/end options, 07:00–21:00. */
@@ -262,7 +262,7 @@ export function TimetableBuilderView({ data }: { data: AdminTimetableData }) {
                     {holidaysByDay[dayIndex]?.map((h) => (
                       <span
                         key={h.date}
-                        className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-300"
+                        className="rounded-full border border-neutral-500 bg-neutral-500 px-2 py-0.5 text-[10px] font-semibold text-neutral-700 dark:text-neutral-300"
                         title={`${h.name} — no classes on ${formatHolidayDate(h.date)}`}
                       >
                         No classes {formatHolidayDate(h.date)}
@@ -302,7 +302,7 @@ export function TimetableBuilderView({ data }: { data: AdminTimetableData }) {
                             {!s.published ? (
                               <Badge
                                 variant="outline"
-                                className="border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-300"
+                                className="border-neutral-500 bg-neutral-500 text-[10px] text-neutral-700 dark:text-neutral-300"
                               >
                                 Unpublished
                               </Badge>

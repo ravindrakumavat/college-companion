@@ -53,25 +53,25 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
       icon: Award,
       label: 'Current GPA',
       value: data.gpa !== null ? data.gpa.toFixed(2) : '—',
-      tint: 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300',
+      tint: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
     },
     {
       icon: BookOpenCheck,
       label: 'Subjects',
       value: data.subjects.length,
-      tint: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300',
+      tint: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
     },
     {
       icon: Star,
       label: 'Class rank',
       value: data.rank !== null ? `#${data.rank}` : '—',
-      tint: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+      tint: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
     },
     {
       icon: Clock,
       label: 'Attendance',
       value: `${data.overallAttendance.pct}%`,
-      tint: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+      tint: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
     },
   ]
 
@@ -123,10 +123,10 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
         transition={{ duration: 0.4 }}
       >
         <GlassCard className="relative overflow-hidden">
-          <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-sky-100/90 to-transparent dark:from-sky-400/10" />
+          <div className="bg-muted absolute inset-x-0 top-0 h-32" />
           <div className="relative flex flex-col gap-5 p-6 sm:flex-row sm:items-end">
             <div className="relative">
-              <Avatar className="h-24 w-24 border-4 border-white/80 shadow-lg dark:border-white/10">
+              <Avatar className="h-24 w-24 border-4 border-white shadow-sm dark:border-neutral-700">
                 <AvatarFallback className="bg-primary text-primary-foreground text-xl font-semibold">
                   {initials}
                 </AvatarFallback>
@@ -139,7 +139,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
                       'Photo upload is not available yet — the college has not set up file storage.',
                     )
                   }
-                  className="bg-background hover:bg-muted absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border shadow-md transition-colors"
+                  className="bg-background hover:bg-muted absolute -right-1 -bottom-1 flex h-8 w-8 items-center justify-center rounded-full border shadow-sm transition-colors"
                 >
                   <Camera className="h-3.5 w-3.5" />
                 </button>
@@ -162,7 +162,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck
-                    className={cn('h-3.5 w-3.5', user.emailVerified && 'text-emerald-500')}
+                    className={cn('h-3.5 w-3.5', user.emailVerified && 'text-neutral-500')}
                   />{' '}
                   {user.emailVerified ? 'Verified college account' : 'Email not verified'}
                 </span>
@@ -295,7 +295,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
                       <span
                         className={cn(
                           'text-xs font-semibold tabular-nums',
-                          danger ? 'text-rose-500' : 'text-emerald-500',
+                          danger ? 'text-neutral-500' : 'text-neutral-500',
                         )}
                       >
                         {s.pct}%
@@ -303,7 +303,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
                     </div>
                     <Progress
                       value={s.pct}
-                      className={cn('mt-1.5 h-1', danger && '[&>div]:bg-rose-500')}
+                      className={cn('mt-1.5 h-1', danger && '[&>div]:bg-foreground')}
                     />
                   </li>
                 )

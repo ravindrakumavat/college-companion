@@ -161,7 +161,7 @@ export function SessionDetailView({ data }: { data: FacultySessionData }) {
           ) : (
             <Badge
               variant="outline"
-              className="border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/15 dark:text-emerald-300"
+              className="border-neutral-200 bg-neutral-100 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
             >
               Marked
             </Badge>
@@ -207,7 +207,9 @@ export function SessionDetailView({ data }: { data: FacultySessionData }) {
                         <span
                           className={cn(
                             'hidden text-xs sm:inline',
-                            edit ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground',
+                            edit
+                              ? 'text-neutral-600 dark:text-neutral-400'
+                              : 'text-muted-foreground',
                           )}
                         >
                           {edit ? 'Changed' : STATUS_LABEL[record.status]}

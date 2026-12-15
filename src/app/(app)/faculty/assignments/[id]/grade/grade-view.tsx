@@ -39,12 +39,12 @@ const GRADE_LETTERS = ['O', 'A+', 'A', 'B', 'C', 'D', 'E', 'P', 'F'] as const
 const statusStyle: Record<GradeRow['status'], string> = {
   'not-submitted': 'bg-muted text-muted-foreground border-border',
   submitted:
-    'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300 border-cyan-200 dark:border-cyan-400/20',
-  late: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
+  late: 'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
   graded:
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   released:
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
 }
 
 const statusLabel: Record<GradeRow['status'], string> = {

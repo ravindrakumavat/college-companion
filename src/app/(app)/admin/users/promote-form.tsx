@@ -164,7 +164,7 @@ export function PromoteForm({
         </p>
       ) : null}
       {summary ? (
-        <p className="bg-muted/60 mt-4 rounded-lg px-3 py-2 text-sm leading-relaxed">{summary}</p>
+        <p className="bg-muted mt-4 rounded-lg px-3 py-2 text-sm leading-relaxed">{summary}</p>
       ) : null}
       <div className="mt-4">
         <Button disabled={!canSubmit || isPending} onClick={() => setConfirmOpen(true)}>

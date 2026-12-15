@@ -48,19 +48,19 @@ const quickActions = [
     label: 'Submit assignment',
     icon: ClipboardCheck,
     href: '/assignments',
-    tint: 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300',
+    tint: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
   },
   {
     label: 'Upload notes',
     icon: FileText,
     href: '/notes',
-    tint: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300',
+    tint: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
   },
   {
     label: 'Raise complaint',
     icon: MessageSquareWarning,
     href: '/complaints',
-    tint: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+    tint: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
   },
 ]
 
@@ -73,10 +73,10 @@ type ScratchTask = {
 }
 
 const categoryTint: Record<string, string> = {
-  event: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
-  academic: 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300',
-  placement: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
-  admin: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+  event: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  academic: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  placement: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  admin: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
 }
 
 export function DashboardView({ data }: { data: DashboardData }) {
@@ -244,7 +244,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                 <Link
                   key={q.label}
                   href={q.href}
-                  className="group hover:border-primary/30 hover:bg-primary/5 border-border relative flex flex-col gap-2 overflow-hidden rounded-xl border p-3 transition-[transform,opacity,background-color,border-color,color] duration-150"
+                  className="group hover:border-foreground hover:bg-muted border-border relative flex flex-col gap-2 overflow-hidden rounded-xl border p-3 transition-[transform,opacity,background-color,border-color,color] duration-150"
                 >
                   <span
                     className={cn('flex h-9 w-9 items-center justify-center rounded-xl', q.tint)}
@@ -269,13 +269,13 @@ export function DashboardView({ data }: { data: DashboardData }) {
                 }}
                 placeholder="Add a quick task…"
                 aria-label="Add a quick task"
-                className="bg-muted/40 focus:border-primary/40 h-8 min-w-0 flex-1 rounded-lg border border-transparent px-2.5 text-sm outline-none"
+                className="bg-muted focus:border-foreground h-8 min-w-0 flex-1 rounded-lg border border-transparent px-2.5 text-sm outline-none"
               />
               <select
                 value={newPriority}
                 onChange={(e) => setNewPriority(e.target.value as ScratchTask['priority'])}
                 aria-label="Task priority"
-                className="bg-muted/40 h-8 rounded-lg border border-transparent px-1.5 text-xs outline-none"
+                className="bg-muted h-8 rounded-lg border border-transparent px-1.5 text-xs outline-none"
               >
                 <option value="low">Low</option>
                 <option value="medium">Medium</option>
@@ -327,11 +327,11 @@ export function DashboardView({ data }: { data: DashboardData }) {
                       className={cn(
                         'rounded-full px-1.5 py-0.5 text-[10px] font-semibold capitalize',
                         t.priority === 'high' &&
-                          'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+                          'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
                         t.priority === 'medium' &&
-                          'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+                          'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
                         t.priority === 'low' &&
-                          'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+                          'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
                       )}
                     >
                       {t.priority}
@@ -385,7 +385,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                         <span
                           className={cn(
                             'text-xs font-semibold tabular-nums',
-                            danger ? 'text-rose-500' : 'text-emerald-500',
+                            danger ? 'text-neutral-500' : 'text-neutral-500',
                           )}
                         >
                           {s.pct}%
@@ -397,7 +397,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                       </p>
                       <Progress
                         value={s.pct}
-                        className={cn('mt-2 h-1.5', danger && '[&>div]:bg-rose-500')}
+                        className={cn('mt-2 h-1.5', danger && '[&>div]:bg-foreground')}
                       />
                     </div>
                   </li>
@@ -429,9 +429,9 @@ export function DashboardView({ data }: { data: DashboardData }) {
                   return (
                     <div
                       key={a.id}
-                      className="border-border hover:border-primary/30 flex items-start gap-3 rounded-xl border p-3 transition-colors"
+                      className="border-border hover:border-foreground flex items-start gap-3 rounded-xl border p-3 transition-colors"
                     >
-                      <span className="bg-primary/10 text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold">
+                      <span className="bg-muted text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold">
                         {formatWallClockDate(a.dueDate, { day: '2-digit' })}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -445,7 +445,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                         className={cn(
                           'rounded-full text-[10px]',
                           a.overdue &&
-                            'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+                            'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
                         )}
                       >
                         {a.overdue ? 'overdue' : 'pending'}
@@ -520,7 +520,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
               {data.announcements.map((a) => (
                 <div
                   key={a.id}
-                  className="border-border hover:border-primary/30 hover:bg-primary/[0.02] group flex flex-col gap-2 rounded-xl border p-4 transition-colors"
+                  className="border-border hover:border-foreground hover:bg-primary/[0.02] group flex flex-col gap-2 rounded-xl border p-4 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <Badge

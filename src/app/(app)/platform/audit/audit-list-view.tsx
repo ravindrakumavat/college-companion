@@ -111,7 +111,7 @@ export function AuditListView({
               </thead>
               <tbody>
                 {data.items.map((item) => (
-                  <tr key={item.id} className="hover:bg-muted/50 border-b align-top last:border-0">
+                  <tr key={item.id} className="hover:bg-muted border-b align-top last:border-0">
                     <td className="px-4 py-3 whitespace-nowrap">
                       {formatDateTime(item.createdAt)}
                     </td>
@@ -122,7 +122,7 @@ export function AuditListView({
                         <Badge
                           variant="outline"
                           className={cn(
-                            'ml-2 border-amber-200 bg-amber-500/15 text-amber-700 dark:border-amber-400/20 dark:text-amber-400',
+                            'ml-2 border-neutral-200 bg-neutral-500 text-neutral-700 dark:border-neutral-700 dark:text-neutral-400',
                           )}
                         >
                           impersonation

@@ -51,7 +51,7 @@ export default function ResetPasswordPage() {
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className="w-full max-w-md"
     >
-      <div className="animate-rise border-border bg-card relative overflow-hidden rounded-3xl border p-7 shadow-[0_12px_40px_rgba(0,0,0,0.06)] sm:p-8">
+      <div className="animate-rise border-border bg-card relative overflow-hidden rounded-3xl border p-7 shadow-sm sm:p-8">
         <div className="relative">
           <div className="space-y-1.5">
             <p className="text-primary text-xs font-semibold tracking-widest uppercase">

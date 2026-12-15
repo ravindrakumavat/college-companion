@@ -15,12 +15,12 @@ import { Badge } from '@/components/ui/badge'
 const statusStyle: Record<ClassStudentSubmission['status'], string> = {
   'not-submitted': 'bg-muted text-muted-foreground border-border',
   submitted:
-    'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300 border-cyan-200 dark:border-cyan-400/20',
-  late: 'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
+  late: 'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
   missing:
-    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   graded:
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
 }
 
 const statusLabel: Record<ClassStudentSubmission['status'], string> = {
@@ -149,7 +149,7 @@ export function FacultyClassDetailView({ data }: { data: FacultyClassDetail }) {
                         {a.status === 'CLOSED' ? (
                           <Badge
                             variant="outline"
-                            className="ml-1 border-amber-200 bg-amber-500/15 text-amber-700 dark:border-amber-400/20 dark:text-amber-400"
+                            className="ml-1 border-neutral-200 bg-neutral-500 text-neutral-700 dark:border-neutral-700 dark:text-neutral-400"
                           >
                             Closed
                           </Badge>
@@ -184,7 +184,7 @@ export function FacultyClassDetailView({ data }: { data: FacultyClassDetail }) {
                       {row.atRisk ? (
                         <Badge
                           variant="outline"
-                          className="border-rose-200 bg-rose-100 text-rose-700 dark:border-rose-400/20 dark:bg-rose-400/15 dark:text-rose-300"
+                          className="border-neutral-200 bg-neutral-100 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
                         >
                           At risk
                         </Badge>

@@ -195,7 +195,7 @@ export async function updateCollegeSettings(formData: FormData): Promise<ActionR
       if (rawColor === '') nextPrimaryColor = null
       else if (HEX_COLOR.test(rawColor)) nextPrimaryColor = rawColor
       else {
-        return { ok: false, message: 'Primary colour must be a hex colour like #1D4ED8.' }
+        return { ok: false, message: 'Primary colour must be a hex colour like #1C1C1E.' }
       }
     }
 

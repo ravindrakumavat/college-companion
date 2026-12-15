@@ -66,9 +66,9 @@ const typeIcon: Record<string, React.ElementType> = {
 }
 
 const typeTint: Record<string, string> = {
-  PDF: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
-  DOC: 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300',
-  SLIDES: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+  PDF: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  DOC: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  SLIDES: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
 }
 
 // Honest scan label for every non-clean status. CLEAN shows no label.
@@ -247,7 +247,7 @@ export function NotesView({
 
       {/* Search */}
       <GlassCard className="flex items-center gap-2 p-2">
-        <div className="bg-muted/60 flex flex-1 items-center gap-2 rounded-lg px-3">
+        <div className="bg-muted flex flex-1 items-center gap-2 rounded-lg px-3">
           <Search className="text-muted-foreground h-4 w-4" />
           <input
             type="search"
@@ -317,7 +317,7 @@ export function NotesView({
                   {n.visibility === 'PRIVATE' ? 'only you' : 'shared'}
                 </p>
                 {n.scanStatus !== 'CLEAN' ? (
-                  <p className="mt-1 text-[11px] text-amber-600">
+                  <p className="mt-1 text-[11px] text-neutral-600">
                     {SCAN_STATUS_LABELS[n.scanStatus]}
                   </p>
                 ) : null}
@@ -328,7 +328,7 @@ export function NotesView({
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="text-muted-foreground h-7 gap-1 px-2 text-xs hover:text-rose-500"
+                        className="text-muted-foreground h-7 gap-1 px-2 text-xs hover:text-neutral-500"
                         onClick={() => confirmDelete(n)}
                         disabled={isPending}
                         aria-label={`Delete “${n.title}”`}
@@ -424,7 +424,7 @@ export function NotesView({
               <Label htmlFor="note-file">File</Label>
               <label
                 htmlFor="note-file"
-                className="border-border hover:border-primary/40 hover:bg-primary/[0.03] flex h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"
+                className="border-border hover:border-foreground hover:bg-primary/[0.03] flex h-20 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"
               >
                 <Paperclip className="text-muted-foreground h-4 w-4" />
                 <span className="text-muted-foreground text-xs">

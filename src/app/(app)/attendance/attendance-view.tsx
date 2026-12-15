@@ -22,10 +22,10 @@ import { Progress } from '@/components/ui/progress'
 import { Badge } from '@/components/ui/badge'
 
 const statusStyle: Record<string, string> = {
-  present: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
-  absent: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
-  late: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
-  excused: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
+  present: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  absent: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  late: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  excused: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300',
 }
 
 export function AttendanceView({ data }: { data: AttendanceData }) {
@@ -100,9 +100,9 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
         >
-          <GlassCard className="border-rose-400/30 bg-rose-500/[0.04] p-5">
+          <GlassCard className="border-border bg-muted p-5">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
                 <AlertTriangle className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
@@ -129,7 +129,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                     <Badge
                       key={s.code}
                       variant="secondary"
-                      className="border-rose-400/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                      className="border-foreground bg-muted text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
                     >
                       {s.name} · {s.pct}%
                     </Badge>
@@ -176,7 +176,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                     <p
                       className={cn(
                         'text-2xl font-semibold tabular-nums',
-                        danger ? 'text-rose-500' : 'text-emerald-500',
+                        danger ? 'text-neutral-500' : 'text-neutral-500',
                       )}
                     >
                       {s.pct}%
@@ -190,7 +190,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                 <div className="mt-3">
                   <Progress
                     value={s.pct}
-                    className={cn('h-1.5', danger && '[&>div]:bg-rose-500')}
+                    className={cn('h-1.5', danger && '[&>div]:bg-foreground')}
                   />
                 </div>
 
@@ -199,14 +199,14 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                     <svg viewBox={`0 0 ${w} ${h}`} className="h-12 w-2/3">
                       <defs>
                         <linearGradient id={`g-${s.code}`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="oklch(0.55 0.21 263)" stopOpacity="0.35" />
-                          <stop offset="100%" stopColor="oklch(0.55 0.21 263)" stopOpacity="0" />
+                          <stop offset="0%" stopColor="oklch(0.25 0 0)" stopOpacity="0.35" />
+                          <stop offset="100%" stopColor="oklch(0.25 0 0)" stopOpacity="0" />
                         </linearGradient>
                       </defs>
                       <polyline
                         points={points}
                         fill="none"
-                        className="stroke-blue-500"
+                        className="stroke-neutral-500"
                         strokeWidth="2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -219,9 +219,9 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                   <div className="text-muted-foreground flex items-center gap-1 text-[11px]">
                     <span className="inline-flex items-center gap-1">
                       {trendingUp ? (
-                        <ArrowUpRight className="h-3 w-3 text-emerald-500" />
+                        <ArrowUpRight className="h-3 w-3 text-neutral-500" />
                       ) : (
-                        <ArrowDownRight className="h-3 w-3 text-rose-500" />
+                        <ArrowDownRight className="h-3 w-3 text-neutral-500" />
                       )}
                       Trailing 12 fortnights
                     </span>
@@ -259,7 +259,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="bg-muted/40 text-muted-foreground text-xs">
+                <thead className="bg-muted text-muted-foreground text-xs">
                   <tr>
                     <th className="px-5 py-3 text-left font-medium">Date</th>
                     <th className="px-5 py-3 text-left font-medium">Subject</th>
@@ -269,7 +269,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                 </thead>
                 <tbody className="divide-y">
                   {data.history.map((r, idx) => (
-                    <tr key={idx} className="hover:bg-muted/40">
+                    <tr key={idx} className="hover:bg-muted">
                       <td className="text-muted-foreground px-5 py-2.5 text-xs">
                         {new Date(r.date).toLocaleDateString('en-US', {
                           day: 'numeric',

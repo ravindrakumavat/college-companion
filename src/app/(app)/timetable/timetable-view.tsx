@@ -24,10 +24,10 @@ const dayLabels: Record<DayKey, string> = {
 
 type SlotType = 'lecture' | 'lab' | 'tutorial' | 'break'
 const typeStyle: Record<SlotType, string> = {
-  lecture: 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300',
-  lab: 'border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300',
-  tutorial: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
-  break: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  lecture: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
+  lab: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
+  tutorial: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
+  break: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
 }
 
 const typeIcon: Record<SlotType, React.ElementType> = {
@@ -111,7 +111,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
             <div className="flex items-center justify-between border-b px-4 py-3">
               <p className="text-sm font-semibold">{dayLabels[d]}</p>
               {d === today ? (
-                <span className="bg-primary/10 text-primary rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase">
+                <span className="bg-muted text-primary rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase">
                   Today
                 </span>
               ) : null}
@@ -164,7 +164,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
                 key={d}
                 className={cn(
                   'border-r p-3 text-center font-semibold last:border-r-0',
-                  d === today ? 'text-primary bg-primary/5' : '',
+                  d === today ? 'text-primary bg-muted' : '',
                 )}
               >
                 <p>{dayLabels[d]}</p>
@@ -196,7 +196,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
             {days.map((d) => (
               <div key={d} className="relative border-r last:border-r-0">
                 {Array.from({ length: hours }).map((_, i) => (
-                  <div key={i} className="bg-card/30 h-16 border-b" />
+                  <div key={i} className="bg-card h-16 border-b" />
                 ))}
                 {grouped[d].map((s) => {
                   const startMin = timeToMin(s.startTime)
@@ -213,7 +213,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.3, delay: 0.1 }}
                       className={cn(
-                        'absolute right-1 left-1 overflow-hidden rounded-lg border p-2 text-[11px] leading-tight shadow-sm transition-[transform,opacity,background-color,border-color,color] duration-150 hover:z-10 hover:shadow-md',
+                        'absolute right-1 left-1 overflow-hidden rounded-lg border p-2 text-[11px] leading-tight shadow-sm transition-[transform,opacity,background-color,border-color,color] duration-150 hover:z-10',
                         typeStyle[type],
                       )}
                       style={{ top: top + 2, height: Math.max(height - 4, 24) }}

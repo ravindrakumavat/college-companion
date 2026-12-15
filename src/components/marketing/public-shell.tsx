@@ -76,7 +76,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
             </Link>
             <Link
               href="/request-access"
-              className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg px-3 py-1.5 font-medium transition-colors"
+              className="bg-primary text-primary-foreground rounded-lg px-3 py-1.5 font-medium transition-colors hover:bg-neutral-700 dark:hover:bg-neutral-300"
             >
               Request a pilot
             </Link>

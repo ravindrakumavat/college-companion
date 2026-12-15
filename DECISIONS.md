@@ -1709,6 +1709,23 @@ Full posture in docs/security.md. Decisions:
   so no placeholder numbers flash; companion page is a viewport-
   height flex column so input + disclaimer never clip.
 
+- Solid monochrome (2026-12-15, Ravindra): ALL colour removed —
+  no pastel tints, coloured chips/pills/charts; ink/grey/white on
+  off-white canvas, hierarchy from type weight/size/spacing and
+  ink density. Fully opaque solid surfaces: zero backdrop-blur,
+  zero gradients, zero translucent bg surfaces (modal scrim is a
+  plain bg-black/50 overlay), flat shadow-sm max. Status meaning
+  carried by text labels + solid/outline/grey pill differentiation.
+  Destructive token is neutral ink. White-label accent mechanism
+  kept (default ink; tenant-chosen accent still applies).
+- Motion tokens: --ease-expo cubic-bezier(0.16,1,0.3,1) entrances,
+  --ease-card (0.22,1,0.36,1), --ease-page (0.65,0,0.35,1) page
+  transitions; press scale 0.98, hover 200ms, menus 200ms, dialog
+  scale 0.98→1 250ms, sheet/drawer expo 300ms, cards 700ms stagger
+  75ms, counters expo-out 900ms synced with ink chart draw.
+  Sidebar active pill + mobile tab dot slide via framer-motion
+  layoutId. RevealInView content visible without JS.
+
 ## Known risks (accepted, 2026-12-09)
 
 - **Session tokens are stored unhashed in Postgres.** Better Auth's Prisma

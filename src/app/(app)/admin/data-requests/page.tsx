@@ -15,11 +15,11 @@ import { DataRequestActions } from './data-request-actions'
 
 const STATUS_STYLE: Record<string, string> = {
   PENDING:
-    'border-amber-200 dark:border-amber-400/20 bg-amber-500/15 text-amber-700 dark:text-amber-400',
+    'border-neutral-200 dark:border-neutral-700 bg-neutral-500 text-neutral-700 dark:text-neutral-400',
   FULFILLED:
-    'border-emerald-200 dark:border-emerald-400/20 bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+    'border-neutral-200 dark:border-neutral-700 bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
   REJECTED:
-    'border-rose-200 dark:border-rose-400/20 bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+    'border-neutral-200 dark:border-neutral-700 bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
 }
 
 function formatDateTime(date: Date): string {
@@ -65,7 +65,7 @@ export default async function AdminDataRequestsPage() {
         description="Export and deletion requests from your college's users. Fulfilling a deletion anonymises the account and revokes sign-in; academic records are preserved without identity."
       />
 
-      <GlassCard className="divide-border/60 divide-y px-5 py-2 sm:px-6">
+      <GlassCard className="divide-border divide-y px-5 py-2 sm:px-6">
         {rows.length === 0 ? (
           <p className="text-muted-foreground py-8 text-center text-sm">
             No data requests yet. Exports and deletion requests from Settings will appear here.

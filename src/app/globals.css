@@ -65,15 +65,15 @@
   --muted-foreground: oklch(0.52 0.004 100);
   --accent: oklch(0.95 0.003 100);
   --accent-foreground: oklch(0.25 0.004 100);
-  --destructive: oklch(0.58 0.2 25);
+  --destructive: oklch(0.32 0 0);
   --border: oklch(0.917 0.002 100);
   --input: oklch(0.9 0.002 100);
   --ring: oklch(0.45 0.01 100);
-  --chart-1: oklch(0.68 0.13 235);
-  --chart-2: oklch(0.72 0.11 230);
-  --chart-3: oklch(0.72 0.13 160);
-  --chart-4: oklch(0.8 0.13 80);
-  --chart-5: oklch(0.7 0.15 15);
+  --chart-1: oklch(0.25 0 0);
+  --chart-2: oklch(0.45 0 0);
+  --chart-3: oklch(0.6 0 0);
+  --chart-4: oklch(0.72 0 0);
+  --chart-5: oklch(0.82 0 0);
   --radius: 0.875rem;
   --sidebar: oklch(1 0 0);
   --sidebar-foreground: oklch(0.35 0.004 100);
@@ -100,15 +100,15 @@
   --muted-foreground: oklch(0.68 0.003 100);
   --accent: oklch(0.28 0.003 100);
   --accent-foreground: oklch(0.94 0.002 100);
-  --destructive: oklch(0.7 0.18 22);
+  --destructive: oklch(0.88 0 0);
   --border: oklch(1 0 0 / 9%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.75 0.01 100);
-  --chart-1: oklch(0.76 0.12 235);
-  --chart-2: oklch(0.78 0.1 230);
-  --chart-3: oklch(0.78 0.12 160);
-  --chart-4: oklch(0.84 0.12 80);
-  --chart-5: oklch(0.76 0.14 15);
+  --chart-1: oklch(0.92 0 0);
+  --chart-2: oklch(0.78 0 0);
+  --chart-3: oklch(0.65 0 0);
+  --chart-4: oklch(0.52 0 0);
+  --chart-5: oklch(0.4 0 0);
   --sidebar: oklch(0.19 0.003 100);
   --sidebar-foreground: oklch(0.82 0.002 100);
   --sidebar-primary: oklch(0.94 0.002 100);
@@ -121,7 +121,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;
@@ -132,11 +132,20 @@
   }
 }
 
-/* ---- Sentinel motion system ------------------------------------ */
+/* ---- Solid monochrome motion system ------------------------------
+   One easing family (Linear/Vercel/Raycast standards):
+   expo-out entrances, card ease, page ease; plain ease for hover.
+   Durations: press 120ms, hover 200ms, menus 250ms, cards 700ms,
+   page 350ms. Transform/opacity only; reduced-motion kills all. */
+:root {
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-card: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-page: cubic-bezier(0.65, 0, 0.35, 1);
+}
 @keyframes cc-rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
@@ -146,7 +155,7 @@
 @keyframes cc-page-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -176,23 +185,47 @@
 }
 
 @utility animate-rise {
-  animation: cc-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cc-rise 0.7s var(--ease-expo) both;
 }
 @utility animate-page-in {
-  animation: cc-page-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cc-page-in 0.35s var(--ease-page) both;
 }
 @utility animate-fade-in {
-  animation: cc-fade-in 0.5s ease both;
+  animation: cc-fade-in 0.45s var(--ease-expo) both;
+}
+@keyframes cc-heading-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@utility animate-heading {
+  animation: cc-heading-rise 0.8s var(--ease-expo) both;
+}
+@keyframes cc-drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@utility animate-drawer-in {
+  animation: cc-drawer-in 0.3s var(--ease-expo) both;
 }
 
 @layer base {
   ::selection {
-    background: oklch(0.9 0.04 235);
-    color: oklch(0.25 0.04 235);
+    background: oklch(0.88 0 0);
+    color: oklch(0.2 0 0);
   }
   .dark ::selection {
-    background: oklch(0.42 0.07 235);
-    color: oklch(0.95 0.01 235);
+    background: oklch(0.45 0 0);
+    color: oklch(0.97 0 0);
   }
 }
 

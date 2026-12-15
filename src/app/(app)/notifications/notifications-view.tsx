@@ -50,13 +50,13 @@ const iconMap: Record<string, React.ElementType> = {
 }
 
 const tintMap: Record<string, string> = {
-  ATTENDANCE: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
-  ASSIGNMENT: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
-  EXAM: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
-  ANNOUNCEMENT: 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300',
-  COMPLAINT: 'bg-orange-100 text-orange-700 dark:bg-orange-400/15 dark:text-orange-300',
-  GRADE: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300',
-  SYSTEM: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
+  ATTENDANCE: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  ASSIGNMENT: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  EXAM: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  ANNOUNCEMENT: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  COMPLAINT: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  GRADE: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  SYSTEM: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300',
 }
 
 function formatTime(iso: string) {
@@ -168,7 +168,7 @@ export function NotificationsView({
                   <GlassCard
                     className={cn(
                       'flex gap-3 p-4 transition-colors',
-                      !n.isRead ? 'border-primary/30 bg-primary/[0.03]' : '',
+                      !n.isRead ? 'border-foreground bg-primary/[0.03]' : '',
                     )}
                   >
                     <span

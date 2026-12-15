@@ -50,13 +50,13 @@ type CategoryKey = (typeof CATEGORIES)[number]['value']
 
 const categoryStyle: Record<string, string> = {
   ACADEMIC:
-    'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300 border-blue-200 dark:border-blue-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   EVENT:
-    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   PLACEMENT:
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   ADMIN:
-    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+    'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
 }
 
 type ScopeKey = 'SECTION' | 'SUBJECT' | 'DEPARTMENT' | 'COLLEGE'
@@ -239,7 +239,7 @@ export function FacultyAnnouncementsView({
 
       {/* Search */}
       <GlassCard className="flex items-center gap-2 p-2">
-        <div className="bg-muted/60 flex flex-1 items-center gap-2 rounded-lg px-3">
+        <div className="bg-muted flex flex-1 items-center gap-2 rounded-lg px-3">
           <Search className="text-muted-foreground h-4 w-4" />
           <input
             type="search"
@@ -274,7 +274,7 @@ export function FacultyAnnouncementsView({
                     {a.pinned ? (
                       <Badge
                         variant="outline"
-                        className="gap-1 rounded-full border-amber-500/30 bg-amber-500/15 text-[10px] text-amber-700 uppercase dark:text-amber-400"
+                        className="gap-1 rounded-full border-neutral-500 bg-neutral-500 text-[10px] text-neutral-700 uppercase dark:text-neutral-400"
                       >
                         <Pin className="h-3 w-3" /> Pinned
                       </Badge>
@@ -295,7 +295,7 @@ export function FacultyAnnouncementsView({
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-muted-foreground h-7 gap-1 px-2 text-xs hover:text-rose-500"
+                  className="text-muted-foreground h-7 gap-1 px-2 text-xs hover:text-neutral-500"
                   onClick={() => setDeleteTarget(a)}
                   disabled={isPending}
                   aria-label={`Delete “${a.title}”`}

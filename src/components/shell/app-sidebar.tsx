@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
+import { motion } from 'framer-motion'
 import { usePathname } from 'next/navigation'
 import { GraduationCap } from 'lucide-react'
 
@@ -103,23 +104,30 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                 className={cn(
                   'group/nav relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors duration-150',
                   active
-                    ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
-                    : 'text-sidebar-foreground/85 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground font-medium',
+                    ? 'text-sidebar-accent-foreground font-semibold'
+                    : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground font-medium',
                 )}
               >
+                {active ? (
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    className="bg-sidebar-accent absolute inset-0 rounded-lg"
+                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                ) : null}
                 <Icon
                   className={cn(
-                    'h-4 w-4 shrink-0',
+                    'relative z-10 h-4 w-4 shrink-0',
                     active
                       ? 'text-foreground'
                       : 'text-muted-foreground group-hover/nav:text-foreground',
                   )}
                 />
-                <span className="flex-1 truncate">{item.title}</span>
+                <span className="relative z-10 flex-1 truncate">{item.title}</span>
                 {badgeCount > 0 ? (
                   <span
                     className={cn(
-                      'rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
+                      'relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-semibold',
                       'bg-muted text-muted-foreground',
                     )}
                   >
@@ -146,10 +154,17 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
                 className={cn(
                   'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors',
                   active
-                    ? 'bg-sidebar-accent text-sidebar-accent-foreground font-semibold'
-                    : 'text-sidebar-foreground/85 hover:bg-sidebar-accent/70 hover:text-sidebar-accent-foreground font-medium',
+                    ? 'text-sidebar-accent-foreground font-semibold'
+                    : 'text-sidebar-foreground/85 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground font-medium',
                 )}
               >
+                {active ? (
+                  <motion.span
+                    layoutId="sidebar-active-pill"
+                    className="bg-sidebar-accent absolute inset-0 rounded-lg"
+                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                ) : null}
                 <Icon
                   className={cn('h-4 w-4', active ? 'text-foreground' : 'text-muted-foreground')}
                 />
@@ -164,7 +179,7 @@ export function AppSidebar({ shell, className, onNavigate }: AppSidebarProps) {
         <Link
           href="/profile"
           onClick={onNavigate}
-          className="border-border bg-muted/40 hover:border-foreground/20 block rounded-2xl border p-4 transition-colors duration-150"
+          className="border-border bg-muted hover:border-foreground block rounded-2xl border p-4 transition-colors duration-150"
         >
           <div className="flex items-center gap-3">
             <Avatar className="h-10 w-10 shrink-0">

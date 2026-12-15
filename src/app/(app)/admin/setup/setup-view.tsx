@@ -73,7 +73,7 @@ export function SetupView({ collegeName, steps }: { collegeName: string; steps: 
           {steps.map((step) => (
             <li key={step.key} className="flex items-start gap-3 px-5 py-4">
               {step.done ? (
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-neutral-500" />
               ) : (
                 <Circle className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
               )}

@@ -60,18 +60,18 @@ function statusOf(user: AdminUserListItem): { label: string; className: string }
   if (!user.isActive)
     return {
       label: 'Deactivated',
-      className: 'bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/20',
+      className: 'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-500',
     }
   if (user.mustSetPassword)
     return {
       label: 'Invite pending',
       className:
-        'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+        'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
     }
   return {
     label: 'Active',
     className:
-      'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+      'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   }
 }
 
@@ -240,13 +240,13 @@ export function AdminUsersView({
           </p>
         </GlassCard>
       ) : (
-        <GlassCard className="divide-border/60 divide-y overflow-hidden">
+        <GlassCard className="divide-border divide-y overflow-hidden">
           {data.users.map((user) => {
             const status = statusOf(user)
             const isSelf = user.id === currentUserId
             return (
               <div key={user.id} className="flex items-start gap-3 px-4 py-3.5 sm:px-5">
-                <span className="bg-primary/10 text-primary mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+                <span className="bg-muted text-primary mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
                   <UserRound className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
