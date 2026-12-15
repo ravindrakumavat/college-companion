@@ -51,13 +51,6 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
         role="img"
         aria-label="Weekly attendance over time"
       >
-        <defs>
-          <linearGradient id="attGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="oklch(0.25 0 0)" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="oklch(0.25 0 0)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-
         {/* gridlines */}
         {ticks.map((t) => (
           <g key={t}>
@@ -74,7 +67,7 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
               x={pad.left - 8}
               y={yScale(t) + 3}
               textAnchor="end"
-              className="fill-muted-foreground text-[10px]"
+              className="fill-neutral-500 text-[10px] font-medium"
             >
               {t}
             </text>
@@ -88,14 +81,14 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
             x={xs[i]}
             y={height - pad.bottom + 16}
             textAnchor="middle"
-            className="fill-muted-foreground text-[10px]"
+            className="fill-neutral-500 text-[10px] font-medium"
           >
             {d.label}
           </text>
         ))}
 
         {/* area */}
-        <path d={buildArea()} fill="url(#attGrad)" className="animate-fade-in" />
+        <path d={buildArea()} className="animate-fade-in fill-neutral-200 dark:fill-neutral-800" />
 
         {/* line */}
         <path
@@ -105,7 +98,7 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
           pathLength={1}
           strokeDasharray={1}
           strokeDashoffset={1}
-          style={{ animation: 'cc-line-draw 0.9s cubic-bezier(0.16,1,0.3,1) forwards' }}
+          style={{ animation: 'cc-line-draw 0.75s cubic-bezier(0.16,1,0.3,1) forwards' }}
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"

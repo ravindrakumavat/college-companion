@@ -29,14 +29,14 @@ const IMPORT_STATUS_STYLE: Record<string, string> = {
   FAILED:
     'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   PENDING:
-    'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
 }
 
 const COLLEGE_STATUS_STYLE: Record<string, string> = {
   ACTIVE:
     'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   TRIAL:
-    'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   SUSPENDED:
     'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
 }

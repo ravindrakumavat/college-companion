@@ -62,7 +62,7 @@ const assignmentStatusStyle: Record<'PUBLISHED' | 'CLOSED', string> = {
   PUBLISHED:
     'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   CLOSED:
-    'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
 }
 
 function formatHours(value: number | null): string {

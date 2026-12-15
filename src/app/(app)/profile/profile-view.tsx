@@ -295,7 +295,7 @@ export function ProfileView({ data, threshold }: { data: ProfileData; threshold:
                       <span
                         className={cn(
                           'text-xs font-semibold tabular-nums',
-                          danger ? 'text-neutral-500' : 'text-neutral-500',
+                          danger ? 'text-foreground' : 'text-neutral-600 dark:text-neutral-400',
                         )}
                       >
                         {s.pct}%

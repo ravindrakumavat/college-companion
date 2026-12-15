@@ -4,7 +4,6 @@ import * as React from 'react'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import {
   ArrowRight,
@@ -26,6 +25,7 @@ import type { DashboardData } from '@/lib/student-data'
 import { PageHeader } from '@/components/shared/page-header'
 import { GlassCard } from '@/components/shared/glass-card'
 import { StatCard } from '@/components/shared/stat-card'
+import { Reveal } from '@/components/shared/motion'
 import { PerformanceChart } from '@/components/dashboard/performance-chart'
 import { useCompanion } from '@/components/shell/companion-provider'
 import { Button } from '@/components/ui/button'
@@ -165,6 +165,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
           hint={`${data.overall.attended} of ${data.overall.total} classes`}
           accent="blue"
           delay={0}
+          inverted
         />
         <StatCard
           label="Current GPA"
@@ -201,18 +202,13 @@ export function DashboardView({ data }: { data: DashboardData }) {
               : 'No exams scheduled'
           }
           accent="rose"
-          delay={0.15}
+          delay={0.12}
         />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Performance card */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
-          className="lg:col-span-2"
-        >
+        <Reveal index={1} className="lg:col-span-2">
           <GlassCard className="p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -226,14 +222,10 @@ export function DashboardView({ data }: { data: DashboardData }) {
               <PerformanceChart data={data.weeklyAttendance} />
             </div>
           </GlassCard>
-        </motion.div>
+        </Reveal>
 
         {/* Quick actions */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        >
+        <Reveal index={2}>
           <GlassCard className="h-full p-5">
             <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Quick actions
@@ -349,17 +341,12 @@ export function DashboardView({ data }: { data: DashboardData }) {
               </ul>
             )}
           </GlassCard>
-        </motion.div>
+        </Reveal>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         {/* Attendance summary */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.3 }}
-          className="lg:col-span-2"
-        >
+        <Reveal index={3} className="lg:col-span-2">
           <GlassCard className="p-5 sm:p-6">
             <div className="flex items-end justify-between">
               <div>
@@ -385,7 +372,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                         <span
                           className={cn(
                             'text-xs font-semibold tabular-nums',
-                            danger ? 'text-neutral-500' : 'text-neutral-500',
+                            danger ? 'text-foreground' : 'text-neutral-600 dark:text-neutral-400',
                           )}
                         >
                           {s.pct}%
@@ -405,14 +392,10 @@ export function DashboardView({ data }: { data: DashboardData }) {
               })}
             </ul>
           </GlassCard>
-        </motion.div>
+        </Reveal>
 
         {/* Upcoming */}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.35 }}
-        >
+        <Reveal index={4}>
           <GlassCard className="p-5">
             <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Upcoming
@@ -431,7 +414,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                       key={a.id}
                       className="border-border hover:border-foreground flex items-start gap-3 rounded-xl border p-3 transition-colors"
                     >
-                      <span className="bg-muted text-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold">
+                      <span className="bg-card shadow-card flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-xs font-semibold tabular-nums">
                         {formatWallClockDate(a.dueDate, { day: '2-digit' })}
                       </span>
                       <div className="min-w-0 flex-1">
@@ -489,15 +472,11 @@ export function DashboardView({ data }: { data: DashboardData }) {
               Full timetable →
             </Link>
           </GlassCard>
-        </motion.div>
+        </Reveal>
       </div>
 
       {/* Announcements */}
-      <motion.div
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, delay: 0.4 }}
-      >
+      <Reveal index={5}>
         <GlassCard className="p-5 sm:p-6">
           <div className="flex items-end justify-between">
             <div>
@@ -536,7 +515,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                   </div>
                   <h3 className="text-sm leading-snug font-semibold">{a.title}</h3>
                   <p className="text-muted-foreground line-clamp-2 text-xs">{a.body}</p>
-                  <p className="text-muted-foreground/70 mt-auto text-[11px]">
+                  <p className="text-muted-foreground mt-auto text-[11px]">
                     {new Date(a.postedAt).toLocaleDateString('en-US', {
                       day: 'numeric',
                       month: 'short',
@@ -547,7 +526,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
             </div>
           )}
         </GlassCard>
-      </motion.div>
+      </Reveal>
     </div>
   )
 }

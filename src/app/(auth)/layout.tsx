@@ -5,6 +5,7 @@ import { GraduationCap } from 'lucide-react'
 import { ModeToggle } from '@/components/mode-toggle'
 import { accentCssVars } from '@/lib/branding'
 import { getTenantBrandingFromHost } from '@/lib/tenant-branding'
+import { FluidBlob } from '@/components/shared/motion'
 
 // Pre-login tenant branding (E3): on a college subdomain
 // (slug.<TENANT_ROOT_DOMAIN>) the login chrome carries the
@@ -16,9 +17,10 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   const tenant = await getTenantBrandingFromHost()
   return (
     <div
-      className="bg-muted relative flex min-h-screen flex-col overflow-hidden"
+      className="relative flex min-h-screen flex-col overflow-hidden"
       style={accentCssVars(tenant?.primaryColor) as React.CSSProperties | undefined}
     >
+      <FluidBlob />
       <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-5 sm:px-6">
         <Link href="/" className="flex items-center gap-2">
           <span className="bg-primary text-primary-foreground flex h-9 w-9 items-center justify-center rounded-[10px]">

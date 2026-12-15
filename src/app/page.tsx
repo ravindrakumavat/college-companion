@@ -19,6 +19,7 @@ import { LandingFaq } from '@/components/marketing/landing-faq'
 import { DashboardPreview } from '@/components/marketing/dashboard-preview'
 import { PublicFooter, PublicNav } from '@/components/marketing/public-shell'
 import { planCards } from '@/lib/pricing'
+import { FluidBlob } from '@/components/shared/motion'
 
 // Landing page (Phase 5, E4 honesty pass). Audience: a college
 // deciding whether to pilot. Every claim below maps to a shipped
@@ -142,8 +143,9 @@ export default function LandingPage() {
       <PublicNav />
 
       {/* Hero */}
-      <section className="mx-auto w-full max-w-7xl px-4 pt-20 pb-16 sm:px-6 sm:pt-32 lg:pt-36">
-        <div className="flex flex-col items-center gap-6 text-center">
+      <section className="relative mx-auto w-full max-w-7xl px-4 pt-20 pb-16 sm:px-6 sm:pt-32 lg:pt-36">
+        <FluidBlob parallax />
+        <div className="relative flex flex-col items-center gap-6 text-center">
           <span className="cal-chip animate-fade-in">
             <span className="bg-secondary rounded-md px-1.5 py-0.5 text-[11px] font-semibold tracking-[0.06em] uppercase">
               New
@@ -216,9 +218,9 @@ export default function LandingPage() {
             {features.map(({ icon: Icon, title, description }) => (
               <div
                 key={title}
-                className="animate-rise border-border bg-card rounded-3xl border p-8 transition-colors duration-150 hover:border-neutral-300 dark:hover:border-neutral-600"
+                className="animate-rise border-border bg-card shadow-card hover:shadow-card-hover rounded-3xl border p-8 transition-[transform,box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-neutral-300 dark:hover:border-neutral-600"
               >
-                <div className="border-border flex h-11 w-11 items-center justify-center rounded-full border">
+                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="mt-5 text-xl font-semibold tracking-[-0.01em]">{title}</h3>

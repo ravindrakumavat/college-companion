@@ -19,6 +19,9 @@ const jetbrains = JetBrains_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
   display: 'swap',
+  // Mono is used in a handful of places (times, codes) — don't let
+  // it compete with Inter for first-paint bandwidth.
+  preload: false,
 })
 
 // PWA (Phase 6, F2): manifest at src/app/manifest.webmanifest,
@@ -27,7 +30,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#f4f4f2',
+  themeColor: '#fafafa',
 }
 
 export const metadata: Metadata = {
@@ -103,7 +106,7 @@ export default async function RootLayout({
             </a>
             {children}
             <ServiceWorkerRegister />
-            <Toaster richColors closeButton position="top-right" />
+            <Toaster closeButton position="top-right" />
           </TooltipProvider>
         </ThemeProvider>
       </body>

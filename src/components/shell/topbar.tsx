@@ -42,7 +42,7 @@ export function Topbar({
 
   return (
     <>
-      <header className="border-border bg-background sticky top-0 z-30 border-b">
+      <header className="border-border bg-card sticky top-0 z-30 border-b">
         <div className="flex h-14 items-center gap-3 px-4 sm:px-6 md:h-16">
           <Button
             variant="ghost"

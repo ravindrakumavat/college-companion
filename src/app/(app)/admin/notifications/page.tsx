@@ -21,7 +21,7 @@ const PAGE_SIZE = 20
 const STATUS_STYLE: Record<(typeof STATUSES)[number], string> = {
   SENT: 'border-neutral-200 dark:border-neutral-700 bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
   LOGGED:
-    'border-neutral-200 dark:border-neutral-700 bg-neutral-500 text-neutral-700 dark:text-neutral-400',
+    'border-neutral-200 dark:border-neutral-700 bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
   FAILED:
     'border-neutral-200 dark:border-neutral-700 bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
   SUPPRESSED: 'bg-muted text-muted-foreground border-border',

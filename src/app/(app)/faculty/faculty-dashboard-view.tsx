@@ -14,7 +14,7 @@ import { Badge } from '@/components/ui/badge'
 
 const STATE_BADGE: Record<string, string> = {
   'not-started':
-    'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   marked:
     'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   locked: 'bg-muted text-muted-foreground border-border',
@@ -135,7 +135,7 @@ export function FacultyDashboardView({
                     {!lecture.published ? (
                       <Badge
                         variant="outline"
-                        className="border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300"
+                        className="border-neutral-300 bg-neutral-100 text-neutral-700 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
                       >
                         Unpublished
                       </Badge>

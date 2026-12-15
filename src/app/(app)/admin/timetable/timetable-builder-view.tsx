@@ -66,10 +66,13 @@ const TYPE_LABEL: Record<string, string> = {
 }
 
 const TYPE_BADGE: Record<string, string> = {
-  LECTURE: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
-  LAB: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
-  TUTORIAL: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
-  BREAK: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
+  LECTURE:
+    'border-neutral-300 bg-white text-neutral-900 shadow-card dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-50',
+  LAB: 'border-neutral-300 bg-neutral-100 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-700 dark:text-neutral-50',
+  TUTORIAL:
+    'border-neutral-400 border-dashed bg-neutral-50 text-neutral-900 dark:border-neutral-500 dark:bg-neutral-800 dark:text-neutral-50',
+  BREAK:
+    'border-neutral-300 bg-neutral-200 text-neutral-800 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-200',
 }
 
 /** Half-hour start/end options, 07:00–21:00. */
@@ -262,7 +265,7 @@ export function TimetableBuilderView({ data }: { data: AdminTimetableData }) {
                     {holidaysByDay[dayIndex]?.map((h) => (
                       <span
                         key={h.date}
-                        className="rounded-full border border-neutral-500 bg-neutral-500 px-2 py-0.5 text-[10px] font-semibold text-neutral-700 dark:text-neutral-300"
+                        className="rounded-full border border-neutral-300 bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
                         title={`${h.name} — no classes on ${formatHolidayDate(h.date)}`}
                       >
                         No classes {formatHolidayDate(h.date)}
@@ -302,7 +305,7 @@ export function TimetableBuilderView({ data }: { data: AdminTimetableData }) {
                             {!s.published ? (
                               <Badge
                                 variant="outline"
-                                className="border-neutral-500 bg-neutral-500 text-[10px] text-neutral-700 dark:text-neutral-300"
+                                className="border-neutral-300 bg-neutral-100 text-[10px] font-semibold text-neutral-700 dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-300"
                               >
                                 Unpublished
                               </Badge>

@@ -72,7 +72,7 @@ export function MobileTabBar({ shell }: { shell: ShellData }) {
                     layoutId="tab-active-dot"
                     aria-hidden
                     className="bg-foreground h-1 w-1 rounded-full"
-                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 34, mass: 0.9 }}
                   />
                 ) : (
                   <span aria-hidden className="h-1 w-1 rounded-full opacity-0" />

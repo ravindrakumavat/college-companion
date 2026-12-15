@@ -27,9 +27,9 @@ import { cn } from '@/lib/utils'
 const STATUSES: FeatureRequestStatus[] = ['NEW', 'PLANNED', 'BUILT', 'DECLINED']
 
 const statusStyle: Record<FeatureRequestStatus, string> = {
-  NEW: 'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
+  NEW: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   PLANNED:
-    'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   BUILT:
     'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   DECLINED:

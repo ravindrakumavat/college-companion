@@ -24,11 +24,19 @@ const dayLabels: Record<DayKey, string> = {
 
 type SlotType = 'lecture' | 'lab' | 'tutorial' | 'break'
 const typeStyle: Record<SlotType, string> = {
-  lecture: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
-  lab: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
-  tutorial: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
-  break: 'border-neutral-500 bg-neutral-500 text-neutral-700 dark:text-neutral-300',
+  // Differentiated grey fills (richness pass): every slot readable —
+  // title #242424 on white/#F0F0F0/#E5E5E5, meta #525252 (≥7:1).
+  lecture:
+    'border-neutral-300 bg-white text-neutral-900 shadow-card dark:border-neutral-600 dark:bg-neutral-800 dark:text-neutral-50',
+  lab: 'border-neutral-300 bg-neutral-100 text-neutral-900 dark:border-neutral-600 dark:bg-neutral-700 dark:text-neutral-50',
+  tutorial:
+    'border-neutral-400 border-dashed bg-neutral-50 text-neutral-900 dark:border-neutral-500 dark:bg-neutral-800 dark:text-neutral-50',
+  break:
+    'border-neutral-300 bg-neutral-200 text-neutral-800 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-200',
 }
+const examStyle =
+  'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900'
+const currentStyle = examStyle
 
 const typeIcon: Record<SlotType, React.ElementType> = {
   lecture: GraduationCap,
@@ -57,8 +65,12 @@ function timeToMin(t: string) {
 
 export function TimetableView({ data }: { data: TimetableData }) {
   // Real "today" (Mon–Sat columns only; Sunday has no classes).
-  const jsDay = new Date().getDay()
+  const now = new Date()
+  const jsDay = now.getDay()
   const today = jsDay === 0 ? null : days[(jsDay + 6) % 7]
+  const nowMin = now.getHours() * 60 + now.getMinutes()
+  const isCurrent = (d: DayKey, s: TimetableSlotView) =>
+    d === today && timeToMin(s.startTime) <= nowMin && nowMin < timeToMin(s.endTime)
 
   const grouped = useMemo(() => {
     const map: Record<DayKey, TimetableSlotView[]> = {
@@ -96,7 +108,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
       <PageHeader
         eyebrow="Timetable"
         title="Your week, at a glance"
-        description="Lectures, labs, tutorials and breaks — colour-coded so your schedule is readable from across the room."
+        description="Lectures, labs, tutorials and breaks for your section — today and the current class are highlighted in solid ink."
         actions={
           <a href="/api/timetable/ics" className={cn(buttonVariants({ size: 'sm' }), 'gap-1.5')}>
             <CalendarRange className="h-3.5 w-3.5" /> Sync to calendar
@@ -108,10 +120,16 @@ export function TimetableView({ data }: { data: TimetableData }) {
       <div className="space-y-4 lg:hidden">
         {days.map((d) => (
           <GlassCard key={d} className="overflow-hidden">
-            <div className="flex items-center justify-between border-b px-4 py-3">
+            <div
+              className={cn(
+                'flex items-center justify-between border-b px-4 py-3',
+                d === today &&
+                  'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900',
+              )}
+            >
               <p className="text-sm font-semibold">{dayLabels[d]}</p>
               {d === today ? (
-                <span className="bg-muted text-primary rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase">
+                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-neutral-900 uppercase dark:bg-neutral-900 dark:text-white">
                   Today
                 </span>
               ) : null}
@@ -125,18 +143,23 @@ export function TimetableView({ data }: { data: TimetableData }) {
                   const Icon = typeIcon[type]
                   return (
                     <li key={s.id} className="flex items-start gap-3 px-4 py-3">
-                      <div className="text-muted-foreground w-16 shrink-0 font-mono text-xs leading-tight">
+                      <div className="w-16 shrink-0 font-mono text-xs leading-tight font-medium text-neutral-600 dark:text-neutral-400">
                         <p>{s.startTime}</p>
                         <p>{s.endTime}</p>
                       </div>
-                      <div className={cn('flex-1 rounded-xl border p-3 text-sm', typeStyle[type])}>
-                        <div className="flex items-center gap-1.5 text-xs font-semibold opacity-80">
+                      <div
+                        className={cn(
+                          'flex-1 rounded-xl border p-3 text-sm',
+                          s.isExam || isCurrent(d, s) ? currentStyle : typeStyle[type],
+                        )}
+                      >
+                        <div className="flex items-center gap-1.5 text-xs font-semibold">
                           <Icon className="h-3.5 w-3.5" /> {type}
                           {s.isExam ? <span className="ml-1">· Exam</span> : null}
                         </div>
                         <p className="mt-1 font-semibold">{s.subject ?? s.title ?? '—'}</p>
-                        <p className="mt-0.5 text-xs opacity-80">{s.faculty ?? ''}</p>
-                        <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] opacity-80">
+                        <p className="mt-0.5 text-xs font-medium opacity-90">{s.faculty ?? ''}</p>
+                        <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] font-medium opacity-90">
                           <MapPin className="h-3 w-3" /> {s.room ?? '—'}
                         </p>
                       </div>
@@ -164,7 +187,9 @@ export function TimetableView({ data }: { data: TimetableData }) {
                 key={d}
                 className={cn(
                   'border-r p-3 text-center font-semibold last:border-r-0',
-                  d === today ? 'text-primary bg-muted' : '',
+                  d === today
+                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                    : 'bg-muted',
                 )}
               >
                 <p>{dayLabels[d]}</p>
@@ -184,7 +209,7 @@ export function TimetableView({ data }: { data: TimetableData }) {
                 return (
                   <div
                     key={i}
-                    className="text-muted-foreground h-16 border-b px-2 pt-1 text-[10px]"
+                    className="h-16 border-b border-neutral-200 px-2 pt-1 font-mono text-[10px] font-medium text-neutral-600 dark:border-neutral-800 dark:text-neutral-400"
                   >
                     {label}
                   </div>
@@ -194,9 +219,18 @@ export function TimetableView({ data }: { data: TimetableData }) {
 
             {/* Day columns */}
             {days.map((d) => (
-              <div key={d} className="relative border-r last:border-r-0">
+              <div
+                key={d}
+                className={cn(
+                  'relative border-r last:border-r-0',
+                  d === today && 'bg-neutral-100 dark:bg-neutral-900',
+                )}
+              >
                 {Array.from({ length: hours }).map((_, i) => (
-                  <div key={i} className="bg-card h-16 border-b" />
+                  <div
+                    key={i}
+                    className="h-16 border-b border-neutral-200 dark:border-neutral-800"
+                  />
                 ))}
                 {grouped[d].map((s) => {
                   const startMin = timeToMin(s.startTime)
@@ -213,21 +247,21 @@ export function TimetableView({ data }: { data: TimetableData }) {
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.3, delay: 0.1 }}
                       className={cn(
-                        'absolute right-1 left-1 overflow-hidden rounded-xl border p-2.5 text-[11px] leading-tight transition-[transform,opacity,background-color,border-color,color] duration-150 hover:z-10 hover:border-neutral-400 dark:hover:border-neutral-500',
-                        typeStyle[type],
+                        'hover:shadow-card-hover absolute right-1 left-1 overflow-hidden rounded-xl border p-2.5 text-[11px] leading-tight transition-[transform,box-shadow,border-color] duration-200 hover:z-10 hover:-translate-y-px',
+                        s.isExam || isCurrent(d, s) ? currentStyle : typeStyle[type],
                       )}
                       style={{ top: top + 2, height: Math.max(height - 4, 24) }}
                     >
-                      <div className="flex items-center gap-1 text-[10px] font-semibold opacity-80">
+                      <div className="flex items-center gap-1 text-[10px] font-semibold">
                         <Icon className="h-3 w-3" /> {s.startTime}
                       </div>
                       <p className="mt-0.5 line-clamp-2 font-semibold">
                         {s.subject ?? s.title ?? '—'}
                       </p>
-                      <p className="mt-0.5 line-clamp-1 text-[10px] opacity-80">
+                      <p className="mt-0.5 line-clamp-1 text-[10px] font-medium opacity-90">
                         {s.faculty ?? ''}
                       </p>
-                      <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] opacity-80">
+                      <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium opacity-90">
                         <MapPin className="h-2.5 w-2.5" /> {s.room ?? '—'}
                       </p>
                     </motion.div>
@@ -242,7 +276,10 @@ export function TimetableView({ data }: { data: TimetableData }) {
       {/* Legend */}
       <div className="flex flex-wrap items-center gap-4 text-xs">
         {(Object.keys(typeStyle) as SlotType[]).map((k) => (
-          <span key={k} className="text-muted-foreground inline-flex items-center gap-2">
+          <span
+            key={k}
+            className="inline-flex items-center gap-2 font-medium text-neutral-700 dark:text-neutral-300"
+          >
             <span className={cn('h-3 w-3 rounded border', typeStyle[k])} />
             <span className="capitalize">{k}</span>
           </span>
