@@ -49,10 +49,10 @@ const PLANS = ['CORE', 'PLUS', 'PRO'] as const
 
 const sessionStyle: Record<ImpersonationListItem['status'], string> = {
   ACTIVE:
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   ENDED: 'bg-muted text-muted-foreground border-border',
   EXPIRED:
-    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+    'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
 }
 
 function formatDateTime(iso: string): string {
@@ -230,7 +230,7 @@ export function TenantDetailView({
       />
 
       {tenant.isDemo ? (
-        <GlassCard className="flex flex-wrap items-start justify-between gap-3 border-sky-500/30 p-4">
+        <GlassCard className="flex flex-wrap items-start justify-between gap-3 border-neutral-500 p-4">
           <div>
             <p className="text-sm font-medium">Demo college — example data only</p>
             <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
@@ -272,8 +272,8 @@ export function TenantDetailView({
       ) : null}
 
       {tenant.status === 'SUSPENDED' ? (
-        <GlassCard className="flex items-start gap-3 border-rose-500/30 p-4">
-          <Ban className="mt-0.5 h-5 w-5 shrink-0 text-rose-500" />
+        <GlassCard className="flex items-start gap-3 border-neutral-500 p-4">
+          <Ban className="mt-0.5 h-5 w-5 shrink-0 text-neutral-500" />
           <p className="text-sm leading-relaxed">
             This college is suspended — read-only for everyone in it. Reason:{' '}
             <span className="font-medium">{tenant.suspensionReason ?? 'not recorded'}</span>
@@ -459,7 +459,7 @@ export function TenantDetailView({
             runs as their identity, is bannered, audited, and the college admins are notified.
           </p>
           {activeSession ? (
-            <div className="mt-5 space-y-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-4">
+            <div className="border-foreground bg-muted mt-5 space-y-3 rounded-lg border p-4">
               <p className="text-sm">
                 Active session: <span className="font-medium">{activeSession.targetName}</span> —{' '}
                 {activeSession.targetEmail} — ends{' '}

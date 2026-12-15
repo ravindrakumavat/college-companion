@@ -174,7 +174,7 @@ export function CompanionChat({
             key={m.id}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className={cn('flex gap-3', m.role === 'user' && 'flex-row-reverse')}
           >
             <span
@@ -224,7 +224,7 @@ export function CompanionChat({
                     onClick={() => giveFeedback(m, 'REPORTED')}
                     className={cn(
                       'text-muted-foreground hover:text-foreground disabled:opacity-60',
-                      m.feedback === 'REPORTED' && 'text-rose-500',
+                      m.feedback === 'REPORTED' && 'text-neutral-500',
                     )}
                   >
                     <Flag className="h-3.5 w-3.5" />
@@ -244,6 +244,7 @@ export function CompanionChat({
           <motion.div
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="flex gap-3"
           >
             <span className="bg-foreground text-background mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
@@ -267,7 +268,7 @@ export function CompanionChat({
                   key={s}
                   type="button"
                   onClick={() => send(s)}
-                  className="border-border hover:border-primary/40 hover:bg-primary/[0.03] h-full rounded-xl border px-3 py-2 text-left text-sm transition-colors"
+                  className="border-border hover:border-foreground hover:bg-primary/[0.03] h-full rounded-xl border px-3 py-2 text-left text-sm transition-colors"
                 >
                   {s}
                 </button>
@@ -285,11 +286,9 @@ export function CompanionChat({
         className="shrink-0 border-t p-4"
       >
         {unavailable ? (
-          <p className="bg-muted/60 rounded-xl px-3.5 py-3 text-sm leading-relaxed">
-            {unavailable}
-          </p>
+          <p className="bg-muted rounded-xl px-3.5 py-3 text-sm leading-relaxed">{unavailable}</p>
         ) : (
-          <div className="bg-muted/40 focus-within:ring-primary/30 flex items-end gap-2 rounded-2xl border p-1.5 transition-shadow focus-within:ring-2">
+          <div className="bg-muted focus-within:ring-ring flex items-end gap-2 rounded-2xl border p-1.5 transition-shadow focus-within:ring-2">
             <textarea
               rows={1}
               value={draft}

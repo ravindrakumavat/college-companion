@@ -24,12 +24,12 @@ import { AnimatedNumber, RevealInView } from '@/components/shared/motion'
 export function DashboardPreview() {
   return (
     <RevealInView className="relative">
-      <div className="border-border bg-card relative overflow-hidden rounded-3xl border shadow-[0_12px_40px_rgba(0,0,0,0.06)]">
+      <div className="border-border bg-card relative overflow-hidden rounded-3xl border shadow-sm">
         {/* Window chrome */}
         <div className="border-border flex items-center gap-2 border-b px-4 py-3">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-300" />
-          <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-300" />
+          <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />
+          <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />
+          <span className="h-2.5 w-2.5 rounded-full bg-neutral-300" />
           <span className="text-muted-foreground ml-3 hidden font-mono text-xs sm:inline">
             {SITE_HOST}/dashboard
           </span>
@@ -77,7 +77,7 @@ export function DashboardPreview() {
           </aside>
 
           {/* Main */}
-          <div className="bg-background/60 col-span-12 p-5 lg:col-span-9 xl:col-span-10">
+          <div className="bg-background col-span-12 p-5 lg:col-span-9 xl:col-span-10">
             <div className="flex items-center justify-between gap-3 pb-5">
               <div>
                 <p className="text-base font-semibold tracking-tight">College Insights</p>
@@ -86,7 +86,7 @@ export function DashboardPreview() {
                 </p>
               </div>
               <div className="flex items-center gap-2">
-                <div className="bg-muted/60 hidden items-center gap-2 rounded-lg px-3 py-2 text-xs sm:flex">
+                <div className="bg-muted hidden items-center gap-2 rounded-lg px-3 py-2 text-xs sm:flex">
                   <Search className="text-muted-foreground h-3.5 w-3.5" />
                   <span className="text-muted-foreground">Search…</span>
                 </div>
@@ -105,32 +105,32 @@ export function DashboardPreview() {
                 {
                   label: 'Attendance',
                   value: '92%',
-                  tint: 'from-emerald-100/90 to-card dark:from-emerald-400/10',
+                  tint: '',
                   delta: 'Marked this week',
                 },
                 {
                   label: 'At-risk students',
                   value: '24',
-                  tint: 'from-rose-100/90 to-card dark:from-rose-400/10',
+                  tint: '',
                   delta: 'Below 75%',
                 },
                 {
                   label: 'Complaints open',
                   value: '12',
-                  tint: 'from-amber-100/90 to-card dark:from-amber-400/10',
+                  tint: '',
                   delta: '3 past target',
                 },
                 {
                   label: 'Lectures',
                   value: '209',
-                  tint: 'from-sky-100/90 to-card dark:from-sky-400/10',
+                  tint: '',
                   delta: 'This term',
                 },
               ].map((s, i) => (
                 <div
                   key={s.label}
                   className={cn(
-                    'animate-rise border-border relative overflow-hidden rounded-2xl border bg-gradient-to-b p-3.5',
+                    'animate-rise border-border relative overflow-hidden rounded-2xl border p-3.5',
                     s.tint,
                   )}
                   style={{ animationDelay: `${i * 100}ms` }}
@@ -155,8 +155,8 @@ export function DashboardPreview() {
                 <svg viewBox="0 0 320 110" className="mt-3 h-24 w-full" aria-hidden="true">
                   <defs>
                     <linearGradient id="dpGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="oklch(0.68 0.13 235)" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="oklch(0.68 0.13 235)" stopOpacity="0" />
+                      <stop offset="0%" stopColor="oklch(0.25 0 0)" stopOpacity="0.22" />
+                      <stop offset="100%" stopColor="oklch(0.25 0 0)" stopOpacity="0" />
                     </linearGradient>
                   </defs>
                   <path
@@ -166,7 +166,7 @@ export function DashboardPreview() {
                   />
                   <path
                     d="M0,80 C40,60 80,84 120,58 S200,34 240,44 S300,26 320,30"
-                    className="stroke-[#0ea5e9]"
+                    className="stroke-foreground"
                     strokeWidth="2.5"
                     fill="none"
                     strokeLinecap="round"
@@ -174,7 +174,7 @@ export function DashboardPreview() {
                     strokeDasharray={1}
                     strokeDashoffset={1}
                     style={{
-                      animation: 'cc-line-draw 1.5s 0.25s cubic-bezier(0.22,1,0.36,1) forwards',
+                      animation: 'cc-line-draw 0.9s cubic-bezier(0.16,1,0.3,1) forwards',
                     }}
                   />
                 </svg>
@@ -202,11 +202,11 @@ export function DashboardPreview() {
                         className={cn(
                           'rounded-full px-1.5 py-0.5 text-[9px] font-semibold',
                           task.tone === 'rose' &&
-                            'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+                            'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
                           task.tone === 'amber' &&
-                            'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
+                            'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
                           task.tone === 'mint' &&
-                            'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
+                            'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
                         )}
                       >
                         {task.tone === 'mint' ? 'done' : task.tone === 'amber' ? 'next' : 'later'}

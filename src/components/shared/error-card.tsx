@@ -25,7 +25,7 @@ export function ErrorCard({
 }) {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-16 text-center">
-      <span className="bg-destructive/10 text-destructive ring-destructive/15 flex h-12 w-12 items-center justify-center rounded-2xl ring-1">
+      <span className="bg-destructive text-destructive ring-destructive flex h-12 w-12 items-center justify-center rounded-2xl ring-1">
         <TriangleAlert className="h-6 w-6" />
       </span>
       <h1 className="mt-5 text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
@@ -37,7 +37,7 @@ export function ErrorCard({
           <button
             type="button"
             onClick={onRetry}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium shadow-sm transition-colors"
+            className="bg-primary text-primary-foreground inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium shadow-sm transition-colors hover:bg-neutral-700 dark:hover:bg-neutral-300"
           >
             <RotateCcw className="h-4 w-4" />
             Try again

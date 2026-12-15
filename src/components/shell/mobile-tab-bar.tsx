@@ -4,6 +4,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Menu, Sparkles, X } from 'lucide-react'
+import { motion } from 'framer-motion'
 
 import { cn } from '@/lib/utils'
 import { primaryNav, adminNav, facultyNav, hodNav, platformNav } from '@/lib/nav'
@@ -36,7 +37,7 @@ export function MobileTabBar({ shell }: { shell: ShellData }) {
   const tabClass = (active: boolean) =>
     cn(
       'flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5',
-      'text-[10px] font-medium transition-colors duration-150 active:bg-muted',
+      'text-[10px] font-medium transition-[color,background-color,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] active:scale-[0.98] active:bg-muted',
       active ? 'text-foreground' : 'text-muted-foreground',
     )
 
@@ -66,13 +67,16 @@ export function MobileTabBar({ shell }: { shell: ShellData }) {
                 <span className="max-w-full truncate">
                   {item.title === 'Dashboard' ? 'Home' : item.title}
                 </span>
-                <span
-                  aria-hidden
-                  className={cn(
-                    'h-1 w-1 rounded-full transition-opacity duration-150',
-                    active ? 'bg-foreground opacity-100' : 'opacity-0',
-                  )}
-                />
+                {active ? (
+                  <motion.span
+                    layoutId="tab-active-dot"
+                    aria-hidden
+                    className="bg-foreground h-1 w-1 rounded-full"
+                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                ) : (
+                  <span aria-hidden className="h-1 w-1 rounded-full opacity-0" />
+                )}
               </Link>
             )
           })}
@@ -100,7 +104,7 @@ export function MobileTabBar({ shell }: { shell: ShellData }) {
             className="animate-fade-in absolute inset-0 bg-black/50"
             onClick={() => setDrawerOpen(false)}
           />
-          <div className="bg-sidebar absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col shadow-[0_12px_40px_rgba(0,0,0,0.12)]">
+          <div className="animate-drawer-in bg-sidebar absolute inset-y-0 left-0 flex w-[min(18rem,85vw)] flex-col shadow-sm">
             <button
               onClick={() => setDrawerOpen(false)}
               className="hover:bg-muted absolute top-3 right-3 z-10 flex h-11 w-11 items-center justify-center rounded-lg"

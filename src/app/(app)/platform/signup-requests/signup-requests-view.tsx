@@ -18,11 +18,11 @@ import { cn } from '@/lib/utils'
 
 const statusStyle: Record<SignupRequestItem['status'], string> = {
   PENDING:
-    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+    'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
   APPROVED:
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   REJECTED:
-    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
 }
 
 function formatDate(iso: string): string {
@@ -104,7 +104,7 @@ export function SignupRequestsView({ requests }: { requests: SignupRequestItem[]
                   </Badge>
                 </div>
                 {request.message ? (
-                  <p className="bg-muted/50 rounded-lg p-3 text-sm leading-relaxed">
+                  <p className="bg-muted rounded-lg p-3 text-sm leading-relaxed">
                     {request.message}
                   </p>
                 ) : null}

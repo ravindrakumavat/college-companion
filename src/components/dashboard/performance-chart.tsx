@@ -53,8 +53,8 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
       >
         <defs>
           <linearGradient id="attGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="oklch(0.68 0.13 235)" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="oklch(0.68 0.13 235)" stopOpacity="0" />
+            <stop offset="0%" stopColor="oklch(0.25 0 0)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="oklch(0.25 0 0)" stopOpacity="0" />
           </linearGradient>
         </defs>
 
@@ -100,12 +100,12 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
         {/* line */}
         <path
           d={buildPath()}
-          className="stroke-[#0ea5e9]"
+          className="stroke-foreground"
           strokeWidth={2.5}
           pathLength={1}
           strokeDasharray={1}
           strokeDashoffset={1}
-          style={{ animation: 'cc-line-draw 1.4s 0.2s cubic-bezier(0.22,1,0.36,1) forwards' }}
+          style={{ animation: 'cc-line-draw 0.9s cubic-bezier(0.16,1,0.3,1) forwards' }}
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -118,14 +118,14 @@ export function PerformanceChart({ data }: { data: AttendancePoint[] }) {
             cx={xs[i]}
             cy={yScale(d.attendance)}
             r="3.4"
-            className="animate-fade-in fill-[#0ea5e9]"
+            className="animate-fade-in fill-foreground"
           />
         ))}
       </svg>
 
       <div className="mt-2 flex items-center gap-4 text-xs">
         <span className="text-muted-foreground inline-flex items-center gap-2">
-          <span className={cn('h-2 w-2 rounded-full', 'bg-[#0ea5e9]')} />
+          <span className={cn('h-2 w-2 rounded-full', 'bg-foreground')} />
           Attendance
         </span>
       </div>

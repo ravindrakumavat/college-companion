@@ -57,11 +57,11 @@ const categoryIcon: Record<string, React.ElementType> = {
 }
 
 const statusBadge: Record<string, string> = {
-  OPEN: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300 border-amber-200 dark:border-amber-400/20',
+  OPEN: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   IN_PROGRESS:
-    'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-300 border-blue-200 dark:border-blue-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   RESOLVED:
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   CLOSED: 'bg-muted text-muted-foreground',
 }
 
@@ -73,9 +73,9 @@ const statusIcon: Record<string, React.ElementType> = {
 }
 
 const priorityTint: Record<string, string> = {
-  LOW: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
-  MEDIUM: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
-  HIGH: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+  LOW: 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300',
+  MEDIUM: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+  HIGH: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
 }
 
 function statusLabel(status: string) {
@@ -101,10 +101,10 @@ function historyLabel(h: ComplaintHistoryItem): string {
 
 const historyDot: Record<string, string> = {
   FILED: 'bg-primary',
-  STATUS_CHANGED: 'bg-amber-500',
-  ASSIGNED: 'bg-amber-500',
-  REPLY_ADDED: 'bg-cyan-500',
-  REOPENED: 'bg-rose-500',
+  STATUS_CHANGED: 'bg-neutral-500',
+  ASSIGNED: 'bg-neutral-500',
+  REPLY_ADDED: 'bg-neutral-500',
+  REOPENED: 'bg-neutral-500',
 }
 
 type ComplaintsData = {
@@ -262,12 +262,12 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
                   className={cn(
                     'group w-full rounded-2xl border p-4 text-left transition-[transform,opacity,background-color,border-color,color] duration-150',
                     isActive
-                      ? 'border-primary/40 bg-primary/[0.04] shadow-md'
-                      : 'border-border bg-card hover:border-primary/30 hover:bg-primary/[0.02]',
+                      ? 'border-foreground bg-muted shadow-sm'
+                      : 'border-border bg-card hover:border-foreground hover:bg-primary/[0.02]',
                   )}
                 >
                   <div className="flex items-start gap-3">
-                    <span className="bg-muted/60 text-muted-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+                    <span className="bg-muted text-muted-foreground flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
                       <Icon className="h-4 w-4" />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -452,7 +452,7 @@ export function ComplaintsView({ data }: { data: ComplaintsData }) {
                             }
                           }}
                           placeholder="Add an update or new info…"
-                          className="bg-muted/40 focus:border-primary/40 focus:ring-primary/20 mt-2 w-full rounded-xl border border-transparent px-3 py-2.5 text-sm transition-colors outline-none focus:bg-transparent focus:ring-2"
+                          className="bg-muted focus:border-foreground ring-ring mt-2 w-full rounded-xl border border-transparent px-3 py-2.5 text-sm transition-colors outline-none focus:bg-transparent focus:ring-2"
                         />
                         <div className="mt-2 flex items-center justify-end gap-2">
                           <Button size="sm" onClick={sendReply} disabled={isPending}>

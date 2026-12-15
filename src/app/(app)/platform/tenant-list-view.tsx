@@ -13,11 +13,11 @@ import { Badge } from '@/components/ui/badge'
 
 const statusStyle: Record<TenantListItem['status'], string> = {
   TRIAL:
-    'bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300 border-sky-200 dark:border-sky-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   ACTIVE:
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   SUSPENDED:
-    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
 }
 
 function formatDate(iso: string | null): string {
@@ -71,7 +71,7 @@ export function TenantListView({ tenants }: { tenants: TenantListItem[] }) {
               </thead>
               <tbody>
                 {tenants.map((t) => (
-                  <tr key={t.id} className="hover:bg-muted/50 border-b last:border-0">
+                  <tr key={t.id} className="hover:bg-muted border-b last:border-0">
                     <td className="px-4 py-3">
                       <Link
                         href={`/platform/colleges/${t.id}`}
@@ -82,7 +82,7 @@ export function TenantListView({ tenants }: { tenants: TenantListItem[] }) {
                         {t.isDemo ? (
                           <Badge
                             variant="outline"
-                            className="border-sky-200 bg-sky-100 text-sky-700 dark:border-sky-400/20 dark:bg-sky-400/15 dark:text-sky-300"
+                            className="border-neutral-200 bg-neutral-100 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
                           >
                             Demo
                           </Badge>

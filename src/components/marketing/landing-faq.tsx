@@ -23,7 +23,7 @@ export function LandingFaq({ items }: { items: FaqItem[] }) {
               aria-expanded={isOpen}
               className={cn(
                 'group flex w-full items-center justify-between gap-4 px-5 py-5 text-left transition-colors',
-                'hover:bg-muted/50',
+                'hover:bg-muted',
               )}
             >
               <span className="text-sm font-medium sm:text-base">{item.q}</span>

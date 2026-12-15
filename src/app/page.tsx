@@ -198,7 +198,7 @@ export default function LandingPage() {
           >
             <Sparkles className="mr-1.5 h-3 w-3" /> Free pilot — one department, one term
           </Badge>
-          <h1 className="animate-rise max-w-4xl text-4xl font-semibold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
+          <h1 className="animate-heading max-w-4xl text-4xl font-semibold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl">
             Your whole college, in one workspace.
           </h1>
           <p className="text-muted-foreground max-w-2xl text-base sm:text-lg">
@@ -219,13 +219,13 @@ export default function LandingPage() {
           </div>
           <div className="text-muted-foreground flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-4 text-xs">
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Flat yearly fee per college
+              <CheckCircle2 className="h-3.5 w-3.5 text-neutral-500" /> Flat yearly fee per college
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Students never pay
+              <CheckCircle2 className="h-3.5 w-3.5 text-neutral-500" /> Students never pay
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" /> Invite-only accounts, your
+              <CheckCircle2 className="h-3.5 w-3.5 text-neutral-500" /> Invite-only accounts, your
               data stays yours
             </span>
           </div>
@@ -241,7 +241,7 @@ export default function LandingPage() {
       </section>
 
       {/* Features */}
-      <section id="features" className="bg-muted/30 border-y">
+      <section id="features" className="bg-muted border-y">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">
@@ -259,9 +259,9 @@ export default function LandingPage() {
             {features.map(({ icon: Icon, title, description }) => (
               <div
                 key={title}
-                className="animate-rise group border-border bg-card hover:border-foreground/20 relative overflow-hidden rounded-2xl border p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[transform,border-color] duration-150 hover:-translate-y-0.5"
+                className="animate-rise group border-border bg-card hover:border-foreground relative overflow-hidden rounded-2xl border p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-[transform,border-color] duration-150 hover:-translate-y-0.5"
               >
-                <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300">
+                <div className="relative flex h-11 w-11 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="relative mt-4 text-lg font-semibold tracking-tight">{title}</h3>
@@ -303,7 +303,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="border-border bg-card relative overflow-hidden rounded-3xl border p-6 shadow-[0_12px_40px_rgba(0,0,0,0.06)]">
+          <div className="border-border bg-card relative overflow-hidden rounded-3xl border p-6 shadow-sm">
             <ol className="relative space-y-5">
               {pilotSteps.map((s) => (
                 <li key={s.n} className="flex gap-3">
@@ -322,7 +322,7 @@ export default function LandingPage() {
       </section>
 
       {/* Pricing teaser */}
-      <section className="bg-muted/30 border-y">
+      <section className="bg-muted border-y">
         <div className="mx-auto w-full max-w-6xl px-4 py-20 sm:px-6">
           <div className="mx-auto max-w-2xl text-center">
             <p className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">

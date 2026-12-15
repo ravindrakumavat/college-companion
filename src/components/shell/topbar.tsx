@@ -60,7 +60,7 @@ export function Topbar({
               type="search"
               placeholder="Search subjects, assignments, complaints…"
               aria-label="Search subjects, assignments, complaints"
-              className="bg-muted/60 focus:border-ring/50 focus:ring-ring/20 focus:bg-card h-10 w-full rounded-lg border border-transparent pr-3 pl-9 text-sm transition-colors duration-150 outline-none focus:ring-2"
+              className="bg-muted focus:border-ring focus:ring-ring focus:bg-card h-10 w-full rounded-lg border border-transparent pr-3 pl-9 text-sm transition-colors duration-150 outline-none focus:ring-2"
             />
             <kbd className="border-border bg-background text-muted-foreground absolute top-1/2 right-2 hidden -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[10px] sm:inline-flex">
               ⌘K

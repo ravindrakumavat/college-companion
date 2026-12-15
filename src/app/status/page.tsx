@@ -41,7 +41,7 @@ export default async function StatusPage() {
       <div className="bg-card mt-8 rounded-2xl border p-6">
         <div className="flex items-center gap-3">
           {report.ok ? (
-            <CheckCircle2 className="h-8 w-8 text-emerald-600" aria-hidden />
+            <CheckCircle2 className="h-8 w-8 text-neutral-600" aria-hidden />
           ) : (
             <XCircle className="text-destructive h-8 w-8" aria-hidden />
           )}

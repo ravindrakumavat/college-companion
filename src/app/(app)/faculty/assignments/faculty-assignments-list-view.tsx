@@ -36,9 +36,9 @@ type StatusKey = (typeof STATUS_FILTERS)[number]['key']
 const statusStyle: Record<FacultyAssignmentListItem['status'], string> = {
   DRAFT: 'bg-muted text-muted-foreground border-border',
   PUBLISHED:
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   CLOSED:
-    'bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-400/20',
+    'bg-neutral-500 text-neutral-700 dark:text-neutral-400 border-neutral-200 dark:border-neutral-700',
 }
 
 export function FacultyAssignmentsListView({

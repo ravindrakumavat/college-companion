@@ -25,7 +25,7 @@ export function GlassCard({
         'bg-card text-card-foreground border-border rounded-2xl border',
         'shadow-[0_1px_2px_rgba(0,0,0,0.04)]',
         interactive &&
-          'hover:border-foreground/20 cursor-pointer transition-[transform,border-color] duration-150 hover:-translate-y-0.5',
+          'hover:border-foreground cursor-pointer transition-[transform,border-color] duration-150 hover:-translate-y-0.5',
         className,
       )}
       {...props}

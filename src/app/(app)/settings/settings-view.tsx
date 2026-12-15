@@ -92,7 +92,7 @@ function Row({
   return (
     <div className="flex items-start justify-between gap-6 py-4">
       <div className="flex gap-3">
-        <span className="bg-primary/10 text-primary mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
+        <span className="bg-muted text-primary mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg">
           <Icon className="h-4 w-4" />
         </span>
         <div>
@@ -407,7 +407,7 @@ export function SettingsView({ vapidPublicKey }: { vapidPublicKey: string | null
                   key={it.label}
                   className={`group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${
                     it.active
-                      ? 'bg-primary/10 text-primary'
+                      ? 'bg-muted text-primary'
                       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                   }`}
                 >
@@ -426,7 +426,7 @@ export function SettingsView({ vapidPublicKey }: { vapidPublicKey: string | null
           transition={{ duration: 0.4, delay: 0.1 }}
           className="lg:col-span-2"
         >
-          <GlassCard className="divide-border/60 divide-y px-5 py-2 sm:px-6">
+          <GlassCard className="divide-border divide-y px-5 py-2 sm:px-6">
             <Row
               icon={Monitor}
               title="Theme"

@@ -50,14 +50,14 @@ function refusalText(label: string, parts: DependentPart[]): string | null {
 }
 
 const SUBJECT_COLOR_DOT: Record<string, string> = {
-  sky: 'bg-sky-500',
-  teal: 'bg-teal-500',
+  sky: 'bg-neutral-900',
+  teal: 'bg-neutral-700',
   // Legacy rows stored before the Sentinel palette swap.
-  violet: 'bg-teal-500',
-  emerald: 'bg-emerald-500',
-  amber: 'bg-amber-500',
-  rose: 'bg-rose-500',
-  cyan: 'bg-cyan-500',
+  violet: 'bg-neutral-700',
+  emerald: 'bg-neutral-500',
+  amber: 'bg-neutral-400',
+  rose: 'bg-neutral-600',
+  cyan: 'bg-neutral-300',
 }
 
 function formatDate(iso: string): string {
@@ -433,7 +433,7 @@ export function StructureView({
               {t.isActive ? (
                 <Badge
                   variant="outline"
-                  className="border-emerald-200 bg-emerald-100 text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/15 dark:text-emerald-300"
+                  className="border-neutral-200 bg-neutral-100 text-neutral-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
                 >
                   Active
                 </Badge>
@@ -493,7 +493,7 @@ export function StructureView({
             <span className="flex min-w-0 items-center gap-2">
               {s.color ? (
                 <span
-                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${SUBJECT_COLOR_DOT[s.color] ?? 'bg-slate-400'}`}
+                  className={`h-2.5 w-2.5 shrink-0 rounded-full ${SUBJECT_COLOR_DOT[s.color] ?? 'bg-neutral-400'}`}
                 />
               ) : null}
               <span className="min-w-0">

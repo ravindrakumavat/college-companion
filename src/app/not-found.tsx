@@ -8,7 +8,7 @@ import { Home, SearchX } from 'lucide-react'
 export default function NotFound() {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 py-16 text-center">
-      <span className="bg-primary/10 text-primary ring-primary/15 flex h-12 w-12 items-center justify-center rounded-2xl ring-1">
+      <span className="bg-muted text-primary ring-ring flex h-12 w-12 items-center justify-center rounded-2xl ring-1">
         <SearchX className="h-6 w-6" />
       </span>
       <p className="text-muted-foreground mt-5 text-sm font-semibold tracking-widest uppercase">
@@ -24,7 +24,7 @@ export default function NotFound() {
       <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
         <Link
           href="/"
-          className="bg-primary text-primary-foreground hover:bg-primary/90 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium shadow-sm transition-colors"
+          className="bg-primary text-primary-foreground inline-flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium shadow-sm transition-colors hover:bg-neutral-700 dark:hover:bg-neutral-300"
         >
           <Home className="h-4 w-4" />
           Back to home

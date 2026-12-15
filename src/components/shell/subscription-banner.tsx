@@ -18,8 +18,8 @@ export function SubscriptionBanner({
       role="alert"
       className={
         readOnly
-          ? 'flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-red-500/40 bg-red-500 px-4 py-2.5 text-red-50 sm:px-6'
-          : 'flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-amber-500/40 bg-amber-500 px-4 py-2.5 text-amber-950 sm:px-6'
+          ? 'flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-neutral-900 bg-neutral-900 px-4 py-2.5 text-white sm:px-6'
+          : 'border-border bg-muted text-foreground flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-2.5 sm:px-6'
       }
     >
       <span className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
@@ -33,7 +33,7 @@ export function SubscriptionBanner({
       {isAdmin ? (
         <Link
           href="/admin/billing"
-          className="shrink-0 rounded-md bg-black/20 px-3 py-1 text-sm font-semibold underline-offset-2 hover:underline"
+          className="shrink-0 rounded-md bg-neutral-800 px-3 py-1 text-sm font-semibold underline-offset-2 hover:underline"
         >
           Billing
         </Link>

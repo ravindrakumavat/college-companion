@@ -37,7 +37,7 @@ import { Switch } from '@/components/ui/switch'
 // default must NOT pin a colour the admin never chose.
 
 const HEX_6 = /^#[0-9a-fA-F]{6}$/
-const THEME_DEFAULT_COLOR = '#2563eb'
+const THEME_DEFAULT_COLOR = '#1c1c1e'
 
 /** The quota module is server-only, so the client formats locally
  * (same spelling as the quota check's message). */
@@ -329,7 +329,7 @@ export default function SettingsForm({
             </Button>
           </div>
           {!colorValid ? (
-            <p className="text-destructive text-xs">Enter a hex colour like #1D4ED8.</p>
+            <p className="text-destructive text-xs">Enter a hex colour like #1C1C1E.</p>
           ) : (
             <p className="text-muted-foreground text-xs">
               Applied to accent elements (buttons, links, highlights). It does not retheme the whole

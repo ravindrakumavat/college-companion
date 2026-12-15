@@ -31,7 +31,7 @@ export function usePrefersReducedMotion() {
  */
 export function AnimatedNumber({
   value,
-  duration = 1100,
+  duration = 900,
   className,
 }: {
   value: string | number
@@ -73,7 +73,7 @@ export function AnimatedNumber({
     const t0 = performance.now()
     const tick = (t: number) => {
       const p = Math.min(1, (t - t0) / duration)
-      const eased = 1 - Math.pow(1 - p, 3)
+      const eased = p >= 1 ? 1 : 1 - Math.pow(2, -10 * p)
       if (p >= 1) {
         node.textContent = text
         return
@@ -118,7 +118,7 @@ export function Reveal({
   return (
     <div
       className={cn('animate-rise', className)}
-      style={{ animationDelay: `${Math.min(index, 8) * 90}ms` }}
+      style={{ animationDelay: `${Math.min(index, 8) * 75}ms` }}
     >
       {children}
     </div>
@@ -148,9 +148,13 @@ export function RevealInView({
 }) {
   const ref = React.useRef<HTMLDivElement>(null)
   const [shown, setShown] = React.useState(false)
+  // Content is visible in SSR/no-JS; only hide once JS arms the
+  // observer, so a script failure never blanks the page.
+  const [armed, setArmed] = React.useState(false)
   React.useEffect(() => {
     const node = ref.current
     if (!node) return
+    setArmed(true)
     const io = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) {
@@ -164,7 +168,10 @@ export function RevealInView({
     return () => io.disconnect()
   }, [])
   return (
-    <div ref={ref} className={cn(shown && 'animate-rise', !shown && 'opacity-0', className)}>
+    <div
+      ref={ref}
+      className={cn(shown && 'animate-rise', armed && !shown && 'opacity-0', className)}
+    >
       {children}
     </div>
   )

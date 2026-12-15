@@ -35,7 +35,7 @@ export function ImpersonationBanner({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-amber-500/40 bg-amber-500 px-4 py-2.5 text-amber-950 sm:px-6"
+      className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-neutral-900 bg-neutral-900 px-4 py-2.5 text-white sm:px-6"
     >
       <span className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium">
         <ShieldAlert className="h-4 w-4 shrink-0" />

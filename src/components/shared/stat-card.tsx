@@ -20,55 +20,15 @@ type StatCardProps = {
   trend?: { value: string; positive?: boolean }
   hint?: string
   delay?: number
+  // Accepted for caller compatibility; the solid monochrome theme
+  // renders every stat card identically (white card, neutral chip).
   accent?: 'blue' | 'cyan' | 'emerald' | 'amber' | 'rose' | 'ink'
 }
 
-/**
- * Sentinel pastel tints: a soft wash at the top of the card fading
- * into the card surface, with a matching icon chip. Text stays ink
- * on white, so contrast holds in both themes.
- */
-const accentMap: Record<NonNullable<StatCardProps['accent']>, { tint: string; chip: string }> = {
-  blue: {
-    tint: 'from-sky-100/80 dark:from-sky-400/10',
-    chip: 'bg-sky-100 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300',
-  },
-  cyan: {
-    tint: 'from-cyan-100/80 dark:from-cyan-400/10',
-    chip: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300',
-  },
-  emerald: {
-    tint: 'from-emerald-100/80 dark:from-emerald-400/10',
-    chip: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300',
-  },
-  amber: {
-    tint: 'from-amber-100/90 dark:from-amber-400/10',
-    chip: 'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300',
-  },
-  rose: {
-    tint: 'from-rose-100/80 dark:from-rose-400/10',
-    chip: 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
-  },
-  ink: {
-    tint: 'from-neutral-200/70 dark:from-neutral-400/10',
-    chip: 'bg-foreground text-background',
-  },
-}
-
-export function StatCard({
-  label,
-  value,
-  icon,
-  trend,
-  hint,
-  delay = 0,
-  accent = 'blue',
-}: StatCardProps) {
+export function StatCard({ label, value, icon, trend, hint, delay = 0 }: StatCardProps) {
   return (
     <div className="animate-rise h-full" style={{ animationDelay: `${delay * 1000}ms` }}>
-      <GlassCard
-        className={cn('to-card h-full bg-gradient-to-b p-4 sm:p-5', accentMap[accent].tint)}
-      >
+      <GlassCard className="h-full p-4 sm:p-5">
         <div className="flex items-start justify-between gap-3">
           <div className="space-y-1.5">
             <p className="text-muted-foreground text-[10px] font-bold tracking-[0.12em] uppercase">
@@ -79,7 +39,7 @@ export function StatCard({
             </p>
             {hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
           </div>
-          <div className={cn('hidden rounded-xl p-2.5 min-[400px]:block', accentMap[accent].chip)}>
+          <div className="bg-muted text-foreground hidden rounded-xl p-2.5 min-[400px]:block">
             {icon}
           </div>
         </div>
@@ -89,8 +49,8 @@ export function StatCard({
               className={cn(
                 'inline-flex items-center gap-0.5 rounded-full px-2 py-0.5',
                 trend.positive
-                  ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300'
-                  : 'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300',
+                  ? 'bg-foreground text-background'
+                  : 'border-border text-foreground border',
               )}
             >
               {trend.positive ? (

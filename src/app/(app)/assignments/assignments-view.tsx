@@ -69,13 +69,13 @@ type StatusKey = (typeof STATUS_FILTERS)[number]['key']
 
 const statusStyle: Record<AssignmentListItem['status'], string> = {
   pending:
-    'bg-amber-100 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300 border-amber-200 dark:border-amber-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   submitted:
-    'bg-cyan-100 text-cyan-700 dark:bg-cyan-400/15 dark:text-cyan-300 border-cyan-200 dark:border-cyan-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   graded:
-    'bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300 border-emerald-200 dark:border-emerald-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
   overdue:
-    'bg-rose-100 text-rose-700 dark:bg-rose-400/15 dark:text-rose-300 border-rose-200 dark:border-rose-400/20',
+    'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700',
 }
 
 function daysFromNow(iso: string) {
@@ -201,7 +201,7 @@ export function AssignmentsView({
 
       {/* Toolbar */}
       <GlassCard className="flex flex-wrap items-center gap-3 p-3">
-        <div className="bg-muted/60 flex flex-1 items-center gap-2 rounded-lg px-3">
+        <div className="bg-muted flex flex-1 items-center gap-2 rounded-lg px-3">
           <Search className="text-muted-foreground h-4 w-4" />
           <input
             type="search"
@@ -212,7 +212,7 @@ export function AssignmentsView({
             className="h-9 w-full bg-transparent text-sm outline-none"
           />
         </div>
-        <div className="bg-muted/60 flex items-center gap-1 rounded-lg p-0.5 text-xs">
+        <div className="bg-muted flex items-center gap-1 rounded-lg p-0.5 text-xs">
           {STATUS_FILTERS.map((f) => (
             <button
               key={f.key}
@@ -314,7 +314,7 @@ export function AssignmentsView({
                         Resubmit
                       </Button>
                     ) : a.status === 'overdue' ? (
-                      <span className="text-xs font-medium text-rose-500">Past due</span>
+                      <span className="text-xs font-medium text-neutral-500">Past due</span>
                     ) : (
                       <Button
                         size="sm"
@@ -381,7 +381,7 @@ export function AssignmentsView({
               <Label htmlFor="file">Attach file</Label>
               <label
                 htmlFor="file"
-                className="border-border hover:border-primary/40 hover:bg-primary/[0.03] flex h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"
+                className="border-border hover:border-foreground hover:bg-primary/[0.03] flex h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed text-sm transition-colors"
               >
                 <Paperclip className="text-muted-foreground h-4 w-4" />
                 <span className="text-muted-foreground text-xs">

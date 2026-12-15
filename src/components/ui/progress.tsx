@@ -64,7 +64,7 @@ function ProgressIndicator({ className }: { className?: string }) {
       data-slot="progress-indicator"
       aria-hidden="true"
       className={cn(
-        'h-full w-full origin-left rounded-full bg-gradient-to-r from-sky-400 to-emerald-400',
+        'bg-foreground h-full w-full origin-left rounded-full',
         'transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]',
         className,
       )}
