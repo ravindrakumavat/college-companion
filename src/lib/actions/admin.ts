@@ -10,7 +10,7 @@ import {
   type CollegeAdminContext,
 } from '@/lib/auth-server'
 import { writeAudit } from '@/lib/auth-lockout'
-import { sendInviteEmail } from '@/lib/invite'
+import { resendInviteEmail } from '@/lib/invite'
 import { isEmailConfigured } from '@/lib/email'
 import { prisma } from '@/lib/prisma'
 
@@ -1770,7 +1770,10 @@ export async function resendInvite(formData: FormData): Promise<ActionResult> {
       return { ok: false, message: 'This account is already activated.' }
     }
     try {
-      await sendInviteEmail(target.email)
+      // resendInviteEmail (not sendInviteEmail): resets emailVerified
+      // for a stuck invitee who verified an earlier link without
+      // being signed in — see lib/invite.ts.
+      await resendInviteEmail(target.id, target.email)
     } catch {
       return {
         ok: false,

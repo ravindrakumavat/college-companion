@@ -539,6 +539,12 @@ export const auth = betterAuth({
   },
   emailVerification: {
     sendOnSignUp: true,
+    // Invite activation depends on this: the emailed link must verify
+    // AND sign the invitee in before landing on /activate, which
+    // requires a session. Without it the email is marked verified,
+    // /activate bounces to /login, and the invitee — whose password
+    // is a random placeholder — can never get in.
+    autoSignInAfterVerification: true,
     expiresIn: VERIFICATION_EXPIRES_IN_SECONDS,
     sendVerificationEmail: async ({ user, url }) => {
       const email = verificationEmail({
