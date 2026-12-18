@@ -1,12 +1,13 @@
 import 'server-only'
 
-import { APIError, betterAuth } from 'better-auth'
+import { APIError, betterAuth, type BetterAuthOptions, type DBAdapter } from 'better-auth'
 import { setShouldSkipSessionRefresh } from 'better-auth/api'
 import { prismaAdapter } from 'better-auth/adapters/prisma'
 import { twoFactor } from 'better-auth/plugins'
 import bcrypt from 'bcryptjs'
 
 import { prisma } from './prisma'
+import { resolveNonUniqueUpdate, type NonUniqueUpdateTarget } from './auth-adapter'
 import { SITE_URL } from './site'
 import { resetPasswordEmail, sendAuthEmail, verificationEmail, type SendEmailResult } from './email'
 import { bestEffort } from './action-result'
@@ -486,7 +487,38 @@ async function blockTwoFactorDisableForStaff(ctx: { headers?: HeadersInit }): Pr
 }
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, { provider: 'postgresql' }),
+  // Wrapped adapter: Better Auth updates users by email alone (email
+  // verification), but our email is only unique per college, so the
+  // prisma adapter's unique-update path 500s. Intercept those updates,
+  // resolve the row id, rewrite the where to id. See auth-adapter.ts.
+  database: (options: BetterAuthOptions) => {
+    const adapter = prismaAdapter(prisma, { provider: 'postgresql' })(options)
+    const findIds = async (target: NonUniqueUpdateTarget) => {
+      const equals = target.insensitive
+        ? { equals: target.value, mode: 'insensitive' as const }
+        : target.value
+      // take: 2 — only need to distinguish 0 / 1 / many.
+      if (target.model === 'user') {
+        return prisma.user.findMany({ where: { email: equals }, select: { id: true }, take: 2 })
+      }
+      return prisma.verification.findMany({
+        where: { identifier: equals },
+        select: { id: true },
+        take: 2,
+      })
+    }
+    return {
+      ...adapter,
+      // modelKey is passed at runtime but absent from DBAdapter's
+      // update signature.
+      update: async (args: Parameters<DBAdapter['update']>[0] & { modelKey?: string }) => {
+        const resolved = await resolveNonUniqueUpdate(args, findIds)
+        if (resolved.kind === 'not-found') return null
+        if (resolved.kind === 'rewrite') return adapter.update({ ...args, where: resolved.where })
+        return adapter.update(args)
+      },
+    }
+  },
   // Auth callback + emailed-link base. BETTER_AUTH_URL wins when set;
   // otherwise the APP_URL-derived SITE_URL in production (so attaching
   // the real domain is one env change) and localhost in development.
