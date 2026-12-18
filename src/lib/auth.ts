@@ -7,7 +7,14 @@ import { twoFactor } from 'better-auth/plugins'
 import bcrypt from 'bcryptjs'
 
 import { prisma } from './prisma'
-import { resolveNonUniqueUpdate, type NonUniqueUpdateTarget } from './auth-adapter'
+import {
+  decodeVerifyEmailHint,
+  findIdsWithHint,
+  hintedFindOneWhere,
+  resolveNonUniqueUpdate,
+  verifyEmailHint,
+  type NonUniqueUpdateTarget,
+} from './auth-adapter'
 import { SITE_URL } from './site'
 import { resetPasswordEmail, sendAuthEmail, verificationEmail, type SendEmailResult } from './email'
 import { bestEffort } from './action-result'
@@ -112,6 +119,27 @@ function isTwoFactorDisableEndpoint(ctx: { request?: Request; path?: string }): 
 
 function isChangePasswordEndpoint(ctx: { request?: Request; path?: string }): boolean {
   return endpointPath(ctx).endsWith('/change-password')
+}
+
+function isVerifyEmailEndpoint(ctx: { request?: Request; path?: string }): boolean {
+  return endpointPath(ctx).endsWith('/verify-email')
+}
+
+// Stash the token's userId/email as the adapter disambiguation hint
+// (see auth-adapter.ts for the trust reasoning). enterWith persists
+// into the endpoint because dispatch runs hooks + endpoint in one
+// async context; the after hook clears it.
+function stashVerifyEmailHint(ctx: { request?: Request; query?: { token?: unknown } }): void {
+  let token: unknown = ctx.query?.token
+  if (typeof token !== 'string' && ctx.request) {
+    try {
+      token = new URL(ctx.request.url).searchParams.get('token') ?? undefined
+    } catch {
+      token = undefined
+    }
+  }
+  const hint = decodeVerifyEmailHint(token)
+  if (hint) verifyEmailHint.enterWith(hint)
 }
 
 // True while an admin-invited account has not set its first password.
@@ -498,17 +526,33 @@ export const auth = betterAuth({
         ? { equals: target.value, mode: 'insensitive' as const }
         : target.value
       // take: 2 — only need to distinguish 0 / 1 / many.
-      if (target.model === 'user') {
-        return prisma.user.findMany({ where: { email: equals }, select: { id: true }, take: 2 })
+      const plainFindIds = async (t: NonUniqueUpdateTarget) => {
+        if (t.model === 'user') {
+          return prisma.user.findMany({ where: { email: equals }, select: { id: true }, take: 2 })
+        }
+        return prisma.verification.findMany({
+          where: { identifier: equals },
+          select: { id: true },
+          take: 2,
+        })
       }
-      return prisma.verification.findMany({
-        where: { identifier: equals },
-        select: { id: true },
-        take: 2,
-      })
+      // Verify-email hint picks the token's own row among duplicate
+      // emails; everything else keeps refuse-to-guess.
+      return findIdsWithHint(
+        target,
+        verifyEmailHint.getStore(),
+        (id) => prisma.user.findUnique({ where: { id }, select: { id: true, email: true } }),
+        plainFindIds,
+      )
     }
     return {
       ...adapter,
+      // findUserByEmail during verify-email: narrow to the hinted row
+      // so another college's same-email account is never returned.
+      findOne: async (args: Parameters<DBAdapter['findOne']>[0] & { modelKey?: string }) => {
+        const where = hintedFindOneWhere(args, verifyEmailHint.getStore())
+        return adapter.findOne(where ? { ...args, where } : args)
+      },
       // modelKey is passed at runtime but absent from DBAdapter's
       // update signature.
       update: async (args: Parameters<DBAdapter['update']>[0] & { modelKey?: string }) => {
@@ -628,6 +672,9 @@ export const auth = betterAuth({
     // endpoints a support token must never reach, and stashes a
     // sign-out for the after hook.
     before: async (ctx) => {
+      if (isVerifyEmailEndpoint(ctx)) {
+        stashVerifyEmailHint(ctx as { request?: Request; query?: { token?: unknown } })
+      }
       // Impersonation gate (S1 fix round). A token that was ever a
       // support token can never mutate the target's account — not
       // while active, and not after the session ended or expired,
@@ -737,6 +784,7 @@ export const auth = betterAuth({
     // runner has no `?.` here, unlike the before-hook runner). Verified
     // in node_modules/better-auth/dist/api/dispatch.mjs runAfterHooks.
     after: async (ctx) => {
+      if (isVerifyEmailEndpoint(ctx)) verifyEmailHint.enterWith(undefined)
       // Sign-out during impersonation ends the row and restores the
       // super-admin (S1 fix round). The returned headers are merged
       // into the response — see endImpersonationOnSignOut.
