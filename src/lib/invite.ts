@@ -86,3 +86,22 @@ export async function sendInviteEmail(email: string): Promise<void> {
     body: { email, callbackURL: '/activate' },
   })
 }
+
+// Re-send for an account that already exists and is still pending
+// activation. Resets emailVerified first: an invitee who clicked an
+// earlier link before autoSignInAfterVerification was enabled is
+// verified but has no session and no usable password, and Better
+// Auth silently no-ops sendVerificationEmail for verified users —
+// so without the reset the re-send would send nothing and the
+// account would stay stuck forever. Scoped by user id (not email,
+// which can repeat across colleges) and to mustSetPassword accounts
+// only, so an activated account can never be unverified this way.
+// Callers have already authorised the re-send (college admin of the
+// target's college); audit stays with the caller.
+export async function resendInviteEmail(userId: string, email: string): Promise<void> {
+  await prisma.user.updateMany({
+    where: { id: userId, mustSetPassword: true },
+    data: { emailVerified: false },
+  })
+  await sendInviteEmail(email)
+}

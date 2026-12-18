@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import { BCRYPT_COST, auth } from '@/lib/auth'
 import { writeAudit } from '@/lib/auth-lockout'
-import { createInvitedUser, sendInviteEmail } from '@/lib/invite'
+import { createInvitedUser, resendInviteEmail, sendInviteEmail } from '@/lib/invite'
 import { prisma } from '@/lib/prisma'
 import { bestEffort } from '@/lib/action-result'
 import { requireAuth, requireCollegeAdmin, impersonationMarker } from '@/lib/auth-server'
@@ -101,7 +101,10 @@ export async function inviteUser(formData: FormData): Promise<ActionResult> {
       // Sending throws when email is not configured (no RESEND_API_KEY
       // in production) — catch it and say so instead of crashing.
       try {
-        await sendInviteEmail(input.email)
+        // resendInviteEmail (not sendInviteEmail): resets
+        // emailVerified for a stuck invitee who verified an earlier
+        // link without being signed in — see lib/invite.ts.
+        await resendInviteEmail(existing.id, input.email)
       } catch {
         return {
           ok: false,
