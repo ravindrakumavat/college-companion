@@ -119,19 +119,11 @@ export function DashboardView({ data }: { data: DashboardData }) {
         description="A snapshot of your attendance, deadlines and what is coming up next on campus."
         actions={
           <>
-            <Button
-              variant="outline"
-              size="sm"
-              className="gap-1.5"
-              onClick={() => companion.setOpen(true)}
-            >
-              <Sparkles className="h-3.5 w-3.5" /> Ask companion
-            </Button>
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
                   <Button size="sm" className="gap-1.5">
-                    <Plus className="h-3.5 w-3.5" /> Quick action
+                    <Plus className="h-3.5 w-3.5" /> New action
                   </Button>
                 }
               />
@@ -165,7 +157,6 @@ export function DashboardView({ data }: { data: DashboardData }) {
           hint={`${data.overall.attended} of ${data.overall.total} classes`}
           accent="blue"
           delay={0}
-          inverted
         />
         <StatCard
           label="Current GPA"
@@ -231,12 +222,12 @@ export function DashboardView({ data }: { data: DashboardData }) {
               Quick actions
             </p>
             <h2 className="mt-1 text-lg font-semibold tracking-tight">Jump into work</h2>
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <div className="mt-4 grid grid-cols-1 gap-2.5">
               {quickActions.map((q) => (
                 <Link
                   key={q.label}
                   href={q.href}
-                  className="group hover:border-foreground hover:bg-muted border-border relative flex flex-col gap-2 overflow-hidden rounded-xl border p-3 transition-[transform,opacity,background-color,border-color,color] duration-150"
+                  className="group hover:border-foreground hover:bg-muted border-border relative flex items-center gap-3 overflow-hidden rounded-xl border p-3 transition-[transform,opacity,background-color,border-color,color] duration-150"
                 >
                   <span
                     className={cn('flex h-9 w-9 items-center justify-center rounded-xl', q.tint)}
@@ -244,7 +235,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                     <q.icon className="h-4 w-4" />
                   </span>
                   <span className="text-sm leading-tight font-medium">{q.label}</span>
-                  <ArrowRight className="text-muted-foreground absolute top-3 right-3 h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                  <ArrowRight className="text-muted-foreground ml-auto h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               ))}
             </div>
@@ -279,7 +270,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
             </div>
             {tasks.length === 0 ? (
               <p className="text-muted-foreground mt-3 text-xs">
-                No tasks yet — this list lives only in this tab.
+                No tasks yet. Tasks are saved only for this session.
               </p>
             ) : (
               <ul className="mt-2 space-y-2">
@@ -358,7 +349,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                 </h2>
               </div>
               <Link href="/attendance" className="text-primary text-xs font-medium hover:underline">
-                View detail
+                View details
               </Link>
             </div>
             <ul className="mt-4 divide-y">
@@ -384,6 +375,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                       </p>
                       <Progress
                         value={s.pct}
+                        aria-label={`${s.name} attendance`}
                         className={cn('mt-2 h-1.5', danger && '[&>div]:bg-foreground')}
                       />
                     </div>
@@ -400,7 +392,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
             <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
               Upcoming
             </p>
-            <h2 className="mt-1 text-lg font-semibold tracking-tight">Assignments & exams</h2>
+            <h2 className="mt-1 text-lg font-semibold tracking-tight">Assignments</h2>
 
             <div className="mt-4 space-y-2">
               {data.upcomingAssignments.length === 0 ? (
@@ -428,7 +420,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                         className={cn(
                           'rounded-full text-[10px]',
                           a.overdue &&
-                            'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
+                            'bg-red-100 font-semibold text-red-800 dark:bg-red-950 dark:text-red-200',
                         )}
                       >
                         {a.overdue ? 'overdue' : 'pending'}
@@ -469,7 +461,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
               href="/timetable"
               className="text-primary mt-3 inline-block text-xs font-medium hover:underline"
             >
-              Full timetable →
+              Full timetable
             </Link>
           </GlassCard>
         </Reveal>
