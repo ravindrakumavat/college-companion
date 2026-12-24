@@ -142,7 +142,7 @@ const SUBJECTS = [
   },
   {
     code: 'CSL601',
-    name: 'Sys. Programming Lab',
+    name: 'System Programming Lab',
     // NOTE: the old mock data spells this 'Prof. Anjali Rao', but the seeded
     // faculty user is 'Dr. Anjali Rao' (same person, teaches CSC601) — the
     // seed must use the FACULTY name or the lookup below returns undefined.
@@ -243,7 +243,7 @@ const SLOTS = [
     day: 'Mon',
     start: '11:15',
     end: '13:15',
-    subject: 'Sys. Programming Lab',
+    subject: 'System Programming Lab',
     faculty: 'Prof. Anjali Rao',
     room: 'Lab 4',
     type: 'LAB',
@@ -1107,7 +1107,7 @@ async function seedAssignments(ctx: SeedCtx) {
 async function seedTimetable(ctx: SeedCtx) {
   const dayIndex: Record<string, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5 }
   const labSubject: Record<string, string> = {
-    'Sys. Programming Lab': 'CSL601',
+    'System Programming Lab': 'CSL601',
     'Cryptography Lab': 'CSC602',
     'Mobile Computing Lab': 'CSC603',
     'Cloud Lab': 'CSDLO601',
