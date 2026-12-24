@@ -19,7 +19,6 @@ import { GlassCard } from '@/components/shared/glass-card'
 import { StatCard } from '@/components/shared/stat-card'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { Badge } from '@/components/ui/badge'
 
 const statusStyle: Record<string, string> = {
   present: 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300',
@@ -57,7 +56,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
       <PageHeader
         eyebrow="Attendance"
         title="Where you stand, subject by subject"
-        description={`Below ${threshold}%? You will see it here first. Above 90%? Treat yourself to chai.`}
+        description="Track attendance across all subjects to maintain exam eligibility."
       />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
@@ -100,9 +99,9 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
         >
-          <GlassCard className="border-border bg-muted p-5">
+          <GlassCard className="border-amber-300 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-950">
             <div className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">
+              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200">
                 <AlertTriangle className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
@@ -110,8 +109,8 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                   Attendance below {threshold}% in {data.atRisk.length} subject
                   {data.atRisk.length > 1 ? 's' : ''}
                 </p>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  Universities flag &lt;{threshold}% as exam-ineligible.
+                <p className="mt-1 text-sm text-amber-900 dark:text-amber-100">
+                  Attendance below {threshold}% disqualifies you from exams.
                   {data.lecturesToRecover > 0 ? (
                     <>
                       {' '}
@@ -126,13 +125,14 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {data.atRisk.map((s) => (
-                    <Badge
+                    <a
                       key={s.code}
-                      variant="secondary"
-                      className="border-foreground bg-muted text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400"
+                      href={`#subject-${s.code}`}
+                      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-white px-2.5 py-1 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100 focus-visible:ring-2 focus-visible:ring-amber-600 focus-visible:outline-none dark:border-amber-800 dark:bg-amber-900 dark:text-amber-100 dark:hover:bg-amber-800"
                     >
                       {s.name} · {s.pct}%
-                    </Badge>
+                      <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                    </a>
                   ))}
                 </div>
               </div>
@@ -163,7 +163,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35, delay: i * 0.04 }}
             >
-              <GlassCard className="p-5">
+              <GlassCard className="p-5" id={`subject-${s.code}`}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="min-w-0 flex-1">
                     <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
@@ -190,13 +190,48 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                 <div className="mt-3">
                   <Progress
                     value={s.pct}
+                    aria-label={`${s.name} attendance`}
                     className={cn('h-1.5', danger && '[&>div]:bg-foreground')}
                   />
                 </div>
 
                 <div className="mt-4 flex items-end justify-between">
                   {points ? (
-                    <svg viewBox={`0 0 ${w} ${h}`} className="h-12 w-2/3">
+                    <svg
+                      viewBox={`0 0 ${w} ${h + 16}`}
+                      className="h-16 w-2/3"
+                      role="img"
+                      aria-label={`${s.name} attendance trend over the last 24 weeks, currently ${s.pct}%`}
+                    >
+                      {[100, threshold, 50].map((ref) => (
+                        <g key={ref}>
+                          <line
+                            x1="0"
+                            x2={w}
+                            y1={h - (ref / max) * h}
+                            y2={h - (ref / max) * h}
+                            className={
+                              ref === threshold
+                                ? 'stroke-neutral-400 dark:stroke-neutral-500'
+                                : 'stroke-neutral-200 dark:stroke-neutral-800'
+                            }
+                            strokeWidth="1"
+                            strokeDasharray={ref === threshold ? '4 3' : undefined}
+                          />
+                          <text
+                            x={w}
+                            y={h - (ref / max) * h - 2}
+                            textAnchor="end"
+                            className="fill-neutral-500 text-[8px] dark:fill-neutral-400"
+                          >
+                            {ref}%
+                          </text>
+                        </g>
+                      ))}
+                      <polygon
+                        points={`0,${h} ${points} ${w},${h}`}
+                        className="fill-neutral-200/60 dark:fill-neutral-800/60"
+                      />
                       <polyline
                         points={points}
                         fill="none"
@@ -205,10 +240,36 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
-                      <polygon
-                        points={`0,${h} ${points} ${w},${h}`}
-                        className="fill-neutral-200 dark:fill-neutral-800"
-                      />
+                      {history.map((v, idx) => (
+                        <circle
+                          key={idx}
+                          cx={(idx * w) / (history.length - 1)}
+                          cy={h - (v / max) * h}
+                          r="6"
+                          fill="transparent"
+                          tabIndex={0}
+                          className="focus:outline-none"
+                        >
+                          <title>
+                            Weeks {idx * 2 + 1}–{idx * 2 + 2}: {v}%
+                          </title>
+                        </circle>
+                      ))}
+                      <text
+                        x="0"
+                        y={h + 12}
+                        className="fill-neutral-500 text-[8px] dark:fill-neutral-400"
+                      >
+                        Week 2
+                      </text>
+                      <text
+                        x={w}
+                        y={h + 12}
+                        textAnchor="end"
+                        className="fill-neutral-500 text-[8px] dark:fill-neutral-400"
+                      >
+                        Week 24
+                      </text>
                     </svg>
                   ) : (
                     <p className="text-muted-foreground text-xs">No sessions yet this term.</p>
@@ -220,7 +281,7 @@ export function AttendanceView({ data }: { data: AttendanceData }) {
                       ) : (
                         <ArrowDownRight className="h-3 w-3 text-neutral-500" />
                       )}
-                      Trailing 12 fortnights
+                      Last 24 weeks
                     </span>
                     <ChevronRight className="h-3 w-3" />
                   </div>
