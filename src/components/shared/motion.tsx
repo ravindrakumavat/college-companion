@@ -105,10 +105,8 @@ export function AnimatedNumber({
   }, [text, duration, reduced])
 
   return (
-    <span className={cn('tabular-nums', className)} aria-label={text}>
-      <span aria-hidden="true" ref={ref}>
-        {initial}
-      </span>
+    <span className={cn('tabular-nums', className)}>
+      <span ref={ref}>{initial}</span>
     </span>
   )
 }

@@ -106,7 +106,7 @@ const SUBJECTS = [
   },
   {
     code: 'CSC602',
-    name: 'Cryptography & Sec.',
+    name: 'Cryptography & Security',
     faculty: 'Prof. Vikram Joshi',
     color: 'violet',
     credits: 4,
@@ -168,7 +168,7 @@ const ASSIGNMENTS = [
   {
     id: 'a2',
     title: 'AES-128 encryption demo',
-    subject: 'Cryptography & Sec.',
+    subject: 'Cryptography & Security',
     dueDate: '2026-05-22T23:59:00',
     description: 'Implement AES-128 in Python and provide a 1-page report on key expansion.',
     allowLate: false,
@@ -234,7 +234,7 @@ const SLOTS = [
     day: 'Mon',
     start: '10:00',
     end: '11:00',
-    subject: 'Cryptography & Sec.',
+    subject: 'Cryptography & Security',
     faculty: 'Prof. Vikram Joshi',
     room: '301',
     type: 'LECTURE',
@@ -342,7 +342,7 @@ const SLOTS = [
     day: 'Thu',
     start: '10:00',
     end: '11:00',
-    subject: 'Cryptography & Sec.',
+    subject: 'Cryptography & Security',
     faculty: 'Prof. Vikram Joshi',
     room: '301',
     type: 'LECTURE',
@@ -415,7 +415,7 @@ const NOTES = [
   },
   {
     title: 'AES round-by-round walkthrough',
-    subject: 'Cryptography & Sec.',
+    subject: 'Cryptography & Security',
     size: '2.8 MB',
     by: 'riya.kapoor@vesit.edu.in',
     at: '2026-05-10',
@@ -451,7 +451,7 @@ const NOTES = [
   },
   {
     title: 'Number theory revision sheet',
-    subject: 'Cryptography & Sec.',
+    subject: 'Cryptography & Security',
     size: '0.5 MB',
     by: 'aarav.mehta@vesit.edu.in',
     at: '2026-05-03',
